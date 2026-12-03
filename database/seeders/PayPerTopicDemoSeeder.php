@@ -72,9 +72,10 @@ class PayPerTopicDemoSeeder extends Seeder
             Lesson::create([
                 'course_topic_id' => $third->id,
                 'title'           => 'Building Outcome-Driven Product Roadmaps',
-                'lesson_type'     => 'video',
-                'video_type'      => 'url',
-                'video_url'       => 'https://www.youtube.com/watch?v=502ILHjX9EE',
+                'lesson_type'     => 'text',
+                'content_text'    => "Outcome-Driven Product Roadmaps\n\nFocus every milestone on measurable scholar or business outcomes rather than raw feature checklists. Align quarterly themes with customer discovery insights and clear success metrics.",
+                'video_type'      => 'vault',
+                'video_url'       => null,
                 'duration'        => 18,
                 'is_free'         => false,
                 'is_preview'      => false,

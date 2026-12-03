@@ -11,6 +11,7 @@ use App\Models\CourseFaq;
 use App\Models\CourseLanguage;
 use App\Models\CourseTopic;
 use App\Models\Lesson;
+use App\Models\MediaAsset;
 use App\Services\FileUploadService;
 use App\Services\GeminiService;
 use App\Services\NotificationPreferenceService;
@@ -118,6 +119,8 @@ class CourseBuilderController extends Controller
                 ? $request->input('status')
                 : ($request->input('status') === 'published' ? 'pending' : 'draft');
 
+            $introMediaAssetId = $request->filled('intro_media_asset_id') ? (int) $request->input('intro_media_asset_id') : null;
+
             $course = Course::create([
                 'instructor_id' => $assignedInstructorId,
                 'assistant_instructor_id' => $request->filled('assistant_instructor_id') ? (int) $request->input('assistant_instructor_id') : null,
@@ -128,6 +131,7 @@ class CourseBuilderController extends Controller
                 'description' => $request->description,
                 'featured_image' => $featuredImagePath,
                 'intro_video' => $introVideoPath,
+                'intro_media_asset_id' => $introMediaAssetId,
                 'visibility' => $request->visibility,
                 'public_course' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN),
                 'max_students' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN) ? null : $request->max_students,
@@ -154,6 +158,10 @@ class CourseBuilderController extends Controller
                 'has_discount' => filter_var($request->input('has_discount', false), FILTER_VALIDATE_BOOLEAN),
                 'discount_amount' => (float) ($request->input('discount_amount', 0) ?: 0),
             ]);
+
+            if ($introMediaAssetId) {
+                MediaAsset::where('id', $introMediaAssetId)->update(['course_id' => $course->id]);
+            }
 
             $this->syncCoInstructors($course, $request->input('co_instructors', []));
             $this->syncFaqs($course, $request->input('faqs', []));
@@ -221,26 +229,55 @@ class CourseBuilderController extends Controller
 
                             $isPreview = filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN);
                             $isFree = filter_var($lessonData['is_free'] ?? $isPreview, FILTER_VALIDATE_BOOLEAN) || $isPreview;
+                            $videoMediaAssetId = !empty($lessonData['video_media_asset_id']) ? (int) $lessonData['video_media_asset_id'] : null;
+                            $attachmentMediaAssetId = !empty($lessonData['attachment_media_asset_id']) ? (int) $lessonData['attachment_media_asset_id'] : null;
 
-                            Lesson::create([
-                                'course_topic_id' => $topic->id,
-                                'title'           => $lessonData['title'] ?? '',
-                                'lesson_type'     => $contentType,
-                                'description'     => $lessonData['description'] ?? null,
-                                'content_text'    => $lessonData['content_text'] ?? null,
-                                'video_type'      => $lessonData['video_type'] ?? 'url',
-                                'video_url'       => $isLiveLesson ? null : $lessonVideoUrl,
-                                'video_path'      => $isLiveLesson ? null : $lessonVideoPath,
-                                'attachment_path' => $materialPath,
-                                'attachment_name' => $materialName,
-                                'attachment_type' => $materialType,
-                                'duration'        => $lessonData['duration'] ?? null,
-                                'is_preview'      => $isPreview,
-                                'is_free'         => $isFree,
-                                'price'           => isset($lessonData['price']) && is_numeric($lessonData['price']) ? (float) $lessonData['price'] : 0.00,
-                                'is_live'         => $isLiveLesson,
-                                'order'           => $lessonIndex,
+                            if ($attachmentMediaAssetId && !$materialName) {
+                                $attAsset = MediaAsset::find($attachmentMediaAssetId);
+                                if ($attAsset) {
+                                    $materialName = $attAsset->original_filename;
+                                    $materialType = strtolower(pathinfo($attAsset->original_filename, PATHINFO_EXTENSION));
+                                }
+                            }
+
+                            $effectiveVideoType = $isLiveLesson
+                                ? 'live'
+                                : ($videoMediaAssetId ? 'vault' : ($lessonData['video_type'] ?? 'upload'));
+
+                            $createdLesson = Lesson::create([
+                                'course_topic_id'           => $topic->id,
+                                'title'                     => $lessonData['title'] ?? '',
+                                'lesson_type'               => $contentType,
+                                'description'               => $lessonData['description'] ?? null,
+                                'content_text'              => $lessonData['content_text'] ?? null,
+                                'video_type'                => $effectiveVideoType,
+                                'video_url'                 => $isLiveLesson || $videoMediaAssetId ? null : $lessonVideoUrl,
+                                'video_path'                => $isLiveLesson || $videoMediaAssetId ? null : $lessonVideoPath,
+                                'video_media_asset_id'      => $isLiveLesson ? null : $videoMediaAssetId,
+                                'attachment_path'           => $attachmentMediaAssetId ? null : $materialPath,
+                                'attachment_name'           => $materialName,
+                                'attachment_type'           => $materialType,
+                                'attachment_media_asset_id' => $attachmentMediaAssetId,
+                                'duration'                  => $lessonData['duration'] ?? null,
+                                'is_preview'                => $isPreview,
+                                'is_free'                   => $isFree,
+                                'price'                     => isset($lessonData['price']) && is_numeric($lessonData['price']) ? (float) $lessonData['price'] : 0.00,
+                                'is_live'                   => $isLiveLesson,
+                                'order'                     => $lessonIndex,
                             ]);
+
+                            if ($videoMediaAssetId) {
+                                MediaAsset::where('id', $videoMediaAssetId)->update([
+                                    'course_id' => $course->id,
+                                    'lesson_id' => $createdLesson->id,
+                                ]);
+                            }
+                            if ($attachmentMediaAssetId) {
+                                MediaAsset::where('id', $attachmentMediaAssetId)->update([
+                                    'course_id' => $course->id,
+                                    'lesson_id' => $createdLesson->id,
+                                ]);
+                            }
                         }
                     }
                 }
@@ -326,7 +363,9 @@ class CourseBuilderController extends Controller
         }
 
         $course = Course::with([
-            'topics.lessons',
+            'introMediaAsset',
+            'topics.lessons.videoMediaAsset',
+            'topics.lessons.attachmentMediaAsset',
             'coInstructors.user:id,name,email',
             'faqs',
         ])->findOrFail($id);
@@ -376,6 +415,8 @@ class CourseBuilderController extends Controller
             ])->values()->all(),
             'featured_image' => $course->featured_image ? asset('storage/' . $course->featured_image) : null,
             'intro_video' => $course->intro_video ? asset('storage/' . $course->intro_video) : null,
+            'intro_media_asset_id' => $course->intro_media_asset_id,
+            'intro_media_asset' => $course->introMediaAsset?->toBuilderSummary(),
             'topics' => $course->topics->map(function ($topic) {
                 return [
                     'id'          => $topic->id,
@@ -385,25 +426,29 @@ class CourseBuilderController extends Controller
                     'price'       => (float) ($topic->price ?? 0),
                     'lessons'     => $topic->lessons->map(function ($lesson) {
                         return [
-                            'id'             => $lesson->id,
-                            'title'          => $lesson->title,
-                            'description'    => $lesson->description,
-                            'type'           => 'lesson',
-                            'lessonType'     => $lesson->lesson_type ?: 'video',
-                            'contentType'    => $lesson->lesson_type ?: 'video',
-                            'contentText'    => $lesson->content_text,
-                            'videoType'      => $lesson->video_type,
-                            'videoUrl'       => $lesson->video_url,
-                            'videoPath'      => $lesson->video_path ? asset('storage/' . $lesson->video_path) : null,
-                            'attachmentPath' => $lesson->attachment_path ? asset('storage/' . $lesson->attachment_path) : null,
-                            'attachmentName' => $lesson->attachment_name,
-                            'attachmentType' => $lesson->attachment_type,
-                            'duration'       => $lesson->duration,
-                            'isPreview'      => (bool) $lesson->is_preview,
-                            'isFree'         => (bool) ($lesson->is_free ?? $lesson->is_preview),
-                            'price'          => (float) ($lesson->price ?? 0),
-                            'isLive'         => (bool) $lesson->is_live,
-                            'liveClassId'    => $lesson->live_class_id,
+                            'id'                     => $lesson->id,
+                            'title'                  => $lesson->title,
+                            'description'            => $lesson->description,
+                            'type'                   => 'lesson',
+                            'lessonType'             => $lesson->lesson_type ?: 'video',
+                            'contentType'            => $lesson->lesson_type ?: 'video',
+                            'contentText'            => $lesson->content_text,
+                            'videoType'              => $lesson->video_media_asset_id ? 'vault' : ($lesson->video_type ?: 'upload'),
+                            'videoUrl'               => $lesson->video_url,
+                            'videoPath'              => $lesson->video_path ? asset('storage/' . $lesson->video_path) : null,
+                            'videoMediaAssetId'      => $lesson->video_media_asset_id,
+                            'videoMediaAsset'        => $lesson->videoMediaAsset?->toBuilderSummary(),
+                            'attachmentPath'         => $lesson->attachment_path ? asset('storage/' . $lesson->attachment_path) : null,
+                            'attachmentName'         => $lesson->attachment_name ?: $lesson->attachmentMediaAsset?->original_filename,
+                            'attachmentType'         => $lesson->attachment_type,
+                            'attachmentMediaAssetId' => $lesson->attachment_media_asset_id,
+                            'attachmentMediaAsset'   => $lesson->attachmentMediaAsset?->toBuilderSummary(),
+                            'duration'               => $lesson->duration,
+                            'isPreview'              => (bool) $lesson->is_preview,
+                            'isFree'                 => (bool) ($lesson->is_free ?? $lesson->is_preview),
+                            'price'                  => (float) ($lesson->price ?? 0),
+                            'isLive'                 => (bool) $lesson->is_live,
+                            'liveClassId'            => $lesson->live_class_id,
                         ];
                     })->toArray(),
                 ];
@@ -471,6 +516,10 @@ class CourseBuilderController extends Controller
                 }
             }
 
+            $introMediaAssetId = $request->has('intro_media_asset_id')
+                ? ($request->filled('intro_media_asset_id') ? (int) $request->input('intro_media_asset_id') : null)
+                : $course->intro_media_asset_id;
+
             $updatePayload = [
                 'course_type' => 'course',
                 'delivery_mode' => 'online',
@@ -479,6 +528,7 @@ class CourseBuilderController extends Controller
                 'description' => $request->description,
                 'featured_image' => $featuredImagePath,
                 'intro_video' => $introVideoPath,
+                'intro_media_asset_id' => $introMediaAssetId,
                 'visibility' => $request->visibility,
                 'public_course' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN),
                 'max_students' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN) ? null : $request->max_students,
@@ -523,8 +573,16 @@ class CourseBuilderController extends Controller
 
             $course->update($updatePayload);
 
+            if ($introMediaAssetId) {
+                MediaAsset::where('id', $introMediaAssetId)->update(['course_id' => $course->id]);
+            }
+
             if ($canManagePricingAndTeam && ($request->has('co_instructors') || $request->boolean('co_instructors_synced'))) {
-                $this->syncCoInstructors($course, $request->input('co_instructors', []));
+                if ($introMediaAssetId) {
+                MediaAsset::where('id', $introMediaAssetId)->update(['course_id' => $course->id]);
+            }
+
+            $this->syncCoInstructors($course, $request->input('co_instructors', []));
             }
             if ($request->has('faqs')) {
                 $this->syncFaqs($course, $request->input('faqs', []));
@@ -627,35 +685,68 @@ class CourseBuilderController extends Controller
 
                             $isPreview = filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN);
                             $isFree = filter_var($lessonData['is_free'] ?? $isPreview, FILTER_VALIDATE_BOOLEAN) || $isPreview;
+                            $existingLesson = $lessonId ? Lesson::find($lessonId) : null;
+
+                            $videoMediaAssetId = array_key_exists('video_media_asset_id', $lessonData)
+                                ? (!empty($lessonData['video_media_asset_id']) ? (int) $lessonData['video_media_asset_id'] : null)
+                                : $existingLesson?->video_media_asset_id;
+
+                            $attachmentMediaAssetId = array_key_exists('attachment_media_asset_id', $lessonData)
+                                ? (!empty($lessonData['attachment_media_asset_id']) ? (int) $lessonData['attachment_media_asset_id'] : null)
+                                : $existingLesson?->attachment_media_asset_id;
+
+                            if ($attachmentMediaAssetId && !$materialName) {
+                                $attAsset = MediaAsset::find($attachmentMediaAssetId);
+                                if ($attAsset) {
+                                    $materialName = $attAsset->original_filename;
+                                    $materialType = strtolower(pathinfo($attAsset->original_filename, PATHINFO_EXTENSION));
+                                }
+                            }
+
+                            $effectiveVideoType = $isLiveLesson
+                                ? 'live'
+                                : ($videoMediaAssetId ? 'vault' : ($lessonData['video_type'] ?? 'upload'));
 
                             $lessonPayload = [
-                                'course_topic_id' => $topic->id,
-                                'title'           => $lessonData['title'] ?? '',
-                                'lesson_type'     => $contentType,
-                                'description'     => $lessonData['description'] ?? null,
-                                'content_text'    => $lessonData['content_text'] ?? null,
-                                'video_type'      => $lessonData['video_type'] ?? 'url',
-                                'video_url'       => $isLiveLesson ? null : $lessonVideoUrl,
-                                'video_path'      => $isLiveLesson ? null : $lessonVideoPath,
-                                'attachment_path' => $materialPath,
-                                'attachment_name' => $materialName,
-                                'attachment_type' => $materialType,
-                                'duration'        => $lessonData['duration'] ?? null,
-                                'is_preview'      => $isPreview,
-                                'is_free'         => $isFree,
-                                'price'           => isset($lessonData['price']) && is_numeric($lessonData['price']) ? (float) $lessonData['price'] : 0.00,
-                                'is_live'         => $isLiveLesson,
-                                'order'           => $lessonIndex,
+                                'course_topic_id'           => $topic->id,
+                                'title'                     => $lessonData['title'] ?? '',
+                                'lesson_type'               => $contentType,
+                                'description'               => $lessonData['description'] ?? null,
+                                'content_text'              => $lessonData['content_text'] ?? null,
+                                'video_type'                => $effectiveVideoType,
+                                'video_url'                 => $isLiveLesson || $videoMediaAssetId ? null : $lessonVideoUrl,
+                                'video_path'                => $isLiveLesson || $videoMediaAssetId ? null : $lessonVideoPath,
+                                'video_media_asset_id'      => $isLiveLesson ? null : $videoMediaAssetId,
+                                'attachment_path'           => $attachmentMediaAssetId ? null : $materialPath,
+                                'attachment_name'           => $materialName,
+                                'attachment_type'           => $materialType,
+                                'attachment_media_asset_id' => $attachmentMediaAssetId,
+                                'duration'                  => $lessonData['duration'] ?? null,
+                                'is_preview'                => $isPreview,
+                                'is_free'                   => $isFree,
+                                'price'                     => isset($lessonData['price']) && is_numeric($lessonData['price']) ? (float) $lessonData['price'] : 0.00,
+                                'is_live'                   => $isLiveLesson,
+                                'order'                     => $lessonIndex,
                             ];
 
-                            if ($lessonId && $lesson = Lesson::find($lessonId)) {
-                                if ($lesson->topic && $lesson->topic->course_id === $course->id) {
-                                    $lesson->update($lessonPayload);
-                                } else {
-                                    $lesson = Lesson::create($lessonPayload);
-                                }
+                            if ($existingLesson && $existingLesson->topic && $existingLesson->topic->course_id === $course->id) {
+                                $existingLesson->update($lessonPayload);
+                                $lesson = $existingLesson;
                             } else {
                                 $lesson = Lesson::create($lessonPayload);
+                            }
+
+                            if ($videoMediaAssetId) {
+                                MediaAsset::where('id', $videoMediaAssetId)->update([
+                                    'course_id' => $course->id,
+                                    'lesson_id' => $lesson->id,
+                                ]);
+                            }
+                            if ($attachmentMediaAssetId) {
+                                MediaAsset::where('id', $attachmentMediaAssetId)->update([
+                                    'course_id' => $course->id,
+                                    'lesson_id' => $lesson->id,
+                                ]);
                             }
 
                             $requestLessonIds[] = $lesson->id;

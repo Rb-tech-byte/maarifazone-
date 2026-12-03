@@ -27,6 +27,7 @@ class Course extends Model
         'description',
         'featured_image',
         'intro_video',
+        'intro_media_asset_id',
         'visibility',
         'public_course',
         'max_students',
@@ -329,10 +330,29 @@ class Course extends Model
     }
 
     /**
+     * Get the sovereign intro video MediaAsset attached to this course.
+     */
+    public function introMediaAsset(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'intro_media_asset_id');
+    }
+
+    /**
      * Accessor for computed Intro video url attribute.
      */
     public function getIntroVideoUrlAttribute()
     {
+        if ($this->intro_media_asset_id) {
+            $asset = $this->relationLoaded('introMediaAsset')
+                ? $this->introMediaAsset
+                : $this->introMediaAsset()->first();
+            if ($asset) {
+                return $asset->isHlsReady()
+                    ? route('media.hls.playlist', ['uuid' => $asset->uuid])
+                    : route('media.stream', ['uuid' => $asset->uuid]);
+            }
+        }
+
         if (! $this->intro_video) {
             return null;
         }

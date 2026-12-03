@@ -1,0 +1,20 @@
+# Custom Maarifazone-Branded RustFS Console (built from cloned Apache-2.0 source)
+FROM node:22-alpine AS builder
+WORKDIR /app
+
+COPY package*.json pnpm-lock.yaml* ./
+RUN corepack enable && (pnpm install --frozen-lockfile || npm ci || npm install)
+
+COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_PUBLIC_APP_NAME="Maarifazone Media Vault"
+RUN (pnpm run build || npm run build)
+
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=builder /app ./
+EXPOSE 3000
+CMD ["npm", "run", "start"]
+

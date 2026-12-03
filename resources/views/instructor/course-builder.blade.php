@@ -638,13 +638,22 @@
 
                                     <!-- Intro Video -->
                                     <div class="form-group">
-                                        <label>Intro Video</label>
+                                        <label>Intro Video <small class="text-muted fw-normal">(Uploaded directly — streamed adaptively)</small></label>
                                         <div class="video-upload-area">
-                                            <input type="file" name="intro_video" id="introVideo" accept="video/*"
+                                            <input type="file" name="intro_video" id="introVideo" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.mkv"
                                                 style="display: none;">
+                                            <input type="hidden" name="intro_media_asset_id" id="introMediaAssetId"
+                                                value="{{ old('intro_media_asset_id', isset($course) ? $course->intro_media_asset_id : '') }}">
                                             <div class="video-preview" id="introVideoPreview">
                                                 <i class="fa-solid fa-video"></i>
-                                                <span>Upload video</span>
+                                                <span>Click to upload intro video</span>
+                                                <small class="text-muted">MP4, MOV, WEBM (Max 2GB)</small>
+                                            </div>
+                                            <div id="introVideoUploadProgress" class="mt-2" style="display: none;">
+                                                <div class="progress" style="height: 8px;">
+                                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 0%;"></div>
+                                                </div>
+                                                <small class="text-muted d-block mt-1 intro-upload-status">Uploading...</small>
                                             </div>
                                         </div>
                                     </div>
@@ -747,11 +756,10 @@
                                     <i class="fa-solid fa-plus"></i>
                                     Add Topic
                                 </button>
-                                <div class="input-group input-group-sm" style="max-width: 460px;">
-                                    <span class="input-group-text bg-white"><i class="fa-brands fa-youtube text-danger"></i></span>
-                                    <input type="url" id="youtubePlaylistUrl" class="form-control" placeholder="Paste YouTube playlist URL to import lessons...">
-                                    <button type="button" class="btn btn-outline-danger" id="importYoutubeBtn">Import Playlist</button>
-                                </div>
+                                <span class="text-muted small">
+                                    <i class="fa-solid fa-shield-halved text-success me-1"></i>
+                                    All videos, PDFs, slides, and materials are securely hosted &amp; streamed natively by Maarifazone.
+                                </span>
                             </div>
                         </div>
 
@@ -1096,7 +1104,14 @@
             window.courseBuilderRoutes = {
                 aiBuilder: "{{ route('admin.courses.ai-builder') }}",
                 aiStudio: "{{ route('admin.courses.ai-studio') }}",
-                importYoutube: "{{ route('admin.courses.import-youtube-playlist') }}",
+                media: {
+                    init: "{{ route('media.upload.init') }}",
+                    chunk: "{{ route('media.upload.chunk') }}",
+                    complete: "{{ route('media.upload.complete') }}",
+                    statusBase: "{{ url('/admin/media') }}",
+                    chunkSize: {{ (int) config('media.chunk_size_bytes', 4 * 1024 * 1024) }},
+                    courseId: {{ isset($course) ? (int) $course->id : 'null' }}
+                },
                 csrf: "{{ csrf_token() }}"
             };
 
@@ -1425,51 +1440,6 @@
                 container.appendChild(row);
                 faqIdx++;
             }
-
-            document.getElementById('importYoutubeBtn')?.addEventListener('click', async function () {
-                const urlInput = document.getElementById('youtubePlaylistUrl');
-                const url = urlInput?.value.trim();
-                if (!url) { alert('Please paste a YouTube playlist URL first.'); return; }
-                const btn = this;
-                btn.disabled = true;
-                btn.textContent = 'Importing...';
-                try {
-                    const res = await fetch(window.courseBuilderRoutes.importYoutube, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf, 'Accept': 'application/json' },
-                        body: JSON.stringify({ playlist_url: url })
-                    });
-                    const data = await res.json();
-                    if (!res.ok || !data.success) {
-                        alert(data.message || 'Could not import playlist.');
-                    } else if (typeof topics !== 'undefined') {
-                        topics.push({
-                            id: null,
-                            title: data.title || 'YouTube Playlist',
-                            description: 'Imported from YouTube playlist',
-                            lessons: (data.videos || []).map(v => ({
-                                id: null,
-                                title: v.title,
-                                description: '',
-                                video_type: 'url',
-                                video_url: v.video_url,
-                                duration: (v.duration_minutes || 10) + 'm',
-                                is_preview: !!v.is_preview,
-                                is_live: false
-                            }))
-                        });
-                        if (typeof renderTopics === 'function') renderTopics();
-                        else if (typeof renderCurriculum === 'function') renderCurriculum();
-                        urlInput.value = '';
-                        alert(data.message || 'Playlist imported into curriculum!');
-                    }
-                } catch (e) {
-                    alert('Error importing YouTube playlist.');
-                } finally {
-                    btn.disabled = false;
-                    btn.textContent = 'Import Playlist';
-                }
-            });
 
             let lastAiCourseDraft = null;
             async function runAiCourseBuilder() {

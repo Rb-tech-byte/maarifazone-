@@ -238,37 +238,6 @@ $(document).ready(function() {
 
     let lastReportedProgressPercent = -1;
 
-    window.maarifazoneMountExternalEmbeds = function(forceTry) {
-        const isOnline = forceTry || (typeof navigator === 'undefined' || navigator.onLine !== false);
-        $('.mz-external-embed-wrap').each(function() {
-            const $wrap = $(this);
-            const embedSrc = $wrap.attr('data-embed-src');
-            const $iframe = $wrap.find('.mz-deferred-embed-iframe');
-            const $offlineCard = $wrap.find('.mz-embed-offline-card');
-
-            if (!embedSrc) return;
-
-            if (isOnline) {
-                $offlineCard.addClass('d-none');
-                if ($iframe.attr('src') !== embedSrc) {
-                    $iframe.attr('src', embedSrc);
-                }
-                $iframe.removeClass('d-none');
-            } else {
-                $iframe.attr('src', 'about:blank').addClass('d-none');
-                $offlineCard.removeClass('d-none');
-            }
-        });
-    };
-
-    window.addEventListener('online', function() {
-        window.maarifazoneMountExternalEmbeds(true);
-    });
-
-    window.addEventListener('offline', function() {
-        window.maarifazoneMountExternalEmbeds(false);
-    });
-
     function initializeVideoPlayer() {
         lastReportedProgressPercent = -1;
         if (videoPlayer) {
@@ -276,15 +245,43 @@ $(document).ready(function() {
             videoPlayer = null;
         }
 
-        window.maarifazoneMountExternalEmbeds(false);
-
         const videoElement = document.getElementById('lesson-video-player');
         if (videoElement) {
+            const isHls = videoElement.getAttribute('data-is-hls') === '1';
+            const hlsUrl = videoElement.getAttribute('data-hls-url') || '';
+            const streamUrl = videoElement.getAttribute('data-stream-url') || '';
+
             videoPlayer = videojs('lesson-video-player', {
                 controls: true,
                 responsive: true,
                 fluid: true,
-                playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2]
+                playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
+                html5: {
+                    vhs: {
+                        overrideNative: true,
+                        withCredentials: true,
+                        enableLowInitialPlaylist: true,
+                    },
+                    nativeAudioTracks: false,
+                    nativeVideoTracks: false,
+                },
+            });
+
+            if (isHls && hlsUrl) {
+                videoPlayer.src({
+                    src: hlsUrl,
+                    type: 'application/x-mpegURL',
+                    withCredentials: true,
+                });
+            }
+
+            // Graceful fallback to protected MP4 byte-range stream if HLS fails on older browsers
+            videoPlayer.on('error', function() {
+                if (isHls && streamUrl && videoPlayer.currentSrc() !== streamUrl) {
+                    videoPlayer.error(null);
+                    videoPlayer.src({ src: streamUrl, type: 'video/mp4' });
+                    videoPlayer.load();
+                }
             });
 
             videoPlayer.ready(function() {
@@ -323,6 +320,23 @@ $(document).ready(function() {
             });
         }
     }
+
+    window.maarifazoneSetVideoQuality = function(targetHeight) {
+        if (!videoPlayer) return;
+        const tech = videoPlayer.tech && videoPlayer.tech({ IWillNotUseThisInPlugins: true });
+        const vhs = tech && tech.vhs;
+        if (!vhs || !vhs.representations) return;
+        const reps = vhs.representations();
+        const isAuto = String(targetHeight) === 'auto';
+        const wanted = parseInt(targetHeight, 10);
+        reps.forEach(function(rep) {
+            if (isAuto) {
+                rep.enabled(true);
+            } else {
+                rep.enabled(Number(rep.height) === wanted);
+            }
+        });
+    };
 
     window.maarifazoneVideoSeek = function(seconds) {
         if (videoPlayer && typeof videoPlayer.currentTime === 'function') {

@@ -112,101 +112,85 @@
 
                     {{-- Only render video player if ended + has recording --}}
                     @if ($lc['status'] === 'ended' && !empty($videoData['url']))
-                        @if ($videoData['type'] === 'url' && (!empty($videoData['is_youtube']) || !empty($videoData['is_vimeo'])))
-                            <div id="video-player-container" class="mz-external-embed-wrap" data-embed-src="{{ $videoData['embed_url'] ?? $videoData['url'] }}">
-                                <iframe width="100%" height="500" src="about:blank" data-embed-src="{{ $videoData['embed_url'] ?? $videoData['url'] }}" frameborder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowfullscreen class="video-iframe mz-deferred-embed-iframe d-none"></iframe>
-                                <div class="mz-embed-offline-card d-none p-5 text-center rounded-4" style="background: #0f172a; color: #f8fafc; border: 1px solid #1e293b;">
-                                    <i class="fas fa-wifi-slash fa-2x mb-3" style="color: #f99f1e;"></i>
-                                    <h5 class="fw-bold text-white mb-2">Offline Study Mode</h5>
-                                    <p class="small text-white-50 mb-3">External video streaming is paused while your browser is offline. You can continue studying lesson notes and navigating modules below.</p>
-                                    <button type="button" class="btn btn-sm btn-light fw-semibold px-3" onclick="window.maarifazoneMountExternalEmbeds && window.maarifazoneMountExternalEmbeds(true)">
-                                        <i class="fas fa-sync-alt me-1"></i> Retry Video Stream
-                                    </button>
-                                </div>
-                            </div>
-                        @else
-                            <div id="video-player-container">
-                                <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
-                                    data-setup='{}'>
-                                    <source src="{{ $videoData['url'] }}" type="video/mp4">
-                                </video>
-                            </div>
-                        @endif
+                        <div id="video-player-container">
+                            <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto"
+                                data-is-hls="{{ !empty($videoData['is_hls']) ? '1' : '0' }}"
+                                data-hls-url="{{ $videoData['hls_url'] ?? '' }}"
+                                data-stream-url="{{ $videoData['stream_url'] ?? $videoData['url'] }}"
+                                data-resolutions='@json($videoData["resolutions"] ?? [])'>
+                                @if (!empty($videoData['hls_url']))
+                                    <source src="{{ $videoData['hls_url'] }}" type="application/x-mpegURL">
+                                @endif
+                                <source src="{{ $videoData['stream_url'] ?? $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
+                            </video>
+                        </div>
                     @endif
 
                 @else
-                    {{-- Normal (non-live) lesson video --}}
-                    @if ($videoData && ($videoData['type'] ?? null) === 'url' && !empty($videoData['url']))
-                        @if (!empty($videoData['is_youtube']) || !empty($videoData['is_vimeo']))
-                            <div id="video-player-container" class="mz-external-embed-wrap" data-embed-src="{{ $videoData['embed_url'] ?? $videoData['url'] }}">
-                                <iframe width="100%" height="500" src="about:blank" data-embed-src="{{ $videoData['embed_url'] ?? $videoData['url'] }}" frameborder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowfullscreen class="video-iframe mz-deferred-embed-iframe d-none"></iframe>
-                                <div class="mz-embed-offline-card d-none p-5 text-center rounded-4" style="background: #0f172a; color: #f8fafc; border: 1px solid #1e293b;">
-                                    <i class="fas fa-wifi-slash fa-2x mb-3" style="color: #f99f1e;"></i>
-                                    <h5 class="fw-bold text-white mb-2">Offline Study Mode</h5>
-                                    <p class="small text-white-50 mb-3">External video streaming is paused while your browser is offline. You can continue studying lesson notes and navigating modules below.</p>
-                                    <button type="button" class="btn btn-sm btn-light fw-semibold px-3" onclick="window.maarifazoneMountExternalEmbeds && window.maarifazoneMountExternalEmbeds(true)">
-                                        <i class="fas fa-sync-alt me-1"></i> Retry Video Stream
-                                    </button>
-                                </div>
-                            </div>
-                        @else
-                            <div id="video-player-container">
-                                <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
-                                    data-setup='{}'>
-                                    <source src="{{ $videoData['url'] }}" type="video/mp4">
-                                </video>
+                    {{-- Normal (non-live) self-hosted sovereign lesson video --}}
+                    @if ($videoData && !empty($videoData['url']))
+                        @if (!empty($videoData['is_processing']))
+                            <div class="alert alert-info d-flex align-items-center gap-2 py-2 px-3 mb-2 rounded-3" style="font-size: 13px;">
+                                <i class="fas fa-circle-notch fa-spin"></i>
+                                <span>Adaptive HD streaming qualities are being prepared in the background. You can watch immediately below.</span>
                             </div>
                         @endif
-                    @elseif($videoData && ($videoData['type'] ?? null) === 'upload' && !empty($videoData['url']))
                         <div id="video-player-container">
-                            <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
-                                data-setup='{}'>
-                                <source src="{{ $videoData['url'] }}" type="video/mp4">
+                            <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto"
+                                data-is-hls="{{ !empty($videoData['is_hls']) ? '1' : '0' }}"
+                                data-hls-url="{{ $videoData['hls_url'] ?? '' }}"
+                                data-stream-url="{{ $videoData['stream_url'] ?? $videoData['url'] }}"
+                                data-resolutions='@json($videoData["resolutions"] ?? [])'>
+                                @if (!empty($videoData['hls_url']))
+                                    <source src="{{ $videoData['hls_url'] }}" type="application/x-mpegURL">
+                                @endif
+                                <source src="{{ $videoData['stream_url'] ?? $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
                             </video>
                         </div>
                     @endif
                 @endif
 
-                @if ($videoData && ($videoData['url'] || ($videoData['embed_url'] ?? null)))
+                @if ($videoData && !empty($videoData['url']))
                     @php
-                        $isExternalEmbed = !empty($videoData['is_youtube']) || !empty($videoData['is_vimeo']);
+                        $availableResolutions = is_array($videoData['resolutions'] ?? null) ? $videoData['resolutions'] : [];
                     @endphp
-                    <!-- v3.0.0 Enhanced Video Player Controls Bar -->
+                    <!-- v3.1 Sovereign Adaptive Video Player Controls Bar -->
                     <div class="maarifazone-video-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 mb-3 px-3 py-2 rounded-3" style="background:#0f172a;color:#f8fafc;font-size:13px;">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            @if (!$isExternalEmbed)
-                                <span class="text-white-50 small fw-semibold"><i class="fas fa-sliders-h me-1"></i> Player Controls:</span>
-                                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneVideoSeek && window.maarifazoneVideoSeek(-10)" title="Rewind 10s">
-                                    <i class="fas fa-undo-alt"></i> -10s
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneVideoSeek && window.maarifazoneVideoSeek(10)" title="Forward 10s">
-                                    <i class="fas fa-redo-alt"></i> +10s
-                                </button>
+                            <span class="text-white-50 small fw-semibold"><i class="fas fa-sliders-h me-1"></i> Player Controls:</span>
+                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneVideoSeek && window.maarifazoneVideoSeek(-10)" title="Rewind 10s">
+                                <i class="fas fa-undo-alt"></i> -10s
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneVideoSeek && window.maarifazoneVideoSeek(10)" title="Forward 10s">
+                                <i class="fas fa-redo-alt"></i> +10s
+                            </button>
+                            <div class="d-inline-flex align-items-center gap-1 ms-1">
+                                <label for="maarifazone-speed-select" class="text-white-50 small mb-0">Speed:</label>
+                                <select id="maarifazone-speed-select" class="form-select form-select-sm bg-dark text-white border-secondary py-0 px-2" style="width:auto;font-size:12px;height:26px;" onchange="window.maarifazoneSetVideoSpeed && window.maarifazoneSetVideoSpeed(this.value)">
+                                    <option value="0.5">0.5x</option>
+                                    <option value="0.75">0.75x</option>
+                                    <option value="1" selected>1.0x (Normal)</option>
+                                    <option value="1.25">1.25x</option>
+                                    <option value="1.5">1.5x</option>
+                                    <option value="2">2.0x</option>
+                                </select>
+                            </div>
+                            @if (!empty($videoData['is_hls']) && count($availableResolutions) > 0)
                                 <div class="d-inline-flex align-items-center gap-1 ms-1">
-                                    <label for="maarifazone-speed-select" class="text-white-50 small mb-0">Speed:</label>
-                                    <select id="maarifazone-speed-select" class="form-select form-select-sm bg-dark text-white border-secondary py-0 px-2" style="width:auto;font-size:12px;height:26px;" onchange="window.maarifazoneSetVideoSpeed && window.maarifazoneSetVideoSpeed(this.value)">
-                                        <option value="0.5">0.5x</option>
-                                        <option value="0.75">0.75x</option>
-                                        <option value="1" selected>1.0x (Normal)</option>
-                                        <option value="1.25">1.25x</option>
-                                        <option value="1.5">1.5x</option>
-                                        <option value="2">2.0x</option>
+                                    <label for="maarifazone-quality-select" class="text-white-50 small mb-0">Quality:</label>
+                                    <select id="maarifazone-quality-select" class="form-select form-select-sm bg-dark text-white border-secondary py-0 px-2" style="width:auto;font-size:12px;height:26px;" onchange="window.maarifazoneSetVideoQuality && window.maarifazoneSetVideoQuality(this.value)">
+                                        <option value="auto" selected>Auto (Adaptive)</option>
+                                        @foreach (array_reverse($availableResolutions) as $resLabel)
+                                            <option value="{{ (int) preg_replace('/[^0-9]/', '', $resLabel) }}">{{ $resLabel }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
-                            @else
-                                <span class="text-white-50 small fw-semibold"><i class="fas fa-video me-1"></i> {{ !empty($videoData['is_youtube']) ? 'YouTube Player' : 'Vimeo Player' }}</span>
                             @endif
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            @if (!$isExternalEmbed)
-                                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneTogglePiP && window.maarifazoneTogglePiP()" title="Picture-in-Picture">
-                                    <i class="fas fa-clone me-1"></i> PiP
-                                </button>
-                            @endif
+                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneTogglePiP && window.maarifazoneTogglePiP()" title="Picture-in-Picture">
+                                <i class="fas fa-clone me-1"></i> PiP
+                            </button>
                             <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneToggleTheater && window.maarifazoneToggleTheater()" title="Toggle Theater Mode (T)">
                                 <i class="fas fa-expand-alt me-1"></i> Theater Mode
                             </button>
@@ -226,13 +210,25 @@
                 @endif
 
                 {{-- Embedded PDF or Presentation / Downloadable Learning Materials --}}
-                @if (!empty($lesson->attachment_path))
+                @php
+                    $attAsset = $lesson->relationLoaded('attachmentMediaAsset')
+                        ? $lesson->attachmentMediaAsset
+                        : ($lesson->attachment_media_asset_id ? $lesson->attachmentMediaAsset()->first() : null);
+                    $hasAttachment = $attAsset !== null || !empty($lesson->attachment_path);
+                @endphp
+                @if ($hasAttachment)
                     @php
-                        $ext = strtolower(pathinfo($lesson->attachment_path, PATHINFO_EXTENSION));
+                        $sourceFilename = $attAsset?->original_filename ?: ($lesson->attachment_name ?: (string) $lesson->attachment_path);
+                        $ext = strtolower(pathinfo($sourceFilename, PATHINFO_EXTENSION));
                         $isPdf = $ext === 'pdf' || $lesson->lesson_type === 'pdf';
-                        $isPpt = in_array($ext, ['ppt', 'pptx']) || $lesson->lesson_type === 'ppt';
-                        $attachmentUrl = asset('storage/' . $lesson->attachment_path);
-                        $attachmentTitle = $lesson->attachment_name ?: ($isPdf ? 'Lecture Notes (PDF)' : ($isPpt ? 'Presentation Slides' : 'Learning Material'));
+                        $isPpt = in_array($ext, ['ppt', 'pptx', 'odp', 'key']) || $lesson->lesson_type === 'ppt';
+                        $attachmentUrl = $attAsset
+                            ? route('media.document', ['uuid' => $attAsset->uuid])
+                            : asset('storage/' . $lesson->attachment_path);
+                        $downloadUrl = $attAsset
+                            ? route('media.document', ['uuid' => $attAsset->uuid, 'download' => 1])
+                            : $attachmentUrl;
+                        $attachmentTitle = $lesson->attachment_name ?: ($attAsset?->original_filename ?: ($isPdf ? 'Lecture Notes (PDF)' : ($isPpt ? 'Presentation Slides' : 'Learning Material')));
                     @endphp
 
                     @if ($isPdf)
@@ -242,11 +238,11 @@
                                     <i class="fa-solid fa-file-pdf text-danger fa-lg"></i>
                                     <span class="fw-bold">{{ $attachmentTitle }}</span>
                                 </div>
-                                <a href="{{ $attachmentUrl }}" target="_blank" download="{{ $lesson->attachment_name ?: 'document.pdf' }}" class="btn btn-sm btn-outline-light">
+                                <a href="{{ $downloadUrl }}" target="_blank" download="{{ $attachmentTitle }}" class="btn btn-sm btn-outline-light">
                                     <i class="fa-solid fa-download me-1"></i> Download PDF
                                 </a>
                             </div>
-                            <iframe src="{{ $attachmentUrl }}" width="100%" height="650" style="border: 1px solid #0f172a; border-top: none; border-radius: 0 0 8px 8px;"></iframe>
+                            <iframe src="{{ $attachmentUrl }}#toolbar=1&navpanes=0" width="100%" height="650" style="border: 1px solid #0f172a; border-top: none; border-radius: 0 0 8px 8px;"></iframe>
                         </div>
                     @else
                         <div class="card p-4 my-4 rounded-3 border" style="background: #f8fafc;">
@@ -261,10 +257,10 @@
                                     </div>
                                     <div>
                                         <h5 class="mb-1 fw-bold text-dark">{{ $attachmentTitle }}</h5>
-                                        <small class="text-muted">Format: .{{ strtoupper($ext ?: 'FILE') }} &bull; Maarifazone course resource</small>
+                                        <small class="text-muted">Format: .{{ strtoupper($ext ?: 'FILE') }} &bull; Protected Maarifazone course resource</small>
                                     </div>
                                 </div>
-                                <a href="{{ $attachmentUrl }}" target="_blank" download="{{ $lesson->attachment_name ?: 'material' }}" class="btn btn-primary px-3 py-2 fw-semibold">
+                                <a href="{{ $downloadUrl }}" target="_blank" download="{{ $attachmentTitle }}" class="btn btn-primary px-3 py-2 fw-semibold">
                                     <i class="fa-solid fa-download me-1"></i> Download File
                                 </a>
                             </div>

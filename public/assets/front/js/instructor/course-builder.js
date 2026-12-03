@@ -114,13 +114,19 @@ $(document).ready(function () {
                         contentType: lType,
                         description: lesson.description || '',
                         contentText: lesson.contentText || '',
-                        videoType: lesson.videoType || 'url',
+                        videoType: lesson.videoMediaAssetId ? 'vault' : (lesson.videoType === 'live' ? 'live' : 'upload'),
                         videoUrl: lesson.videoUrl || '',
                         videoFile: null,
                         videoPath: lesson.videoPath || null,
+                        videoMediaAssetId: lesson.videoMediaAssetId || null,
+                        videoMediaAsset: lesson.videoMediaAsset || null,
+                        videoUploadProgress: null,
                         attachmentPath: lesson.attachmentPath || null,
-                        attachmentName: lesson.attachmentName || '',
+                        attachmentName: lesson.attachmentName || (lesson.attachmentMediaAsset ? lesson.attachmentMediaAsset.original_filename : ''),
                         attachmentType: lesson.attachmentType || '',
+                        attachmentMediaAssetId: lesson.attachmentMediaAssetId || null,
+                        attachmentMediaAsset: lesson.attachmentMediaAsset || null,
+                        materialUploadProgress: null,
                         materialFile: null,
                         duration: lesson.duration || '',
                         isPreview: Boolean(lesson.isPreview || lesson.isFree),
@@ -137,11 +143,19 @@ $(document).ready(function () {
             $('#featuredImagePreview').html(`<img src="${courseData.featured_image}" alt="Featured Image">`);
         }
 
-        if (courseData.intro_video) {
+        if (courseData.intro_media_asset) {
+            const a = courseData.intro_media_asset;
+            $('#introMediaAssetId').val(a.id);
+            $('#introVideoPreview').html(`
+                <i class="fa-solid fa-circle-check text-success"></i>
+                <span>${a.original_filename || 'Intro Video'}</span>
+                <small class="text-success fw-semibold">${a.status_label || 'Ready to Stream'} &bull; Click to replace</small>
+            `);
+        } else if (courseData.intro_video) {
             $('#introVideoPreview').html(`
                 <i class="fa-solid fa-play-circle"></i>
-                <span>Current video</span>
-                <small>Click to change</small>
+                <span>Current intro video</span>
+                <small>Click to replace</small>
             `);
         }
 
@@ -281,13 +295,55 @@ $(document).ready(function () {
         $('#featuredImage').click();
     });
 
-    $('#introVideo').on('change', function (e) {
+    $('#introVideo').on('change', async function (e) {
         const file = e.target.files[0];
-        if (file) {
+        if (!file) return;
+
+        const $progressWrap = $('#introVideoUploadProgress');
+        const $bar = $progressWrap.find('.progress-bar');
+        const $status = $progressWrap.find('.intro-upload-status');
+        $progressWrap.show();
+        $bar.css('width', '2%');
+        $status.text(`Uploading ${file.name} (0%)...`);
+
+        $('#introVideoPreview').html(`
+            <i class="fa-solid fa-spinner fa-spin text-primary"></i>
+            <span>${file.name}</span>
+            <small>Uploading securely...</small>
+        `);
+
+        try {
+            const asset = await uploadMediaAssetChunked(file, 'intro_video', {
+                onProgress: (pct) => {
+                    $bar.css('width', `${pct}%`);
+                    $status.text(`Uploading ${file.name} (${pct}%)...`);
+                },
+                onStatusUpdate: (updated) => {
+                    $('#introVideoPreview').html(`
+                        <i class="fa-solid fa-circle-check text-success"></i>
+                        <span>${updated.original_filename || file.name}</span>
+                        <small class="text-success fw-semibold">${updated.status_label || 'Ready to Stream'} &bull; Click to replace</small>
+                    `);
+                    $status.text(updated.status_label || 'Ready to Stream');
+                }
+            });
+            $('#introMediaAssetId').val(asset.id);
+            $bar.css('width', '100%').removeClass('progress-bar-animated');
+            $status.text(asset.status_label || 'Uploaded');
             $('#introVideoPreview').html(`
-                <i class="fa-solid fa-play-circle"></i>
-                <span>${file.name}</span>
-                <small>00:15 min</small>
+                <i class="fa-solid fa-circle-check text-success"></i>
+                <span>${asset.original_filename || file.name}</span>
+                <small class="text-success fw-semibold">${asset.status_label || 'Ready'} &bull; Click to replace</small>
+            `);
+            // Clear raw file input so form submit uses intro_media_asset_id instead of re-uploading
+            e.target.value = '';
+        } catch (err) {
+            $progressWrap.hide();
+            alert(err.message || 'Failed to upload intro video.');
+            $('#introVideoPreview').html(`
+                <i class="fa-solid fa-video"></i>
+                <span>Click to upload intro video</span>
+                <small class="text-danger">Upload failed — please try again</small>
             `);
         }
     });
@@ -387,8 +443,18 @@ function submitForm(publish = false) {
         formData.append('featured_image', featuredImageInput.files[0]);
     }
 
+    if (window.activeMediaUploads && window.activeMediaUploads > 0) {
+        alert('Please wait for your active media upload(s) to finish before saving the course.');
+        return;
+    }
+
+    const introMediaAssetIdVal = $('#introMediaAssetId').val();
+    if (introMediaAssetIdVal) {
+        formData.set('intro_media_asset_id', introMediaAssetIdVal);
+    }
+
     const introVideoInput = document.getElementById('introVideo');
-    if (introVideoInput && introVideoInput.files && introVideoInput.files.length > 0) {
+    if (!introMediaAssetIdVal && introVideoInput && introVideoInput.files && introVideoInput.files.length > 0) {
         formData.append('intro_video', introVideoInput.files[0]);
     }
 
@@ -425,9 +491,22 @@ function submitForm(publish = false) {
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][description]`, lesson.description || '');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][lesson_type]`, lesson.lessonType || lesson.contentType || 'video');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][content_text]`, lesson.contentText || '');
-                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_type]`, lesson.videoType || 'url');
-                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_url]`, lesson.videoUrl || '');
+                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_type]`, lesson.videoMediaAssetId ? 'vault' : (lesson.videoType || 'upload'));
+                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_url]`, '');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][duration]`, lesson.duration || '');
+                if (lesson.videoMediaAssetId) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_media_asset_id]`, lesson.videoMediaAssetId);
+                } else {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_media_asset_id]`, '');
+                }
+                if (lesson.attachmentMediaAssetId) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][attachment_media_asset_id]`, lesson.attachmentMediaAssetId);
+                } else {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][attachment_media_asset_id]`, '');
+                }
+                if (lesson.attachmentName) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][attachment_name]`, lesson.attachmentName);
+                }
                 const isPreview = lesson.isPreview === true || lesson.isPreview === 'true' || lesson.isPreview === 1 || lesson.isPreview === '1';
                 const isFree = lesson.isFree === true || lesson.isFree === 'true' || lesson.isFree === 1 || isPreview;
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][is_preview]`, isPreview ? '1' : '0');
@@ -791,12 +870,18 @@ function addLesson(topicId, contentType = 'video') {
             contentType: contentType,
             description: '',
             contentText: '',
-            videoType: 'url',
+            videoType: 'vault',
             videoUrl: '',
             videoFile: null,
+            videoMediaAssetId: null,
+            videoMediaAsset: null,
+            videoUploadProgress: null,
             materialFile: null,
             attachmentName: '',
             attachmentPath: '',
+            attachmentMediaAssetId: null,
+            attachmentMediaAsset: null,
+            materialUploadProgress: null,
             duration: '',
             isPreview: false,
             isFree: false,
@@ -900,8 +985,9 @@ function renderTopicContent(topicId) {
                 </div>
             `;
         } else if (cType === 'pdf') {
-            const hasFile = item.materialFile || item.attachmentName || item.attachmentPath;
-            const fileName = item.materialFile ? item.materialFile.name : (item.attachmentName || (item.attachmentPath ? 'Existing PDF Document' : ''));
+            const hasFile = item.attachmentMediaAsset || item.materialFile || item.attachmentName || item.attachmentPath;
+            const fileName = item.attachmentMediaAsset ? item.attachmentMediaAsset.original_filename : (item.materialFile ? item.materialFile.name : (item.attachmentName || (item.attachmentPath ? 'Existing PDF Document' : '')));
+            const uploadPct = item.materialUploadProgress;
             optionsHtml += `
                 <div class="form-group mb-3">
                     <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-file-pdf text-danger me-1"></i> PDF Document File</label>
@@ -909,13 +995,19 @@ function renderTopicContent(topicId) {
                         <input type="file" id="pdf-upload-${item.id}" accept=".pdf,application/pdf" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'pdf')">
                         <i class="fa-solid fa-file-pdf fa-2x text-danger mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload PDF document</p>
-                        <small class="text-muted">PDF files up to 50MB</small>
-                        ${hasFile ? `
+                        <small class="text-muted">PDF files up to 200MB &bull; Protected inline viewer</small>
+                        ${uploadPct !== null && uploadPct !== undefined ? `
+                            <div class="mt-2 px-3">
+                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width: ${uploadPct}%;"></div></div>
+                                <small class="text-muted">Uploading ${uploadPct}%...</small>
+                            </div>
+                        ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
                                 <i class="fa-solid fa-check-circle me-1"></i> ${fileName}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">${item.attachmentMediaAsset?.status_label || 'Ready'}</span>
                                 <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
                             </div>
-                        ` : ''}
+                        ` : '')}
                     </div>
                 </div>
                 <div class="form-group mb-3">
@@ -924,22 +1016,29 @@ function renderTopicContent(topicId) {
                 </div>
             `;
         } else if (cType === 'ppt') {
-            const hasFile = item.materialFile || item.attachmentName || item.attachmentPath;
-            const fileName = item.materialFile ? item.materialFile.name : (item.attachmentName || (item.attachmentPath ? 'Existing PPT Presentation' : ''));
+            const hasFile = item.attachmentMediaAsset || item.materialFile || item.attachmentName || item.attachmentPath;
+            const fileName = item.attachmentMediaAsset ? item.attachmentMediaAsset.original_filename : (item.materialFile ? item.materialFile.name : (item.attachmentName || (item.attachmentPath ? 'Existing PPT Presentation' : '')));
+            const uploadPct = item.materialUploadProgress;
             optionsHtml += `
                 <div class="form-group mb-3">
                     <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-file-powerpoint text-warning me-1"></i> Presentation Slide Deck (PPT/PPTX)</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('ppt-upload-${item.id}').click()">
-                        <input type="file" id="ppt-upload-${item.id}" accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'ppt')">
+                        <input type="file" id="ppt-upload-${item.id}" accept=".ppt,.pptx,.odp,.pdf" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'ppt')">
                         <i class="fa-solid fa-file-powerpoint fa-2x text-warning mb-2"></i>
-                        <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload PowerPoint file</p>
-                        <small class="text-muted">PPT, PPTX files up to 50MB</small>
-                        ${hasFile ? `
+                        <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload PowerPoint / Slide Deck</p>
+                        <small class="text-muted">PPT, PPTX, ODP, PDF up to 200MB</small>
+                        ${uploadPct !== null && uploadPct !== undefined ? `
+                            <div class="mt-2 px-3">
+                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-warning" style="width: ${uploadPct}%;"></div></div>
+                                <small class="text-muted">Uploading ${uploadPct}%...</small>
+                            </div>
+                        ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
                                 <i class="fa-solid fa-check-circle me-1"></i> ${fileName}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">${item.attachmentMediaAsset?.status_label || 'Ready'}</span>
                                 <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
                             </div>
-                        ` : ''}
+                        ` : '')}
                     </div>
                 </div>
                 <div class="form-group mb-3">
@@ -948,22 +1047,29 @@ function renderTopicContent(topicId) {
                 </div>
             `;
         } else if (cType === 'attachment') {
-            const hasFile = item.materialFile || item.attachmentName || item.attachmentPath;
-            const fileName = item.materialFile ? item.materialFile.name : (item.attachmentName || (item.attachmentPath ? 'Existing Learning Material' : ''));
+            const hasFile = item.attachmentMediaAsset || item.materialFile || item.attachmentName || item.attachmentPath;
+            const fileName = item.attachmentMediaAsset ? item.attachmentMediaAsset.original_filename : (item.materialFile ? item.materialFile.name : (item.attachmentName || (item.attachmentPath ? 'Existing Learning Material' : '')));
+            const uploadPct = item.materialUploadProgress;
             optionsHtml += `
                 <div class="form-group mb-3">
                     <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-paperclip text-secondary me-1"></i> Learning Material / Resource File</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('mat-upload-${item.id}').click()">
-                        <input type="file" id="mat-upload-${item.id}" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.txt" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'attachment')">
+                        <input type="file" id="mat-upload-${item.id}" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.zip,.txt,.md,.epub,.mp3,.wav" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'attachment')">
                         <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
-                        <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload document, spreadsheet, code, or ZIP archive</p>
-                        <small class="text-muted">PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, ZIP up to 50MB</small>
-                        ${hasFile ? `
+                        <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload document, spreadsheet, audio, or ZIP archive</p>
+                        <small class="text-muted">PDF, DOC, DOCX, PPT, XLS, CSV, ZIP, MP3 up to 200MB</small>
+                        ${uploadPct !== null && uploadPct !== undefined ? `
+                            <div class="mt-2 px-3">
+                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: ${uploadPct}%;"></div></div>
+                                <small class="text-muted">Uploading ${uploadPct}%...</small>
+                            </div>
+                        ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
                                 <i class="fa-solid fa-check-circle me-1"></i> ${fileName}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">${item.attachmentMediaAsset?.status_label || 'Ready'}</span>
                                 <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
                             </div>
-                        ` : ''}
+                        ` : '')}
                     </div>
                 </div>
             `;
@@ -979,35 +1085,42 @@ function renderTopicContent(topicId) {
                 </div>
             `;
         } else {
-            // Default: Video
-            const videoType = item.videoType || 'url';
+            // Default: Native Self-Hosted Video Lecture (Zero YouTube/external links)
+            const vAsset = item.videoMediaAsset;
+            const vPct = item.videoUploadProgress;
+            const hasVideo = Boolean(vAsset || item.videoFile || item.videoPath);
+            const vName = vAsset ? vAsset.original_filename : (item.videoFile ? item.videoFile.name : (item.videoPath ? 'Uploaded Video Lecture' : ''));
+            const vStatusLabel = vAsset ? (vAsset.status_label || 'Ready to Stream') : 'Ready to Stream';
+            const isOptimizing = vAsset && (vAsset.status === 'transcoding' || vAsset.status === 'uploaded');
             optionsHtml += `
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;">Video Source</label>
-                    <div style="display: flex; gap: 15px; margin-bottom: 12px;">
-                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                            <input type="radio" name="videoType-${item.id}" value="url" ${videoType === 'url' ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'url'); renderTopicContent(${topicId});" style="width: 17px; height: 17px; cursor: pointer; margin: 0;">
-                            <span>Video URL (YouTube, Vimeo, MP4)</span>
-                        </label>
-                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                            <input type="radio" name="videoType-${item.id}" value="upload" ${videoType === 'upload' ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'upload'); renderTopicContent(${topicId});" style="width: 17px; height: 17px; cursor: pointer; margin: 0;">
-                            <span>Upload Video File</span>
-                        </label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-film text-primary me-1"></i> Video Lecture Upload</label>
+                    <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('lesson-video-${item.id}').click()">
+                        <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm,.m4v,.mkv" style="display: none;" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
+                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+                        <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload video lecture (auto-optimized for smooth streaming)</p>
+                        <small class="text-muted">MP4, MOV, WEBM, MKV up to 2GB &bull; Resumable chunked upload</small>
+                        ${vPct !== null && vPct !== undefined ? `
+                            <div class="mt-3 px-3">
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: ${vPct}%;"></div>
+                                </div>
+                                <small class="text-primary fw-semibold d-block mt-1">Uploading video (${vPct}%)...</small>
+                            </div>
+                        ` : (hasVideo ? `
+                            <div class="mt-2 fw-bold d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13px;">
+                                <span class="text-success"><i class="fa-solid fa-check-circle me-1"></i> ${vName}</span>
+                                <span class="badge ${isOptimizing ? 'bg-warning text-dark' : 'bg-success'}">
+                                    ${isOptimizing ? '<i class="fa-solid fa-spinner fa-spin me-1"></i>' : '<i class="fa-solid fa-shield-halved me-1"></i>'}
+                                    ${vStatusLabel}
+                                </span>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="event.stopPropagation(); removeLessonVideo(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
+                            </div>
+                        ` : '')}
                     </div>
-                    ${videoType === 'url' ? `
-                        <input type="url" class="form-control" placeholder="https://www.youtube.com/watch?v=... or direct MP4 link" value="${item.videoUrl || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoUrl', this.value)">
-                    ` : `
-                        <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('lesson-video-${item.id}').click()">
-                            <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/*" style="display: none;" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
-                            <i class="fa-solid fa-video fa-2x text-primary mb-2"></i>
-                            <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload video file or drag and drop</p>
-                            <small class="text-muted">MP4, AVI, MOV, WEBM (Max 500MB)</small>
-                            ${item.videoFile ? `<div class="mt-2 text-success fw-bold" style="font-size: 13px;"><i class="fa-solid fa-check-circle me-1"></i> ${item.videoFile.name}</div>` : (item.videoPath ? `<div class="mt-2 text-success fw-bold" style="font-size: 13px;"><i class="fa-solid fa-check-circle me-1"></i> Current video uploaded</div>` : '')}
-                        </div>
-                    `}
                 </div>
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;">Duration (minutes)</label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;">Duration (minutes) <small class="text-muted fw-normal">(auto-detected once uploaded)</small></label>
                     <input type="number" class="form-control" placeholder="15" min="0" value="${item.duration || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'duration', this.value)">
                 </div>
             `;
@@ -1125,8 +1238,129 @@ function saveTopic(topicId) {
     }, 2000);
 }
 
-// Video Upload Function
-function handleVideoUpload(topicId, itemId, files) {
+// Sovereign Chunked Media Uploader (Zero-Storage-Awareness for Instructors & Admins)
+window.activeMediaUploads = window.activeMediaUploads || 0;
+
+async function uploadMediaAssetChunked(file, kind, options = {}) {
+    const routes = window.courseBuilderRoutes && window.courseBuilderRoutes.media;
+    const csrf = (window.courseBuilderRoutes && window.courseBuilderRoutes.csrf) || $('meta[name="csrf-token"]').attr('content') || '';
+    if (!routes || !routes.init) {
+        throw new Error('Media upload endpoint is unavailable.');
+    }
+
+    const chunkSize = Number(routes.chunkSize || (4 * 1024 * 1024));
+    const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+
+    window.activeMediaUploads++;
+    try {
+        const initRes = await fetch(routes.init, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+                kind: kind,
+                filename: file.name,
+                mime_type: file.type || 'application/octet-stream',
+                size_bytes: file.size,
+                total_chunks: totalChunks,
+                course_id: routes.courseId || null,
+            }),
+        });
+        const initData = await initRes.json();
+        if (!initRes.ok || !initData.success || !initData.asset) {
+            throw new Error(initData.message || 'Could not start upload.');
+        }
+
+        const uuid = initData.asset.uuid;
+        for (let idx = 0; idx < totalChunks; idx++) {
+            const start = idx * chunkSize;
+            const end = Math.min(file.size, start + chunkSize);
+            const blob = file.slice(start, end);
+
+            const fd = new FormData();
+            fd.append('uuid', uuid);
+            fd.append('chunk_index', String(idx));
+            fd.append('chunk', blob, `${file.name}.part${idx}`);
+
+            const chunkRes = await fetch(routes.chunk, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrf,
+                    'Accept': 'application/json',
+                },
+                body: fd,
+            });
+            const chunkData = await chunkRes.json();
+            if (!chunkRes.ok || !chunkData.success) {
+                throw new Error(chunkData.message || `Failed to upload chunk ${idx + 1}/${totalChunks}.`);
+            }
+
+            if (typeof options.onProgress === 'function') {
+                const pct = Math.min(98, Math.round(((idx + 1) / totalChunks) * 98));
+                options.onProgress(pct);
+            }
+        }
+
+        const completeRes = await fetch(routes.complete, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({
+                uuid: uuid,
+                total_chunks: totalChunks,
+            }),
+        });
+        const completeData = await completeRes.json();
+        if (!completeRes.ok || !completeData.success || !completeData.asset) {
+            throw new Error(completeData.message || 'Could not finalize upload.');
+        }
+
+        if (typeof options.onProgress === 'function') {
+            options.onProgress(100);
+        }
+
+        const asset = completeData.asset;
+        if ((asset.status === 'transcoding' || asset.status === 'uploaded') && typeof options.onStatusUpdate === 'function') {
+            pollMediaAssetStatus(asset.uuid, options.onStatusUpdate);
+        }
+
+        return asset;
+    } finally {
+        window.activeMediaUploads = Math.max(0, window.activeMediaUploads - 1);
+    }
+}
+
+function pollMediaAssetStatus(uuid, onUpdate, attempt = 0) {
+    const routes = window.courseBuilderRoutes && window.courseBuilderRoutes.media;
+    if (!routes || !routes.statusBase || attempt > 60) return;
+
+    setTimeout(async () => {
+        try {
+            const res = await fetch(`${routes.statusBase}/${encodeURIComponent(uuid)}/status`, {
+                headers: { 'Accept': 'application/json' },
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.success && data.asset) {
+                onUpdate(data.asset);
+                if (data.asset.status === 'transcoding' || data.asset.status === 'uploaded') {
+                    pollMediaAssetStatus(uuid, onUpdate, attempt + 1);
+                }
+            }
+        } catch (e) {
+            // Silently ignore transient polling hiccups
+        }
+    }, 5000);
+}
+
+// Video Upload Function (Chunked Sovereign Upload)
+async function handleVideoUpload(topicId, itemId, files) {
     const topic = topics.find(t => t.id === topicId);
     if (!topic) return;
 
@@ -1134,31 +1368,68 @@ function handleVideoUpload(topicId, itemId, files) {
     if (!lesson || !files || files.length === 0) return;
 
     const videoFile = files[0];
-
-    const validVideoTypes = ['video/mp4', 'video/avi', 'video/quicktime', 'video/webm', 'video/x-msvideo'];
-    if (!validVideoTypes.includes(videoFile.type) && !videoFile.name.match(/\.(mp4|avi|mov|webm)$/i)) {
-        alert('Please upload a valid video file (MP4, AVI, MOV, WEBM)');
+    if (!videoFile.name.match(/\.(mp4|mov|webm|m4v|mkv)$/i)) {
+        alert('Please upload a supported video file (MP4, MOV, WEBM, M4V, MKV).');
         return;
     }
 
-    const maxSize = 500 * 1024 * 1024;
+    const maxSize = 2 * 1024 * 1024 * 1024;
     if (videoFile.size > maxSize) {
-        alert('Video file size must be less than 500MB');
+        alert('Video file size must be less than 2GB.');
         return;
     }
 
-    lesson.videoFile = {
-        name: videoFile.name,
-        size: videoFile.size,
-        file: videoFile
-    };
+    lesson.videoType = 'vault';
+    lesson.videoUploadProgress = 2;
+    lesson.expanded = true;
+    renderTopicContent(topicId);
+
+    try {
+        const asset = await uploadMediaAssetChunked(videoFile, 'video', {
+            onProgress: (pct) => {
+                lesson.videoUploadProgress = pct;
+                renderTopicContent(topicId);
+            },
+            onStatusUpdate: (updated) => {
+                lesson.videoMediaAsset = updated;
+                if ((!lesson.duration || Number(lesson.duration) === 0) && updated.duration_minutes > 0) {
+                    lesson.duration = updated.duration_minutes;
+                }
+                renderTopicContent(topicId);
+            }
+        });
+        lesson.videoMediaAssetId = asset.id;
+        lesson.videoMediaAsset = asset;
+        lesson.videoUploadProgress = null;
+        lesson.videoFile = null;
+        lesson.videoPath = null;
+        if ((!lesson.duration || Number(lesson.duration) === 0) && asset.duration_minutes > 0) {
+            lesson.duration = asset.duration_minutes;
+        }
+    } catch (err) {
+        lesson.videoUploadProgress = null;
+        alert(err.message || 'Video upload failed. Please try again.');
+    }
 
     lesson.expanded = true;
     renderTopicContent(topicId);
 }
 
-// Learning Material & Document Upload Function
-function handleLessonMaterial(topicId, itemId, files, type) {
+function removeLessonVideo(topicId, itemId) {
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+    const lesson = topic.lessons.find(l => l.id === itemId);
+    if (!lesson) return;
+    lesson.videoMediaAssetId = null;
+    lesson.videoMediaAsset = null;
+    lesson.videoFile = null;
+    lesson.videoPath = null;
+    lesson.videoUploadProgress = null;
+    renderTopicContent(topicId);
+}
+
+// Learning Material & Document Upload Function (Chunked Sovereign Upload)
+async function handleLessonMaterial(topicId, itemId, files, type) {
     const topic = topics.find(t => t.id === topicId);
     if (!topic) return;
 
@@ -1166,18 +1437,39 @@ function handleLessonMaterial(topicId, itemId, files, type) {
     if (!lesson || !files || files.length === 0) return;
 
     const file = files[0];
-    const maxSize = 50 * 1024 * 1024;
+    const maxSize = 200 * 1024 * 1024;
     if (file.size > maxSize) {
-        alert('File size must be less than 50MB');
+        alert('File size must be less than 200MB.');
         return;
     }
 
-    lesson.materialFile = file;
-    lesson.attachmentName = file.name;
+    const uploadKind = type === 'pdf' ? 'pdf' : (type === 'ppt' ? 'ppt' : 'material');
+    lesson.materialUploadProgress = 2;
+    lesson.expanded = true;
     if (type) {
         lesson.lessonType = type;
         lesson.contentType = type;
     }
+    renderTopicContent(topicId);
+
+    try {
+        const asset = await uploadMediaAssetChunked(file, uploadKind, {
+            onProgress: (pct) => {
+                lesson.materialUploadProgress = pct;
+                renderTopicContent(topicId);
+            }
+        });
+        lesson.attachmentMediaAssetId = asset.id;
+        lesson.attachmentMediaAsset = asset;
+        lesson.attachmentName = asset.original_filename || file.name;
+        lesson.attachmentPath = null;
+        lesson.materialFile = null;
+        lesson.materialUploadProgress = null;
+    } catch (err) {
+        lesson.materialUploadProgress = null;
+        alert(err.message || 'Material upload failed. Please try again.');
+    }
+
     lesson.expanded = true;
     renderTopicContent(topicId);
 }
@@ -1185,13 +1477,14 @@ function handleLessonMaterial(topicId, itemId, files, type) {
 function removeLessonMaterial(topicId, itemId) {
     const topic = topics.find(t => t.id === topicId);
     if (!topic) return;
-
     const lesson = topic.lessons.find(l => l.id === itemId);
     if (!lesson) return;
-
     lesson.materialFile = null;
     lesson.attachmentName = '';
-    lesson.attachmentPath = '';
+    lesson.attachmentPath = null;
+    lesson.attachmentMediaAssetId = null;
+    lesson.attachmentMediaAsset = null;
+    lesson.materialUploadProgress = null;
     lesson.expanded = true;
     renderTopicContent(topicId);
 }

@@ -43,6 +43,8 @@ class StudentCourseController extends Controller
 
         $course = Course::with([
             'topics.lessons.liveClass',
+            'topics.lessons.videoMediaAsset',
+            'topics.lessons.attachmentMediaAsset',
             'instructor',
         ])->findOrFail($courseId);
 
@@ -86,7 +88,7 @@ class StudentCourseController extends Controller
         $requestedId = $request->integer('item_id');
 
         if ($requestedId) {
-            $requestedLesson = Lesson::with(['topic.course', 'liveClass'])->find($requestedId);
+            $requestedLesson = Lesson::with(['topic.course', 'liveClass', 'videoMediaAsset', 'attachmentMediaAsset'])->find($requestedId);
             if ($requestedLesson && $requestedLesson->topic && (int)$requestedLesson->topic->course_id === (int)$courseId) {
                 $currentItem = $requestedLesson;
                 if (!($accessibleItems['lesson_' . $requestedId] ?? false)) {
@@ -101,7 +103,7 @@ class StudentCourseController extends Controller
                 $isItemAccessible = $accessibleItems['lesson_' . $item['id']] ?? false;
                 $isDone = isset($userProgress[$item['id']]) && $userProgress[$item['id']]->is_completed;
                 if ($isItemAccessible && ! $isDone) {
-                    $currentItem = Lesson::with(['topic.course', 'liveClass'])->find($item['id']);
+                    $currentItem = Lesson::with(['topic.course', 'liveClass', 'videoMediaAsset', 'attachmentMediaAsset'])->find($item['id']);
                     if ($currentItem) {
                         break;
                     }
@@ -111,7 +113,7 @@ class StudentCourseController extends Controller
 
         if (! $currentItem && $allItems->isNotEmpty()) {
             $fallbackItem = $allItems->first();
-            $currentItem = Lesson::with(['topic.course', 'liveClass'])->find($fallbackItem['id']);
+            $currentItem = Lesson::with(['topic.course', 'liveClass', 'videoMediaAsset', 'attachmentMediaAsset'])->find($fallbackItem['id']);
             if ($currentItem && !($accessibleItems['lesson_' . $currentItem->id] ?? false)) {
                 $isCurrentItemLocked = true;
             }
@@ -238,7 +240,7 @@ class StudentCourseController extends Controller
             return response()->json(['error' => 'You are not enrolled in this course.'], 403);
         }
 
-        $lesson = Lesson::with(['topic.course', 'liveClass'])->findOrFail($lessonId);
+        $lesson = Lesson::with(['topic.course', 'liveClass', 'videoMediaAsset', 'attachmentMediaAsset'])->findOrFail($lessonId);
 
         if ($lesson->topic->course_id != $courseId) {
             return response()->json(['error' => 'Lesson does not belong to this course'], 403);
@@ -756,36 +758,59 @@ class StudentCourseController extends Controller
     }
 
     /**
-     * Prepare video streaming data.
+     * Prepare self-hosted sovereign video streaming data (HLS AES-128 or protected MP4 stream).
      */
     private function prepareLessonVideoData(Lesson $lesson): ?array
     {
-        if (! $lesson->video_url && ! $lesson->video_file) {
+        $asset = $lesson->relationLoaded('videoMediaAsset')
+            ? $lesson->videoMediaAsset
+            : ($lesson->video_media_asset_id ? $lesson->videoMediaAsset()->first() : null);
+
+        if ($asset) {
+            $hlsUrl = $asset->isHlsReady()
+                ? route('media.hls.playlist', ['uuid' => $asset->uuid])
+                : null;
+            $streamUrl = route('media.stream', ['uuid' => $asset->uuid]);
+
+            return [
+                'type'          => 'vault',
+                'asset_uuid'    => $asset->uuid,
+                'url'           => $hlsUrl ?: $streamUrl,
+                'hls_url'       => $hlsUrl,
+                'stream_url'    => $streamUrl,
+                'file'          => $streamUrl,
+                'is_hls'        => $hlsUrl !== null,
+                'is_processing' => $asset->isProcessing(),
+                'status'        => $asset->status,
+                'resolutions'   => $asset->resolutions ?? [],
+                'mime_type'     => $asset->mime_type ?: 'video/mp4',
+                'is_youtube'    => false,
+                'is_vimeo'      => false,
+                'embed_url'     => null,
+            ];
+        }
+
+        if (! $lesson->video_path && ! $lesson->video_url) {
             return null;
         }
 
         $url = $lesson->video_url ?? '';
-        $isYoutube = (bool) preg_match('/(?:youtube\.com|youtu\.be)/i', $url);
-        $isVimeo = (bool) preg_match('/vimeo\.com/i', $url);
-        $embedUrl = $url;
-
-        if ($isYoutube) {
-            if (preg_match('/(?:v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/', $url, $matches)) {
-                $embedUrl = 'https://www.youtube.com/embed/' . $matches[1];
-            }
-        } elseif ($isVimeo) {
-            if (preg_match('/vimeo\.com\/(\d+)/', $url, $matches)) {
-                $embedUrl = 'https://player.vimeo.com/video/' . $matches[1];
-            }
-        }
 
         return [
-            'type'       => $lesson->video_type,
-            'url'        => $url,
-            'file'       => $lesson->video_file ? asset('storage/' . $lesson->video_file) : null,
-            'is_youtube' => $isYoutube,
-            'is_vimeo'   => $isVimeo,
-            'embed_url'  => $embedUrl,
+            'type'          => $lesson->video_type ?: 'upload',
+            'asset_uuid'    => null,
+            'url'           => $url,
+            'hls_url'       => null,
+            'stream_url'    => $url,
+            'file'          => $lesson->video_path ? url('/api/video/stream?path=' . urlencode(ltrim($lesson->video_path, '/'))) : $url,
+            'is_hls'        => false,
+            'is_processing' => false,
+            'status'        => 'ready',
+            'resolutions'   => [],
+            'mime_type'     => 'video/mp4',
+            'is_youtube'    => false,
+            'is_vimeo'      => false,
+            'embed_url'     => null,
         ];
     }
 
