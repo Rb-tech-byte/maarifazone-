@@ -199,36 +199,15 @@
                                                 <hr class="my-3">
                                                 <input type="hidden" name="delivery_mode" value="online">
                                                 <input type="hidden" name="course_type" value="course">
+                                                <input type="hidden" name="drip_enabled" value="0">
                                                 <input type="hidden" name="co_instructors_synced" value="1">
 
                                                 @php
-                                                    $dripVal = old('drip_enabled', $course->drip_enabled ?? false);
                                                     $approvedCoInstructors = collect($instructorsList ?? [])->filter(fn ($i) => !empty($i->is_approved))->values();
                                                     $existingCos = old('co_instructors', $courseDataArray['co_instructors'] ?? []);
                                                     $initialCoShare = collect($existingCos)->sum(fn ($c) => (float) ($c['revenue_share'] ?? 0));
                                                     $initialPrimaryShare = max(0, round(100 - $initialCoShare, 1));
                                                 @endphp
-
-                                                <!-- Lesson Release Schedule -->
-                                                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 p-3 mb-3 rounded-3"
-                                                    style="background: #f8fafc; border: 1px solid #e2e8f0;">
-                                                    <div>
-                                                        <label for="drip_enabled" class="fw-semibold mb-0 d-flex align-items-center gap-2" style="color: #0f172a; font-size: 0.9rem;">
-                                                            <i class="fa-solid fa-calendar-days" style="color: #0f172a;"></i>
-                                                            Lesson Release Schedule
-                                                        </label>
-                                                        <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
-                                                            Choose whether scholars access all lessons immediately or unlock them gradually by date or days after enrollment.
-                                                            <a href="javascript:void(0)" onclick="changeStep(2)" class="fw-semibold text-decoration-underline ms-1" style="color: #0f172a;">Set release timing in Step 2 (Curriculum) →</a>
-                                                        </small>
-                                                    </div>
-                                                    <div style="min-width: 245px;">
-                                                        <select name="drip_enabled" id="drip_enabled" class="form-control form-control-sm">
-                                                            <option value="0" {{ !$dripVal ? 'selected' : '' }}>Unlock All Immediately</option>
-                                                            <option value="1" {{ $dripVal ? 'selected' : '' }}>Release Gradually (Scheduled)</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
 
                                                 <!-- Unified Teaching Team & Revenue Split Card -->
                                                 @php
@@ -752,35 +731,11 @@
                                 <h3>Curriculum</h3>
                             </div>
 
-                            <div class="alert alert-light border d-flex align-items-center gap-2 py-2 px-3 mb-2 text-muted small" style="border-radius: 8px;">
+                            <div class="alert alert-light border d-flex align-items-center gap-2 py-2 px-3 mb-3 text-muted small" style="border-radius: 8px;">
                                 <i class="fa-solid fa-circle-info text-primary fs-6"></i>
                                 <div>
-                                    <strong>Digital Learning Curriculum:</strong> Add video lectures, reading notes, PDF documents, PowerPoint slide decks, and downloadable learning materials. Each topic or lesson can be priced individually or offered as a free preview.
+                                    <strong>Modular Online Curriculum:</strong> Add video lectures, reading notes, PDF documents, PowerPoint slide decks, and downloadable materials. Topics and lessons unlock immediately once a scholar enrolls or pays for a specific topic or the full course.
                                 </div>
-                            </div>
-
-                            <!-- Live Lesson Release Schedule Connection Bar (Synced with Step 1 #drip_enabled) -->
-                            <div id="curriculumDripBanner" class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 mb-3 rounded-3"
-                                style="border: 1px solid #cbd5e1; background: #f8fafc; transition: all 0.2s ease;">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span id="curriculumDripIcon" class="d-inline-flex align-items-center justify-content-center rounded-circle"
-                                        style="width: 30px; height: 30px; background: #e2e8f0; color: #0f172a; flex-shrink: 0;">
-                                        <i class="fa-solid fa-calendar-days"></i>
-                                    </span>
-                                    <div style="line-height: 1.3;">
-                                        <div id="curriculumDripTitle" class="fw-semibold" style="font-size: 0.84rem; color: #0f172a;">
-                                            Lesson Release Schedule: Unlock All Immediately
-                                        </div>
-                                        <small id="curriculumDripSubtitle" class="text-muted" style="font-size: 0.75rem;">
-                                            All enrolled topics and lessons open right away.
-                                        </small>
-                                    </div>
-                                </div>
-                                <button type="button" id="curriculumDripToggleBtn" class="btn btn-sm px-3 py-1 fw-semibold"
-                                    style="background: #0f172a; color: #ffffff; border-radius: 6px; font-size: 0.76rem;"
-                                    onclick="toggleDripFromCurriculum()">
-                                    <i class="fa-solid fa-calendar-plus me-1"></i> Enable Scheduled Release
-                                </button>
                             </div>
 
                             <div class="curriculum-container" id="curriculumContainer">

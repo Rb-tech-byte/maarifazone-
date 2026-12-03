@@ -1,41 +1,3 @@
-@if (!empty($dripUnlockAt))
-<div class="mz-locked-module-wrapper p-4 p-md-5 text-center" style="max-width: 760px; margin: 40px auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);">
-    <div class="mb-4">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-circle"
-             style="width: 80px; height: 80px; background: #e0f2fe; color: #0f172a; box-shadow: 0 0 0 12px rgba(224, 242, 254, 0.55);">
-            <i class="fas fa-clock fa-3x"></i>
-        </div>
-    </div>
-
-    <div class="mb-3">
-        <span class="badge px-3 py-1 font-weight-bold" style="background: #0f172a; color: #fbbf24; font-size: 12px; border-radius: 20px;">
-            <i class="fas fa-calendar-alt mr-1"></i> Upcoming Scheduled Lesson
-        </span>
-    </div>
-
-    <h2 class="text-dark font-weight-bold mb-2" style="font-size: 26px;">
-        {{ $lesson->title }}
-    </h2>
-
-    <p class="text-muted mb-4" style="font-size: 15px;">
-        You are already enrolled in <strong class="text-dark">{{ $topic->title ?? 'this module' }}</strong>.
-        This lesson is scheduled to unlock automatically on:
-    </p>
-
-    <div class="d-inline-block px-4 py-3 mb-4 rounded-3" style="background: #f8fafc; border: 1px solid #cbd5e1;">
-        <div class="font-weight-bold" style="font-size: 20px; color: #0f172a;">
-            <i class="far fa-calendar-check mr-2 text-primary"></i>{{ $dripUnlockAt->format('M d, Y \a\t H:i') }}
-        </div>
-        <div class="small text-muted mt-1">
-            Unlocks {{ $dripUnlockAt->diffForHumans() }}
-        </div>
-    </div>
-
-    <div class="text-muted small pt-3 border-top">
-        <i class="fas fa-info-circle text-primary mr-1"></i> Continue with your currently unlocked lessons in the sidebar — this lesson will open automatically at the scheduled time.
-    </div>
-</div>
-@else
 <div class="mz-locked-module-wrapper p-4 p-md-5 text-center" style="max-width: 850px; margin: 40px auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);">
     {{-- Padlock Icon with Glow --}}
     <div class="mb-4">
@@ -131,5 +93,4 @@
         <i class="fas fa-shield-alt text-success mr-1"></i> Secure direct checkout &bull; Instant automatic course activation &bull; Continuous learning support
     </div>
 </div>
-@endif
 

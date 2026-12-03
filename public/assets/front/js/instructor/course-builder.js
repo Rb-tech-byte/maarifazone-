@@ -104,8 +104,6 @@ $(document).ready(function () {
                 description: topic.description || '',
                 is_free: Boolean(topic.is_free),
                 price: parseFloat(topic.price || 0) || 0,
-                drip_days: topic.drip_days !== null && topic.drip_days !== undefined && topic.drip_days !== '' ? parseInt(topic.drip_days, 10) : '',
-                drip_date: topic.drip_date || '',
                 lessons: (topic.lessons || []).map(function (lesson) {
                     const lType = lesson.lessonType || lesson.contentType || 'video';
                     return {
@@ -128,8 +126,6 @@ $(document).ready(function () {
                         isPreview: Boolean(lesson.isPreview || lesson.isFree),
                         isFree: Boolean(lesson.isFree || lesson.isPreview),
                         price: parseFloat(lesson.price || 0) || 0,
-                        dripDays: lesson.dripDays !== null && lesson.dripDays !== undefined && lesson.dripDays !== '' ? parseInt(lesson.dripDays, 10) : '',
-                        dripDate: lesson.dripDate || '',
                         isLive: Boolean(lesson.isLive)
                     };
                 }),
@@ -304,75 +300,7 @@ $(document).ready(function () {
         submitForm();
     });
 
-    $('#drip_enabled').on('change', function () {
-        syncDripCurriculumBanner();
-        if (topics.length > 0) {
-            renderTopics();
-        }
-    });
-    syncDripCurriculumBanner();
-
 });
-
-function isDripEnabled() {
-    const val = $('#drip_enabled').val();
-    return val === '1' || val === 'true' || val === true;
-}
-
-function toggleDripFromCurriculum() {
-    const nextVal = isDripEnabled() ? '0' : '1';
-    $('#drip_enabled').val(nextVal).trigger('change');
-}
-
-function syncDripCurriculumBanner() {
-    const banner = document.getElementById('curriculumDripBanner');
-    if (!banner) return;
-    const enabled = isDripEnabled();
-    const icon = document.getElementById('curriculumDripIcon');
-    const title = document.getElementById('curriculumDripTitle');
-    const subtitle = document.getElementById('curriculumDripSubtitle');
-    const btn = document.getElementById('curriculumDripToggleBtn');
-
-    if (enabled) {
-        banner.style.background = '#0f172a';
-        banner.style.borderColor = '#0f172a';
-        if (icon) { icon.style.background = 'rgba(249,159,30,0.2)'; icon.style.color = '#fbbf24'; }
-        if (title) { title.style.color = '#ffffff'; title.textContent = 'Lesson Release Schedule: Gradual Release Active'; }
-        if (subtitle) { subtitle.style.color = '#cbd5e1'; subtitle.textContent = 'Set "Days after enrollment" or a "Release Date" on any Topic or Lesson below. Free previews always open immediately.'; }
-        if (btn) {
-            btn.style.background = 'rgba(255,255,255,0.14)';
-            btn.style.color = '#ffffff';
-            btn.style.border = '1px solid rgba(255,255,255,0.25)';
-            btn.innerHTML = '<i class="fa-solid fa-bolt me-1"></i> Switch to Unlock All Immediately';
-        }
-    } else {
-        banner.style.background = '#f8fafc';
-        banner.style.borderColor = '#cbd5e1';
-        if (icon) { icon.style.background = '#e2e8f0'; icon.style.color = '#0f172a'; }
-        if (title) { title.style.color = '#0f172a'; title.textContent = 'Lesson Release Schedule: Unlock All Immediately'; }
-        if (subtitle) { subtitle.style.color = '#64748b'; subtitle.textContent = 'All enrolled topics and lessons open right away. Enable Scheduled Release to unlock lessons gradually by days or calendar date.'; }
-        if (btn) {
-            btn.style.background = '#0f172a';
-            btn.style.color = '#ffffff';
-            btn.style.border = '1px solid #0f172a';
-            btn.innerHTML = '<i class="fa-solid fa-calendar-plus me-1"></i> Enable Scheduled Release';
-        }
-    }
-}
-
-function formatDripBadgeHtml(dripDays, dripDate, inheritLabel = 'Immediate') {
-    const hasDays = dripDays !== '' && dripDays !== null && dripDays !== undefined && Number(dripDays) > 0;
-    const hasDate = Boolean(dripDate && String(dripDate).trim() !== '');
-    if (hasDate) {
-        const dt = new Date(dripDate);
-        const label = isNaN(dt.getTime()) ? dripDate : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        return `<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;font-size:10px;"><i class="fa-regular fa-calendar me-1"></i>${label}</span>`;
-    }
-    if (hasDays) {
-        return `<span class="badge" style="background:#e0f2fe;color:#075985;border:1px solid #bae6fd;font-size:10px;"><i class="fa-regular fa-clock me-1"></i>Day +${Number(dripDays)}</span>`;
-    }
-    return `<span class="badge bg-light text-muted border" style="font-size:10px;">${inheritLabel}</span>`;
-}
 
 function changeStep(step) {
     currentStep = step;
@@ -486,8 +414,6 @@ function submitForm(publish = false) {
         formData.append(`topics[${topicIndex}][order]`, topicIndex);
         formData.append(`topics[${topicIndex}][is_free]`, topic.is_free ? '1' : '0');
         formData.append(`topics[${topicIndex}][price]`, topic.price || 0);
-        formData.append(`topics[${topicIndex}][drip_days]`, topic.drip_days !== '' && topic.drip_days !== null && topic.drip_days !== undefined ? topic.drip_days : '');
-        formData.append(`topics[${topicIndex}][drip_date]`, topic.drip_date || '');
 
         if (topic.id) {
             formData.append(`topics[${topicIndex}][id]`, topic.id);
@@ -507,8 +433,6 @@ function submitForm(publish = false) {
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][is_preview]`, isPreview ? '1' : '0');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][is_free]`, isFree ? '1' : '0');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][price]`, lesson.price || 0);
-                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][drip_days]`, lesson.dripDays !== '' && lesson.dripDays !== null && lesson.dripDays !== undefined ? lesson.dripDays : '');
-                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][drip_date]`, lesson.dripDate || '');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][order]`, lessonIndex);
 
                 if (lesson.id) {
@@ -648,8 +572,6 @@ function addTopic() {
         description: '',
         is_free: false,
         price: '',
-        drip_days: '',
-        drip_date: '',
         lessons: [],
         items: []
     };
@@ -688,27 +610,6 @@ function renderTopics() {
         }
 
         const isFree = topic.is_free === true || topic.is_free === 'true' || topic.is_free === 1 || topic.is_free === '1';
-        const dripOn = isDripEnabled();
-        const topicDripBadge = dripOn ? formatDripBadgeHtml(topic.drip_days, topic.drip_date, 'Day 0 (Immediate)') : '';
-
-        const topicDripRowHtml = dripOn ? `
-                    <div class="topic-drip-row" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; margin-bottom: 15px;">
-                        <span style="font-size: 12px; font-weight: 700; color: #92400e; display: inline-flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-calendar-days"></i> Release Schedule:
-                        </span>
-                        <div style="display: inline-flex; align-items: center; gap: 6px;">
-                            <span style="font-size: 12px; font-weight: 600; color: #475569;">Days after enroll:</span>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" style="width: 90px;" placeholder="0" value="${topic.drip_days !== null && topic.drip_days !== undefined ? topic.drip_days : ''}" onchange="updateTopic(${topic.id}, 'drip_days', this.value); renderTopics();">
-                        </div>
-                        <div style="display: inline-flex; align-items: center; gap: 6px;">
-                            <span style="font-size: 12px; font-weight: 600; color: #475569;">or Release Date:</span>
-                            <input type="datetime-local" class="form-control form-control-sm" style="width: 195px;" value="${topic.drip_date || ''}" onchange="updateTopic(${topic.id}, 'drip_date', this.value); renderTopics();">
-                        </div>
-                        <span style="font-size: 11px; color: #78350f; flex: 1 1 180px;">
-                            ${topic.drip_date ? `Unlocks on <strong>${topic.drip_date.replace('T', ' ')}</strong>` : (topic.drip_days && Number(topic.drip_days) > 0 ? `Unlocks <strong>${Number(topic.drip_days)} day(s)</strong> after scholar enrolls` : 'Unlocks immediately (Day 0)')}
-                        </span>
-                    </div>
-        ` : '';
 
         const topicHtml = `
             <div class="topic-card" data-topic-id="${topic.id}">
@@ -717,7 +618,6 @@ function renderTopics() {
                         <i class="fa-solid fa-grip-vertical"></i>
                     </div>
                     <input type="text" class="topic-title-input" value="${topic.title || ''}" placeholder="Topic Title" onchange="updateTopic(${topic.id}, 'title', this.value)">
-                    ${topicDripBadge}
                     <div class="topic-actions">
                         <button type="button" class="topic-action-btn" onclick="copyTopic(${topic.id})" title="Copy">
                             <i class="fa-solid fa-copy"></i>
@@ -747,7 +647,6 @@ function renderTopics() {
                             ${isFree ? '<span class="text-success fw-bold"><i class="fa-solid fa-circle-check"></i> Free for all scholars</span>' : (topic.price && topic.price > 0 ? `<span class="text-primary fw-bold">TZS ${Number(topic.price).toLocaleString()}</span> (Scholars can purchase only this topic)` : 'Included in full course enrollment')}
                         </span>
                     </div>
-                    ${topicDripRowHtml}
                     <div class="topic-actions-row" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'video')">
                             <i class="fa-solid fa-video text-primary"></i> Video Lecture
@@ -822,8 +721,6 @@ function copyTopic(topicId) {
             description: topic.description || '',
             is_free: topic.is_free,
             price: topic.price,
-            drip_days: topic.drip_days || '',
-            drip_date: topic.drip_date || '',
             lessons: cloneLessons(topic.lessons),
             items: []
         };
@@ -878,8 +775,6 @@ function addLesson(topicId, contentType = 'video') {
             isPreview: false,
             isFree: false,
             price: '',
-            dripDays: '',
-            dripDate: '',
             isLive: false,
         });
         topic.items.push({ id: lessonId, type: 'lesson' });
@@ -910,8 +805,6 @@ function addLiveLesson(topicId) {
             isPreview: false,
             isFree: false,
             price: '',
-            dripDays: '',
-            dripDate: '',
             isLive: true,
         });
         topic.items.push({ id: lessonId, type: 'lesson' });
@@ -1117,27 +1010,6 @@ function renderTopicContent(topicId) {
         }
 
         // Modular Lesson Pricing & Free Preview Row (Applies to all lesson content formats)
-        const dripOn = isDripEnabled();
-        const lessonDripBadge = dripOn ? formatDripBadgeHtml(item.dripDays, item.dripDate, 'Inherits Topic') : '';
-        const lessonDripBoxHtml = dripOn ? `
-                <div class="lesson-drip-box" style="margin-top: 10px; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;">
-                    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
-                        <span style="font-size: 12px; font-weight: 700; color: #92400e;">
-                            <i class="fa-solid fa-calendar-days me-1"></i> Lesson Release Override:
-                        </span>
-                        <div style="display: inline-flex; align-items: center; gap: 6px;">
-                            <span style="font-size: 12px; font-weight: 600; color: #475569;">Days after enroll:</span>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" style="width: 85px;" placeholder="Inherit" value="${item.dripDays !== null && item.dripDays !== undefined ? item.dripDays : ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'dripDays', this.value); renderTopicContent(${topicId});">
-                        </div>
-                        <div style="display: inline-flex; align-items: center; gap: 6px;">
-                            <span style="font-size: 12px; font-weight: 600; color: #475569;">or Release Date:</span>
-                            <input type="datetime-local" class="form-control form-control-sm" style="width: 190px;" value="${item.dripDate || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'dripDate', this.value); renderTopicContent(${topicId});">
-                        </div>
-                        <small style="color: #78350f; font-size: 11px; flex: 1 1 160px;">Leave blank to use this Topic's release schedule.</small>
-                    </div>
-                </div>
-        ` : '';
-
         optionsHtml += `
                 <div class="lesson-pricing-box" style="margin-top: 15px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
                     <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
@@ -1154,7 +1026,6 @@ function renderTopicContent(topicId) {
                         </small>
                     </div>
                 </div>
-                ${lessonDripBoxHtml}
             </div>
         `;
 
@@ -1164,7 +1035,6 @@ function renderTopicContent(topicId) {
                     <i class="fa-solid ${iconClass}" style="font-size: 16px;"></i>
                     <span class="badge bg-light text-dark border" style="font-size: 11px; font-weight: 600;">${typeBadge}</span>
                     <input type="text" class="content-item-title form-control form-control-sm" style="font-weight: 600; flex: 1;" value="${item.title || ''}" placeholder="Title" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'title', this.value)">
-                    ${lessonDripBadge}
                     ${isFree ? '<span class="badge bg-success" style="font-size: 10px;">FREE</span>' : (item.price && item.price > 0 ? `<span class="badge bg-primary" style="font-size: 10px;">TZS ${Number(item.price).toLocaleString()}</span>` : '')}
                     <div class="content-item-actions" style="display: flex; gap: 6px;">
                         <button type="button" class="btn btn-sm btn-light" onclick="toggleContentEdit(${topicId}, ${item.id}, 'lesson')" title="${isExpanded ? 'Collapse' : 'Expand'}">
