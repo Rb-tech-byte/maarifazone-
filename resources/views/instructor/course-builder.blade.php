@@ -230,9 +230,191 @@
                                                 </div>
 
                                                 <!-- Unified Teaching Team & Revenue Split Card -->
-                                                <div class="rounded-3 overflow-hidden my-3" style="border: 1px solid #e2e8f0; background: #ffffff;">
+                                                @php
+                                                    $allInstructorsPayload = collect($instructorsList ?? [])->map(fn ($inst) => [
+                                                        'id' => (int) $inst->id,
+                                                        'name' => (string) $inst->name,
+                                                        'email' => (string) $inst->email,
+                                                        'approved' => !empty($inst->is_approved),
+                                                    ])->values();
+                                                    $selectedPrimaryId = (int) old('instructor_id', $course->instructor_id ?? 0);
+                                                    $selectedAssistantId = (int) old('assistant_instructor_id', $course->assistant_instructor_id ?? 0);
+                                                    $selectedPrimary = $allInstructorsPayload->firstWhere('id', $selectedPrimaryId);
+                                                    $selectedAssistant = $allInstructorsPayload->firstWhere('id', $selectedAssistantId);
+                                                @endphp
+                                                <style>
+                                                    .mz-inst-picker { position: relative; }
+                                                    .mz-inst-trigger {
+                                                        width: 100%;
+                                                        display: flex;
+                                                        align-items: center;
+                                                        justify-content: space-between;
+                                                        gap: 10px;
+                                                        padding: 8px 12px;
+                                                        background: #ffffff;
+                                                        border: 1px solid #cbd5e1;
+                                                        border-radius: 8px;
+                                                        cursor: pointer;
+                                                        text-align: left;
+                                                        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+                                                        min-height: 46px;
+                                                    }
+                                                    .mz-inst-trigger:hover { border-color: #94a3b8; }
+                                                    .mz-inst-picker.is-open .mz-inst-trigger {
+                                                        border-color: #0f172a;
+                                                        box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+                                                    }
+                                                    .mz-inst-picker.is-invalid .mz-inst-trigger {
+                                                        border-color: #dc2626;
+                                                        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+                                                    }
+                                                    .mz-inst-trigger.is-disabled {
+                                                        background: #f1f5f9;
+                                                        cursor: not-allowed;
+                                                        opacity: 0.8;
+                                                    }
+                                                    .mz-inst-avatar {
+                                                        width: 30px;
+                                                        height: 30px;
+                                                        border-radius: 50%;
+                                                        background: #0f172a;
+                                                        color: #ffffff;
+                                                        font-size: 0.72rem;
+                                                        font-weight: 700;
+                                                        display: inline-flex;
+                                                        align-items: center;
+                                                        justify-content: center;
+                                                        flex-shrink: 0;
+                                                        letter-spacing: 0.3px;
+                                                    }
+                                                    .mz-inst-avatar.is-empty {
+                                                        background: #e2e8f0;
+                                                        color: #64748b;
+                                                    }
+                                                    .mz-inst-meta { min-width: 0; flex: 1; line-height: 1.25; }
+                                                    .mz-inst-name {
+                                                        font-size: 0.84rem;
+                                                        font-weight: 600;
+                                                        color: #0f172a;
+                                                        white-space: nowrap;
+                                                        overflow: hidden;
+                                                        text-overflow: ellipsis;
+                                                    }
+                                                    .mz-inst-email {
+                                                        font-size: 0.73rem;
+                                                        color: #64748b;
+                                                        white-space: nowrap;
+                                                        overflow: hidden;
+                                                        text-overflow: ellipsis;
+                                                    }
+                                                    .mz-inst-actions {
+                                                        display: inline-flex;
+                                                        align-items: center;
+                                                        gap: 6px;
+                                                        flex-shrink: 0;
+                                                    }
+                                                    .mz-inst-clear {
+                                                        border: 0;
+                                                        background: transparent;
+                                                        color: #94a3b8;
+                                                        padding: 2px 4px;
+                                                        line-height: 1;
+                                                        border-radius: 4px;
+                                                        cursor: pointer;
+                                                    }
+                                                    .mz-inst-clear:hover { color: #dc2626; background: #fee2e2; }
+                                                    .mz-inst-chevron {
+                                                        color: #64748b;
+                                                        font-size: 0.75rem;
+                                                        transition: transform 0.15s ease;
+                                                    }
+                                                    .mz-inst-picker.is-open .mz-inst-chevron { transform: rotate(180deg); color: #0f172a; }
+                                                    .mz-inst-menu {
+                                                        display: none;
+                                                        position: absolute;
+                                                        left: 0;
+                                                        right: 0;
+                                                        top: calc(100% + 6px);
+                                                        z-index: 1060;
+                                                        background: #ffffff;
+                                                        border: 1px solid #cbd5e1;
+                                                        border-radius: 10px;
+                                                        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+                                                        overflow: hidden;
+                                                    }
+                                                    .mz-inst-picker.is-open .mz-inst-menu { display: block; }
+                                                    .mz-inst-search-wrap {
+                                                        position: relative;
+                                                        padding: 8px 10px;
+                                                        background: #f8fafc;
+                                                        border-bottom: 1px solid #e2e8f0;
+                                                    }
+                                                    .mz-inst-search-wrap i {
+                                                        position: absolute;
+                                                        left: 20px;
+                                                        top: 50%;
+                                                        transform: translateY(-50%);
+                                                        color: #94a3b8;
+                                                        font-size: 0.78rem;
+                                                        pointer-events: none;
+                                                    }
+                                                    .mz-inst-search {
+                                                        width: 100%;
+                                                        padding: 6px 10px 6px 30px;
+                                                        font-size: 0.82rem;
+                                                        border: 1px solid #cbd5e1;
+                                                        border-radius: 6px;
+                                                        background: #ffffff;
+                                                        color: #0f172a;
+                                                        outline: none;
+                                                    }
+                                                    .mz-inst-search:focus { border-color: #0f172a; }
+                                                    .mz-inst-list {
+                                                        max-height: 204px;
+                                                        overflow-y: auto;
+                                                        padding: 4px;
+                                                    }
+                                                    .mz-inst-option {
+                                                        width: 100%;
+                                                        border: 0;
+                                                        background: transparent;
+                                                        display: flex;
+                                                        align-items: center;
+                                                        gap: 10px;
+                                                        padding: 8px 10px;
+                                                        border-radius: 7px;
+                                                        text-align: left;
+                                                        cursor: pointer;
+                                                        transition: background 0.12s ease;
+                                                    }
+                                                    .mz-inst-option:hover { background: #f1f5f9; }
+                                                    .mz-inst-option.is-selected { background: #eff6ff; }
+                                                    .mz-inst-status {
+                                                        font-size: 0.66rem;
+                                                        font-weight: 600;
+                                                        padding: 2px 7px;
+                                                        border-radius: 999px;
+                                                        flex-shrink: 0;
+                                                    }
+                                                    .mz-inst-status.is-approved { background: #ecfdf5; color: #047857; }
+                                                    .mz-inst-status.is-pending { background: #fef3c7; color: #b45309; }
+                                                    .mz-inst-footer {
+                                                        padding: 6px 12px;
+                                                        background: #f8fafc;
+                                                        border-top: 1px solid #e2e8f0;
+                                                        font-size: 0.72rem;
+                                                        color: #64748b;
+                                                        display: flex;
+                                                        align-items: center;
+                                                        justify-content: space-between;
+                                                    }
+                                                    .mz-inst-picker.is-compact .mz-inst-trigger { min-height: 38px; padding: 5px 10px; }
+                                                    .mz-inst-picker.is-compact .mz-inst-avatar { width: 24px; height: 24px; font-size: 0.65rem; }
+                                                </style>
+
+                                                <div class="rounded-3 my-3" style="border: 1px solid #e2e8f0; background: #ffffff; overflow: visible;">
                                                     <div class="px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2"
-                                                        style="background: #0f172a; color: #ffffff;">
+                                                        style="background: #0f172a; color: #ffffff; border-radius: 7px 7px 0 0;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <i class="fa-solid fa-chalkboard-user" style="color: #f99f1e;"></i>
                                                             <span class="fw-semibold" style="font-size: 0.9rem;">Course Teaching Team</span>
@@ -244,39 +426,72 @@
                                                     </div>
 
                                                     <div class="p-3">
-                                                        <div class="form-row">
-                                                            <div class="form-group col-md-6 mb-3">
-                                                                <label class="fw-semibold mb-1" style="font-size: 0.84rem; color: #0f172a;">
+                                                        <div class="row g-3">
+                                                            <div class="col-md-6">
+                                                                <label class="fw-semibold mb-1 d-block" style="font-size: 0.84rem; color: #0f172a;">
                                                                     Primary Instructor <span class="text-danger">*</span>
                                                                 </label>
-                                                                <select name="instructor_id" id="primaryInstructorSelect" class="form-control" required>
-                                                                    <option value="">-- Select Registered Instructor --</option>
-                                                                    @foreach($instructorsList as $inst)
-                                                                        <option value="{{ $inst->id }}" {{ (int) old('instructor_id', $course->instructor_id ?? '') === (int) $inst->id ? 'selected' : '' }}>
-                                                                            {{ $inst->name }} ({{ $inst->email }}){{ !empty($inst->is_approved) ? '' : ' [Pending]' }}
-                                                                        </option>
-                                                                    @endforeach
-                                                                </select>
-                                                                <small class="text-muted" style="font-size: 0.74rem;">Lead educator for live classes, Q&amp;A, and reviews.</small>
+                                                                <div class="mz-inst-picker" data-picker-type="id" data-approved-only="0" data-allow-clear="0" data-required="1" data-placeholder="Select primary instructor">
+                                                                    <input type="hidden" name="instructor_id" id="primaryInstructorInput" value="{{ $selectedPrimary ? $selectedPrimary['id'] : '' }}">
+                                                                    <button type="button" class="mz-inst-trigger" onclick="toggleInstructorPicker(this)">
+                                                                        <span class="mz-inst-avatar {{ $selectedPrimary ? '' : 'is-empty' }}" data-slot="avatar">
+                                                                            {{ $selectedPrimary ? strtoupper(substr($selectedPrimary['name'], 0, 2)) : '?' }}
+                                                                        </span>
+                                                                        <span class="mz-inst-meta">
+                                                                            <span class="mz-inst-name d-block" data-slot="name">{{ $selectedPrimary ? $selectedPrimary['name'] : 'Select primary instructor' }}</span>
+                                                                            <span class="mz-inst-email d-block" data-slot="email">{{ $selectedPrimary ? $selectedPrimary['email'] : 'Search registered instructors...' }}</span>
+                                                                        </span>
+                                                                        <span class="mz-inst-actions">
+                                                                            <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                                                        </span>
+                                                                    </button>
+                                                                    <div class="mz-inst-menu">
+                                                                        <div class="mz-inst-search-wrap">
+                                                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                                                            <input type="text" class="mz-inst-search" placeholder="Search by name or email..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
+                                                                        </div>
+                                                                        <div class="mz-inst-list"></div>
+                                                                        <div class="mz-inst-footer"></div>
+                                                                    </div>
+                                                                </div>
+                                                                <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">Lead educator for live classes, Q&amp;A, and reviews.</small>
                                                             </div>
 
-                                                            <div class="form-group col-md-6 mb-3">
-                                                                <label class="fw-semibold mb-1" style="font-size: 0.84rem; color: #0f172a;">
+                                                            <div class="col-md-6">
+                                                                <label class="fw-semibold mb-1 d-block" style="font-size: 0.84rem; color: #0f172a;">
                                                                     Assistant Instructor <span class="text-muted fw-normal">(Optional)</span>
                                                                 </label>
-                                                                <select name="assistant_instructor_id" class="form-control">
-                                                                    <option value="">-- None --</option>
-                                                                    @foreach($instructorsList as $inst)
-                                                                        <option value="{{ $inst->id }}" {{ (int) old('assistant_instructor_id', $course->assistant_instructor_id ?? 0) === (int) $inst->id ? 'selected' : '' }}>
-                                                                            {{ $inst->name }} ({{ $inst->email }}){{ !empty($inst->is_approved) ? '' : ' [Pending]' }}
-                                                                        </option>
-                                                                    @endforeach
-                                                                </select>
-                                                                <small class="text-muted" style="font-size: 0.74rem;">Optional support tutor for discussions and live sessions.</small>
+                                                                <div class="mz-inst-picker" data-picker-type="id" data-approved-only="0" data-allow-clear="1" data-required="0" data-placeholder="None (Optional)">
+                                                                    <input type="hidden" name="assistant_instructor_id" id="assistantInstructorInput" value="{{ $selectedAssistant ? $selectedAssistant['id'] : '' }}">
+                                                                    <button type="button" class="mz-inst-trigger" onclick="toggleInstructorPicker(this)">
+                                                                        <span class="mz-inst-avatar {{ $selectedAssistant ? '' : 'is-empty' }}" data-slot="avatar">
+                                                                            {{ $selectedAssistant ? strtoupper(substr($selectedAssistant['name'], 0, 2)) : '—' }}
+                                                                        </span>
+                                                                        <span class="mz-inst-meta">
+                                                                            <span class="mz-inst-name d-block" data-slot="name">{{ $selectedAssistant ? $selectedAssistant['name'] : 'None (Optional)' }}</span>
+                                                                            <span class="mz-inst-email d-block" data-slot="email">{{ $selectedAssistant ? $selectedAssistant['email'] : 'Click to assign a support tutor' }}</span>
+                                                                        </span>
+                                                                        <span class="mz-inst-actions">
+                                                                            <span class="mz-inst-clear {{ $selectedAssistant ? '' : 'd-none' }}" data-slot="clear" title="Clear selection" onclick="event.stopPropagation(); clearInstructorPicker(this.closest('.mz-inst-picker'))">
+                                                                                <i class="fa-solid fa-xmark"></i>
+                                                                            </span>
+                                                                            <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                                                        </span>
+                                                                    </button>
+                                                                    <div class="mz-inst-menu">
+                                                                        <div class="mz-inst-search-wrap">
+                                                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                                                            <input type="text" class="mz-inst-search" placeholder="Search by name or email..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
+                                                                        </div>
+                                                                        <div class="mz-inst-list"></div>
+                                                                        <div class="mz-inst-footer"></div>
+                                                                    </div>
+                                                                </div>
+                                                                <small class="text-muted d-block mt-1" style="font-size: 0.74rem;">Optional support tutor for discussions and live sessions.</small>
                                                             </div>
                                                         </div>
 
-                                                        <div class="pt-3 mt-1" style="border-top: 1px dashed #cbd5e1;">
+                                                        <div class="pt-3 mt-3" style="border-top: 1px dashed #cbd5e1;">
                                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                                                 <div>
                                                                     <strong class="d-inline-flex align-items-center gap-1" style="font-size: 0.84rem; color: #0f172a;">
@@ -312,21 +527,35 @@
                                                                 @foreach($existingCos as $idx => $co)
                                                                     @php
                                                                         $coEmail = (string) ($co['email'] ?? '');
-                                                                        $emailInList = $approvedCoInstructors->contains(fn ($i) => strtolower($i->email) === strtolower($coEmail));
+                                                                        $matchedCo = $allInstructorsPayload->first(fn ($i) => strtolower($i['email']) === strtolower($coEmail));
+                                                                        $coDisplayName = $matchedCo ? $matchedCo['name'] : ($coEmail !== '' ? $coEmail : 'Select approved instructor');
+                                                                        $coDisplaySub = $matchedCo ? $matchedCo['email'] : ($coEmail !== '' ? 'Approved co-instructor' : 'Search by name or email...');
                                                                     @endphp
                                                                     <div class="row g-2 align-items-center mb-2 co-instructor-row p-2 rounded-2" style="background: #f8fafc; border: 1px solid #e2e8f0;">
                                                                         <div class="col-md-6">
-                                                                            <select name="co_instructors[{{ $idx }}][email]" class="form-control form-control-sm" {{ empty($canManagePricingAndTeam) ? 'disabled' : '' }}>
-                                                                                <option value="">-- Select Approved Instructor --</option>
-                                                                                @if($coEmail !== '' && !$emailInList)
-                                                                                    <option value="{{ $coEmail }}" selected>{{ $coEmail }}</option>
-                                                                                @endif
-                                                                                @foreach($approvedCoInstructors as $inst)
-                                                                                    <option value="{{ $inst->email }}" {{ strtolower($coEmail) === strtolower($inst->email) ? 'selected' : '' }}>
-                                                                                        {{ $inst->name }} ({{ $inst->email }})
-                                                                                    </option>
-                                                                                @endforeach
-                                                                            </select>
+                                                                            <div class="mz-inst-picker is-compact" data-picker-type="email" data-approved-only="1" data-allow-clear="1" data-required="0" data-placeholder="Select approved instructor">
+                                                                                <input type="hidden" name="co_instructors[{{ $idx }}][email]" value="{{ $coEmail }}">
+                                                                                <button type="button" class="mz-inst-trigger {{ empty($canManagePricingAndTeam) ? 'is-disabled' : '' }}" {{ empty($canManagePricingAndTeam) ? 'disabled' : '' }} onclick="toggleInstructorPicker(this)">
+                                                                                    <span class="mz-inst-avatar {{ $coEmail !== '' ? '' : 'is-empty' }}" data-slot="avatar">
+                                                                                        {{ $coEmail !== '' ? strtoupper(substr($coDisplayName, 0, 2)) : '+' }}
+                                                                                    </span>
+                                                                                    <span class="mz-inst-meta">
+                                                                                        <span class="mz-inst-name d-block" data-slot="name">{{ $coDisplayName }}</span>
+                                                                                        <span class="mz-inst-email d-block" data-slot="email">{{ $coDisplaySub }}</span>
+                                                                                    </span>
+                                                                                    <span class="mz-inst-actions">
+                                                                                        <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                                                                    </span>
+                                                                                </button>
+                                                                                <div class="mz-inst-menu">
+                                                                                    <div class="mz-inst-search-wrap">
+                                                                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                                                                        <input type="text" class="mz-inst-search" placeholder="Search approved instructor..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
+                                                                                    </div>
+                                                                                    <div class="mz-inst-list"></div>
+                                                                                    <div class="mz-inst-footer"></div>
+                                                                                </div>
+                                                                            </div>
                                                                         </div>
                                                                         <div class="col-md-2">
                                                                             <div class="input-group input-group-sm">
@@ -911,7 +1140,213 @@
                 }
             }
 
-            const approvedInstructorsOptionsHtml = `@foreach(collect($instructorsList ?? [])->filter(fn ($i) => !empty($i->is_approved)) as $inst)<option value="{{ e($inst->email) }}">{{ e($inst->name) }} ({{ e($inst->email) }})</option>@endforeach`;
+            const MZ_INSTRUCTORS = @json(collect($instructorsList ?? [])->map(fn ($i) => [
+                'id' => (int) $i->id,
+                'name' => (string) $i->name,
+                'email' => (string) $i->email,
+                'approved' => !empty($i->is_approved),
+            ])->values());
+            const MZ_DEFAULT_VISIBLE_INSTRUCTORS = 3;
+
+            function mzEscapeHtml(str) {
+                return String(str ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            }
+
+            function mzInitials(name) {
+                const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+                if (parts.length === 0) return '?';
+                if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+                return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+            }
+
+            function closeAllInstructorPickers(exceptPicker = null) {
+                document.querySelectorAll('.mz-inst-picker.is-open').forEach((p) => {
+                    if (p !== exceptPicker) p.classList.remove('is-open');
+                });
+            }
+
+            function toggleInstructorPicker(triggerBtn) {
+                if (triggerBtn.disabled || triggerBtn.classList.contains('is-disabled')) return;
+                const picker = triggerBtn.closest('.mz-inst-picker');
+                if (!picker) return;
+                const willOpen = !picker.classList.contains('is-open');
+                closeAllInstructorPickers(willOpen ? picker : null);
+                if (willOpen) {
+                    picker.classList.add('is-open');
+                    const searchInput = picker.querySelector('.mz-inst-search');
+                    if (searchInput) {
+                        searchInput.value = '';
+                        renderInstructorPickerOptions(picker, '');
+                        setTimeout(() => searchInput.focus(), 20);
+                    } else {
+                        renderInstructorPickerOptions(picker, '');
+                    }
+                }
+            }
+
+            function renderInstructorPickerOptions(picker, rawQuery = '') {
+                const listEl = picker.querySelector('.mz-inst-list');
+                const footerEl = picker.querySelector('.mz-inst-footer');
+                const hiddenInput = picker.querySelector('input[type="hidden"]');
+                if (!listEl || !hiddenInput) return;
+
+                const type = picker.dataset.pickerType || 'id';
+                const approvedOnly = picker.dataset.approvedOnly === '1';
+                const allowClear = picker.dataset.allowClear === '1';
+                const currentVal = String(hiddenInput.value || '').toLowerCase();
+                const query = String(rawQuery || '').trim().toLowerCase();
+
+                const pool = approvedOnly ? MZ_INSTRUCTORS.filter((i) => i.approved) : MZ_INSTRUCTORS;
+                let filtered = query === ''
+                    ? pool
+                    : pool.filter((i) =>
+                        i.name.toLowerCase().includes(query) ||
+                        i.email.toLowerCase().includes(query)
+                    );
+
+                let visible = filtered;
+                if (query === '' && filtered.length > MZ_DEFAULT_VISIBLE_INSTRUCTORS) {
+                    const selectedItem = filtered.find((i) => String(type === 'email' ? i.email : i.id).toLowerCase() === currentVal);
+                    const topThree = filtered.slice(0, MZ_DEFAULT_VISIBLE_INSTRUCTORS);
+                    if (selectedItem && !topThree.includes(selectedItem)) {
+                        visible = [selectedItem, ...filtered.filter((i) => i !== selectedItem).slice(0, MZ_DEFAULT_VISIBLE_INSTRUCTORS - 1)];
+                    } else {
+                        visible = topThree;
+                    }
+                }
+
+                const itemsHtml = [];
+                if (allowClear && query === '') {
+                    itemsHtml.push(`
+                        <button type="button" class="mz-inst-option ${currentVal === '' ? 'is-selected' : ''}" data-select-value="">
+                            <span class="mz-inst-avatar is-empty">—</span>
+                            <span class="mz-inst-meta">
+                                <span class="mz-inst-name d-block">${mzEscapeHtml(picker.dataset.placeholder || 'None')}</span>
+                                <span class="mz-inst-email d-block">Leave unassigned</span>
+                            </span>
+                            ${currentVal === '' ? '<i class="fa-solid fa-check text-primary small"></i>' : ''}
+                        </button>
+                    `);
+                }
+
+                if (visible.length === 0) {
+                    itemsHtml.push(`
+                        <div class="text-center text-muted py-3 px-2" style="font-size: 0.78rem;">
+                            <i class="fa-solid fa-user-slash d-block mb-1 opacity-50"></i>
+                            No instructor matched "${mzEscapeHtml(rawQuery)}"
+                        </div>
+                    `);
+                } else {
+                    visible.forEach((inst) => {
+                        const val = String(type === 'email' ? inst.email : inst.id);
+                        const isSel = val.toLowerCase() === currentVal;
+                        itemsHtml.push(`
+                            <button type="button" class="mz-inst-option ${isSel ? 'is-selected' : ''}"
+                                data-select-value="${mzEscapeHtml(val)}"
+                                data-select-name="${mzEscapeHtml(inst.name)}"
+                                data-select-email="${mzEscapeHtml(inst.email)}">
+                                <span class="mz-inst-avatar">${mzEscapeHtml(mzInitials(inst.name))}</span>
+                                <span class="mz-inst-meta">
+                                    <span class="mz-inst-name d-block">${mzEscapeHtml(inst.name)}</span>
+                                    <span class="mz-inst-email d-block">${mzEscapeHtml(inst.email)}</span>
+                                </span>
+                                <span class="mz-inst-status ${inst.approved ? 'is-approved' : 'is-pending'}">${inst.approved ? 'Approved' : 'Pending'}</span>
+                                ${isSel ? '<i class="fa-solid fa-check text-primary small ms-1"></i>' : ''}
+                            </button>
+                        `);
+                    });
+                }
+
+                listEl.innerHTML = itemsHtml.join('');
+                listEl.querySelectorAll('.mz-inst-option').forEach((optBtn) => {
+                    optBtn.addEventListener('click', () => {
+                        const val = optBtn.getAttribute('data-select-value') || '';
+                        if (val === '') {
+                            clearInstructorPicker(picker);
+                        } else {
+                            selectInstructorPickerItem(
+                                picker,
+                                val,
+                                optBtn.getAttribute('data-select-name') || '',
+                                optBtn.getAttribute('data-select-email') || ''
+                            );
+                        }
+                    });
+                });
+
+                if (footerEl) {
+                    if (query === '' && pool.length > MZ_DEFAULT_VISIBLE_INSTRUCTORS) {
+                        footerEl.innerHTML = `<span>Showing ${visible.length} of ${pool.length} instructors</span><span>Type to search all</span>`;
+                    } else if (query !== '') {
+                        footerEl.innerHTML = `<span>${filtered.length} match${filtered.length === 1 ? '' : 'es'} found</span><span>${pool.length} total</span>`;
+                    } else {
+                        footerEl.innerHTML = `<span>${pool.length} registered instructor${pool.length === 1 ? '' : 's'}</span><span>Search enabled</span>`;
+                    }
+                }
+            }
+
+            function selectInstructorPickerItem(picker, value, name, email) {
+                const hiddenInput = picker.querySelector('input[type="hidden"]');
+                if (hiddenInput) hiddenInput.value = value;
+                picker.classList.remove('is-invalid', 'is-open');
+
+                const avatar = picker.querySelector('[data-slot="avatar"]');
+                const nameEl = picker.querySelector('[data-slot="name"]');
+                const emailEl = picker.querySelector('[data-slot="email"]');
+                const clearEl = picker.querySelector('[data-slot="clear"]');
+
+                if (avatar) {
+                    avatar.textContent = mzInitials(name);
+                    avatar.classList.remove('is-empty');
+                }
+                if (nameEl) nameEl.textContent = name;
+                if (emailEl) emailEl.textContent = email;
+                if (clearEl) clearEl.classList.remove('d-none');
+            }
+
+            function clearInstructorPicker(picker) {
+                const hiddenInput = picker.querySelector('input[type="hidden"]');
+                if (hiddenInput) hiddenInput.value = '';
+                picker.classList.remove('is-open');
+
+                const avatar = picker.querySelector('[data-slot="avatar"]');
+                const nameEl = picker.querySelector('[data-slot="name"]');
+                const emailEl = picker.querySelector('[data-slot="email"]');
+                const clearEl = picker.querySelector('[data-slot="clear"]');
+                const isCompact = picker.classList.contains('is-compact');
+
+                if (avatar) {
+                    avatar.textContent = isCompact ? '+' : '—';
+                    avatar.classList.add('is-empty');
+                }
+                if (nameEl) nameEl.textContent = picker.dataset.placeholder || 'None (Optional)';
+                if (emailEl) emailEl.textContent = isCompact ? 'Search by name or email...' : 'Click to assign a support tutor';
+                if (clearEl) clearEl.classList.add('d-none');
+            }
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.mz-inst-picker')) {
+                    closeAllInstructorPickers();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeAllInstructorPickers();
+            });
+
+            document.getElementById('courseBuilderForm')?.addEventListener('submit', (e) => {
+                const primaryInput = document.getElementById('primaryInstructorInput');
+                if (primaryInput && !String(primaryInput.value || '').trim()) {
+                    e.preventDefault();
+                    const picker = primaryInput.closest('.mz-inst-picker');
+                    if (picker) {
+                        picker.classList.add('is-invalid');
+                        picker.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        const btn = picker.querySelector('.mz-inst-trigger');
+                        if (btn && !picker.classList.contains('is-open')) toggleInstructorPicker(btn);
+                    }
+                }
+            });
+
             let coInstructorIdx = document.querySelectorAll('.co-instructor-row').length;
 
             function updatePrimaryShareDisplay() {
@@ -949,10 +1384,27 @@
                 row.style.cssText = 'background: #f8fafc; border: 1px solid #e2e8f0;';
                 row.innerHTML = `
                     <div class="col-md-6">
-                        <select name="co_instructors[${coInstructorIdx}][email]" class="form-control form-control-sm">
-                            <option value="">-- Select Approved Instructor --</option>
-                            ${approvedInstructorsOptionsHtml}
-                        </select>
+                        <div class="mz-inst-picker is-compact" data-picker-type="email" data-approved-only="1" data-allow-clear="1" data-required="0" data-placeholder="Select approved instructor">
+                            <input type="hidden" name="co_instructors[${coInstructorIdx}][email]" value="">
+                            <button type="button" class="mz-inst-trigger" onclick="toggleInstructorPicker(this)">
+                                <span class="mz-inst-avatar is-empty" data-slot="avatar">+</span>
+                                <span class="mz-inst-meta">
+                                    <span class="mz-inst-name d-block" data-slot="name">Select approved instructor</span>
+                                    <span class="mz-inst-email d-block" data-slot="email">Search by name or email...</span>
+                                </span>
+                                <span class="mz-inst-actions">
+                                    <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                </span>
+                            </button>
+                            <div class="mz-inst-menu">
+                                <div class="mz-inst-search-wrap">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" class="mz-inst-search" placeholder="Search approved instructor..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
+                                </div>
+                                <div class="mz-inst-list"></div>
+                                <div class="mz-inst-footer"></div>
+                            </div>
+                        </div>
                     </div>
                     <div class="col-md-2">
                         <div class="input-group input-group-sm">
