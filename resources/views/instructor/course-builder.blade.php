@@ -219,6 +219,7 @@
                                                         </label>
                                                         <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
                                                             Unlock lessons gradually by schedule date or days after scholar enrollment.
+                                                            <a href="javascript:void(0)" onclick="changeStep(2)" class="fw-semibold text-decoration-underline ms-1" style="color: #0f172a;">Configure schedules in Step 2 (Curriculum) →</a>
                                                         </small>
                                                     </div>
                                                     <div style="min-width: 210px;">
@@ -751,11 +752,35 @@
                                 <h3>Curriculum</h3>
                             </div>
 
-                            <div class="alert alert-light border d-flex align-items-center gap-2 py-2 px-3 mb-3 text-muted small" style="border-radius: 8px;">
+                            <div class="alert alert-light border d-flex align-items-center gap-2 py-2 px-3 mb-2 text-muted small" style="border-radius: 8px;">
                                 <i class="fa-solid fa-circle-info text-primary fs-6"></i>
                                 <div>
                                     <strong>Digital Learning Curriculum:</strong> Add video lectures, reading notes, PDF documents, PowerPoint slide decks, and downloadable learning materials. Each topic or lesson can be priced individually or offered as a free preview.
                                 </div>
+                            </div>
+
+                            <!-- Live Drip Content Connection Bar (Synced with Step 1 #drip_enabled) -->
+                            <div id="curriculumDripBanner" class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 mb-3 rounded-3"
+                                style="border: 1px solid #cbd5e1; background: #f8fafc; transition: all 0.2s ease;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span id="curriculumDripIcon" class="d-inline-flex align-items-center justify-content-center rounded-circle"
+                                        style="width: 30px; height: 30px; background: #e2e8f0; color: #0f172a; flex-shrink: 0;">
+                                        <i class="fa-solid fa-clock-rotate-left"></i>
+                                    </span>
+                                    <div style="line-height: 1.3;">
+                                        <div id="curriculumDripTitle" class="fw-semibold" style="font-size: 0.84rem; color: #0f172a;">
+                                            Drip Content Release: Off (Immediate Access)
+                                        </div>
+                                        <small id="curriculumDripSubtitle" class="text-muted" style="font-size: 0.75rem;">
+                                            All unlocked topics and lessons are available right after enrollment.
+                                        </small>
+                                    </div>
+                                </div>
+                                <button type="button" id="curriculumDripToggleBtn" class="btn btn-sm px-3 py-1 fw-semibold"
+                                    style="background: #0f172a; color: #ffffff; border-radius: 6px; font-size: 0.76rem;"
+                                    onclick="toggleDripFromCurriculum()">
+                                    <i class="fa-solid fa-clock me-1"></i> Enable Drip Schedule
+                                </button>
                             </div>
 
                             <div class="curriculum-container" id="curriculumContainer">

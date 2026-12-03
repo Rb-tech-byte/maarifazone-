@@ -202,9 +202,10 @@
 
                         @if (!empty($isCurrentItemLocked) && $currentItem)
                             @include('student.course-access.partials.locked-content', [
-                                'course' => $course,
-                                'topic'  => $currentItem->topic,
-                                'lesson' => $currentItem,
+                                'course'       => $course,
+                                'topic'        => $currentItem->topic,
+                                'lesson'       => $currentItem,
+                                'dripUnlockAt' => $currentItemDripUnlockAt ?? null,
                             ])
                         @elseif ($currentItem)
                             @include('student.course-access.partials.lesson-content', [

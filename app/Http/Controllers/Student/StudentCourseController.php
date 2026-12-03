@@ -188,6 +188,9 @@ class StudentCourseController extends Controller
 
         $currentItemType = 'lesson';
         $currentItemDurationFormatted = $currentItem?->formatted_duration ?? '';
+        $currentItemDripUnlockAt = ($currentItem && $isCurrentItemLocked)
+            ? $this->resolveDripUnlockAt($course, $currentItem, $userEnrollments)
+            : null;
         $initialLessonVideoData = ($currentItem && !$isCurrentItemLocked) ? $this->prepareLessonVideoData($currentItem) : null;
         $navigation = $currentItem
             ? $this->buildNavigationState($user, $enrollment, $courseId, $allItems, 'lesson', $currentItem->id)
@@ -205,6 +208,7 @@ class StudentCourseController extends Controller
             'currentItem',
             'currentItemType',
             'currentItemDurationFormatted',
+            'currentItemDripUnlockAt',
             'userProgress',
             'userQuizAttempts',
             'userAssignmentSubmissions',
@@ -247,10 +251,12 @@ class StudentCourseController extends Controller
         $isAccessible = $this->isItemAccessible($user, $userEnrollments, $courseId, 'lesson', $lessonId, $lesson->topic->course);
 
         if (! $isAccessible) {
+            $dripUnlockAt = $this->resolveDripUnlockAt($lesson->topic->course, $lesson, $userEnrollments);
             $lockedHtml = view('student.course-access.partials.locked-content', [
-                'course' => $lesson->topic->course,
-                'topic'  => $lesson->topic,
-                'lesson' => $lesson,
+                'course'       => $lesson->topic->course,
+                'topic'        => $lesson->topic,
+                'lesson'       => $lesson,
+                'dripUnlockAt' => $dripUnlockAt,
             ])->render();
 
             return response()->json([
@@ -679,13 +685,8 @@ class StudentCourseController extends Controller
             return true;
         }
 
-        // If lesson is marked preview or free, open to all
-        if ($lesson->is_preview || $lesson->is_free) {
-            return true;
-        }
-
-        // If the topic itself is free, all lessons in this topic are open
-        if ($lesson->topic && ($lesson->topic->is_free || (float)$lesson->topic->price <= 0)) {
+        // If lesson is marked preview, open to all immediately
+        if ($lesson->is_preview) {
             return true;
         }
 
@@ -698,17 +699,65 @@ class StudentCourseController extends Controller
                 ->get();
         }
 
-        // 1. Full course enrollment (course_topic_id is null) unlocks all topics and lessons
-        if ($userEnrollments->contains(fn($e) => empty($e->course_topic_id))) {
-            return true;
+        // Determine payment / enrollment entitlement
+        $isEntitled = $lesson->is_free
+            || ($lesson->topic && ($lesson->topic->is_free || (float) $lesson->topic->price <= 0))
+            || $userEnrollments->contains(fn ($e) => empty($e->course_topic_id))
+            || ($lesson->course_topic_id && $userEnrollments->contains(fn ($e) => (int) $e->course_topic_id === (int) $lesson->course_topic_id));
+
+        if (! $isEntitled) {
+            return false;
         }
 
-        // 2. Topic-specific enrollment unlocks all lessons in that topic
-        if ($lesson->course_topic_id && $userEnrollments->contains(fn($e) => (int)$e->course_topic_id === (int)$lesson->course_topic_id)) {
-            return true;
+        // Enforce scheduled drip release when enabled on the course
+        if ($course->drip_enabled && $this->resolveDripUnlockAt($course, $lesson, $userEnrollments) !== null) {
+            return false;
         }
 
-        return false;
+        return true;
+    }
+
+    /**
+     * Resolve future drip unlock timestamp if course drip release is active and lesson/topic is not yet unlocked.
+     */
+    private function resolveDripUnlockAt(Course $course, Lesson $lesson, Collection $userEnrollments): ?\Carbon\Carbon
+    {
+        if (! $course->drip_enabled || $lesson->is_preview) {
+            return null;
+        }
+
+        $topic = $lesson->relationLoaded('topic') ? $lesson->topic : $lesson->topic()->first();
+        $dripDate = $lesson->drip_date ?? $topic?->drip_date;
+        $dripDays = $lesson->drip_days ?? $topic?->drip_days;
+
+        $candidates = [];
+
+        if ($dripDate && $dripDate->isFuture()) {
+            $candidates[] = $dripDate->copy();
+        }
+
+        if ($dripDays !== null && (int) $dripDays > 0) {
+            $matchingEnrollment = $userEnrollments
+                ->first(fn ($e) => (int) $e->course_topic_id === (int) $lesson->course_topic_id)
+                ?? $userEnrollments->first(fn ($e) => empty($e->course_topic_id))
+                ?? $userEnrollments->first();
+
+            $baseDate = $matchingEnrollment?->enrolled_at ?? $matchingEnrollment?->created_at;
+            if ($baseDate) {
+                $daysUnlock = $baseDate->copy()->addDays((int) $dripDays);
+                if ($daysUnlock->isFuture()) {
+                    $candidates[] = $daysUnlock;
+                }
+            }
+        }
+
+        if (empty($candidates)) {
+            return null;
+        }
+
+        usort($candidates, fn ($a, $b) => $b->timestamp <=> $a->timestamp);
+
+        return $candidates[0];
     }
 
     /**
