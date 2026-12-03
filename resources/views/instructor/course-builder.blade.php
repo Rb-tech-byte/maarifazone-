@@ -900,7 +900,7 @@
 
     @push('styles')
         @if(!empty($isAdminBuilder))
-            <link rel="stylesheet" href="{{ asset('assets/front/css/instructor/style.css') }}">
+            <link rel="stylesheet" href="{{ asset('assets/front/css/instructor/style.css') }}?v={{ file_exists(public_path('assets/front/css/instructor/style.css')) ? filemtime(public_path('assets/front/css/instructor/style.css')) : time() }}">
             <style>
                 /* Admin Bootstrap 4 + Stisla compatibility for shared Course Builder */
                 .section-bg { background: transparent; padding: 0; }
