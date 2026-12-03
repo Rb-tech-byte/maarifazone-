@@ -1140,12 +1140,7 @@
                 }
             }
 
-            const MZ_INSTRUCTORS = @json(collect($instructorsList ?? [])->map(fn ($i) => [
-                'id' => (int) $i->id,
-                'name' => (string) $i->name,
-                'email' => (string) $i->email,
-                'approved' => !empty($i->is_approved),
-            ])->values());
+            const MZ_INSTRUCTORS = @json($allInstructorsPayload);
             const MZ_DEFAULT_VISIBLE_INSTRUCTORS = 3;
 
             function mzEscapeHtml(str) {
