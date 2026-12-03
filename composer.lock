@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "981cb2344a97105a6bce8917896981a4",
+    "content-hash": "17c9eefdb09e5f3482752e6d01916753",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -532,17 +532,30 @@
         },
         {
             "name": "devrabiul/laravel-toaster-magic",
-            "version": "v1.6",
+            "version": "v2.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/devrabiul/laravel-toaster-magic.git",
-                "reference": "f00653098a18af70e45b6a97a2b3204b1d275c26"
+                "reference": "774df526a6b6ec95de7832c4ec79759d0268d087"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/devrabiul/laravel-toaster-magic/zipball/f00653098a18af70e45b6a97a2b3204b1d275c26",
-                "reference": "f00653098a18af70e45b6a97a2b3204b1d275c26",
+                "url": "https://api.github.com/repos/devrabiul/laravel-toaster-magic/zipball/774df526a6b6ec95de7832c4ec79759d0268d087",
+                "reference": "774df526a6b6ec95de7832c4ec79759d0268d087",
                 "shasum": ""
+            },
+            "require": {
+                "illuminate/cache": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "illuminate/config": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "illuminate/console": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "illuminate/filesystem": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "illuminate/session": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "illuminate/support": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "php": "^8.0"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^8.0 || ^9.0 || ^10.0 || ^11.0",
+                "pestphp/pest": "^2.0 || ^3.0"
             },
             "type": "library",
             "extra": {
@@ -588,10 +601,11 @@
                 "toastr"
             ],
             "support": {
+                "docs": "https://github.com/devrabiul/laravel-toaster-magic#readme",
                 "issues": "https://github.com/devrabiul/laravel-toaster-magic/issues",
-                "source": "https://github.com/devrabiul/laravel-toaster-magic/tree/v1.6"
+                "source": "https://github.com/devrabiul/laravel-toaster-magic"
             },
-            "time": "2026-01-08T06:58:22+00:00"
+            "time": "2026-11-26T06:56:29+00:00"
         },
         {
             "name": "dflydev/dot-access-data",

@@ -9,7 +9,7 @@
         "php": "^8.3 || ^8.4 || ^8.5",
         "barryvdh/laravel-dompdf": "^3.1",
         "codedge/laravel-fpdf": "^1.13.1",
-        "devrabiul/laravel-toaster-magic": "^1.5",
+        "devrabiul/laravel-toaster-magic": "^2.7",
         "intervention/image": "^2.7",
         "laravel/fortify": "^1.31",
         "laravel/framework": "^13.0",
