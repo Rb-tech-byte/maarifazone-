@@ -1,20 +1,37 @@
-# Custom Maarifazone-Branded RustFS Console (built from cloned Apache-2.0 source)
+# Maarifazone Custom-Branded Media Vault Console (Apache-2.0, built from cloned source)
+# Palette: Midnight Slate (#0f172a), Deep Slate (#1e293b), Warm Amber (#f99f1e)
+
 FROM node:22-alpine AS builder
 WORKDIR /app
 
-COPY package*.json pnpm-lock.yaml* ./
-RUN corepack enable && (pnpm install --frozen-lockfile || npm ci || npm install)
+RUN corepack enable && corepack prepare pnpm@12.3.4 --activate
 
-COPY . .
+COPY sources/console/package.json sources/console/pnpm-lock.yaml* sources/console/pnpm-workspace.yaml* ./
+RUN pnpm config set fetch-timeout 600000 \
+ && pnpm config set fetch-retries 5 \
+ && pnpm config set network-concurrency 4 \
+ && (pnpm install --frozen-lockfile || pnpm install)
+
+COPY sources/console/ ./
+# Re-apply tracked Maarifazone branding overlay to guarantee consistent white-label builds in CI/CD
+COPY branding/console/ ./
+
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV NEXT_PUBLIC_APP_NAME="Maarifazone Media Vault"
-RUN (pnpm run build || npm run build)
+ENV NEXT_PUBLIC_THEME_ID=maarifazone
+ENV THEME_ID=maarifazone
+ENV NEXT_PUBLIC_BASE_PATH=/rustfs/console
 
-FROM node:22-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-COPY --from=builder /app ./
-EXPOSE 3000
-CMD ["npm", "run", "start"]
+RUN pnpm run build
 
+FROM nginx:1.27-alpine AS runtime
+LABEL org.opencontainers.image.title="Maarifazone Media Vault Console" \
+      org.opencontainers.image.description="Maarifazone-branded sovereign object storage & Iceberg Table Catalog Console (WOLINET TECHNOLOGY)" \
+      org.opencontainers.image.vendor="WOLINET TECHNOLOGY" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+COPY dockerfiles/nginx-console.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/out /usr/share/nginx/html/rustfs/console
+
+EXPOSE 80
+HEALTHCHECK --interval=20s --timeout=5s --start-period=5s --retries=3 \
+  CMD wget -qO- http://127.0.0.1/rustfs/console/ >/dev/null 2>&1 || exit 1

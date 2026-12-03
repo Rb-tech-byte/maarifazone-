@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "maarifazone",
+  "name": "Maarifazone Media Vault",
+  "brand": {
+    "name": "Maarifazone Media Vault",
+    "shortName": "Maarifazone",
+    "description": "Maarifazone Sovereign Media Vault — Self-hosted encrypted object storage, adaptive HLS video streaming, and Iceberg catalog by WOLINET TECHNOLOGY."
+  },
+  "assets": {
+    "logo": "/themes/maarifazone/assets/logo.svg",
+    "logoCompact": "/themes/maarifazone/assets/logo-symbol.svg",
+    "userAvatar": "/img/userAvatar.png"
+  },
+  "links": {
+    "website": "https://maarifazone.com",
+    "documentation": "https://maarifazone.com/admin/settings/media",
+    "github": "https://github.com/Rb-tech-byte/maarifazone-",
+    "x": "https://maarifazone.com"
+  }
+}

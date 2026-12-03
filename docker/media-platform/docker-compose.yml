@@ -87,41 +87,37 @@ services:
     networks:
       - media_net
 
-  # Optional: Custom-built Maarifazone-branded RustFS Web Console from cloned Git source
-  # Run: ./scripts/clone-rustfs-suite.ps1 && docker compose --profile custom-console up -d --build
+  # Optional: Custom-built Maarifazone-branded RustFS Web Console (Midnight Slate + Warm Amber + Maarifazone Logo)
   rustfs-console:
     profiles: ["custom-console"]
     build:
-      context: ./sources/console
-      dockerfile: ../../dockerfiles/Dockerfile.console-source
-    image: maarifazone/rustfs-console:1.0.7
+      context: .
+      dockerfile: dockerfiles/Dockerfile.console-source
+    image: ${MZ_IMAGE_REGISTRY:-ghcr.io/rb-tech-byte}/maarifazone-media-console:${MEDIA_RELEASE_TAG:-1.0.0}
     container_name: maarifazone-rustfs-console
     depends_on:
       - rustfs
     restart: unless-stopped
     ports:
-      - "${RUSTFS_CUSTOM_CONSOLE_PORT:-9003}:3000"
-    environment:
-      NEXT_PUBLIC_APP_NAME: "Maarifazone Media Vault"
-      RUSTFS_SERVER_ENDPOINT: http://rustfs:9000
+      - "${RUSTFS_CUSTOM_CONSOLE_PORT:-9003}:80"
     networks:
       - media_net
 
-  # Optional: Custom-built RustFS MCP Server for AI / Agent Storage Operations
-  # Run: ./scripts/clone-rustfs-suite.ps1 && docker compose --profile mcp up -d --build
+  # Optional: Custom-built Maarifazone RustFS MCP Server (79 S3/Vault AI tools over HTTP JSON-RPC + stdio)
   rustfs-mcp:
     profiles: ["mcp"]
     build:
-      context: ./sources/mcp
-      dockerfile: ../../dockerfiles/Dockerfile.mcp-source
-    image: maarifazone/rustfs-mcp:1.0.7
+      context: .
+      dockerfile: dockerfiles/Dockerfile.mcp-source
+    image: ${MZ_IMAGE_REGISTRY:-ghcr.io/rb-tech-byte}/maarifazone-media-mcp:${MEDIA_RELEASE_TAG:-1.0.0}
     container_name: maarifazone-rustfs-mcp
     depends_on:
       - rustfs
     restart: unless-stopped
     ports:
-      - "${RUSTFS_MCP_PORT:-9002}:8080"
+      - "${RUSTFS_MCP_PORT:-9002}:9002"
     environment:
+      MCP_PORT: "9002"
       AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-maarifazone_vault}
       AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:-MzVault2026SecureKey!}
       AWS_ENDPOINT_URL: http://rustfs:9000

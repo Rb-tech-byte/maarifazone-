@@ -1,0 +1,12 @@
+{
+  "name": "Maarifazone Media Vault",
+  "short_name": "Maarifazone Vault",
+  "icons": [
+    { "src": "icon32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "apple-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "theme_color": "#0f172a",
+  "background_color": "#0f172a",
+  "display": "standalone",
+  "start_url": "."
+}

@@ -1,13 +1,32 @@
-# Custom Maarifazone RustFS MCP Server (built from cloned Apache-2.0 source)
-FROM rust:1.86-slim-bookworm AS builder
-WORKDIR /src
-RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
-COPY . .
-RUN cargo build --release
+# Maarifazone Custom RustFS MCP Server (Apache-2.0, built from cloned source)
+# Supports BOTH direct stdio MCP (`docker run -i ... /app/rustfs-mcp`) AND HTTP/JSON-RPC Gateway on :9002
 
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
-COPY --from=builder /src/target/release/rustfs-mcp /usr/local/bin/rustfs-mcp
-EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/rustfs-mcp"]
+FROM rust:bookworm AS builder
+WORKDIR /build
 
+COPY sources/mcp/ ./
+RUN cargo build --release --locked --no-default-features -p rustfs-mcp
+
+FROM debian:bookworm-slim AS runtime
+LABEL org.opencontainers.image.title="Maarifazone RustFS MCP Server" \
+      org.opencontainers.image.description="Maarifazone sovereign MCP server exposing 79 S3/RustFS administration tools over HTTP JSON-RPC & stdio (WOLINET TECHNOLOGY)" \
+      org.opencontainers.image.vendor="WOLINET TECHNOLOGY" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl nodejs \
+    && update-ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /build/target/release/rustfs-mcp /app/rustfs-mcp
+COPY dockerfiles/mcp-http-bridge.mjs /app/mcp-http-bridge.mjs
+
+ENV MCP_PORT=9002
+ENV MCP_BIN=/app/rustfs-mcp
+EXPOSE 9002
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=10s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:9002/health || exit 1
+
+CMD ["node", "/app/mcp-http-bridge.mjs"]
