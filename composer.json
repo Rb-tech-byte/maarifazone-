@@ -10,7 +10,7 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "codedge/laravel-fpdf": "^1.13.1",
         "devrabiul/laravel-toaster-magic": "^1.5",
-        "intervention/image": "^2.7",
+        "intervention/image": "^4.4",
         "laravel/fortify": "^1.31",
         "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.3",
