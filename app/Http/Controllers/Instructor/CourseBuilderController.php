@@ -153,9 +153,6 @@ class CourseBuilderController extends Controller
                 'is_live_course' => filter_var($request->input('is_live_course', false), FILTER_VALIDATE_BOOLEAN),
                 'has_discount' => filter_var($request->input('has_discount', false), FILTER_VALIDATE_BOOLEAN),
                 'discount_amount' => (float) ($request->input('discount_amount', 0) ?: 0),
-                'attendance_threshold' => max(0, min(100, (int) ($request->input('attendance_threshold', 75) ?? 75))),
-                'allow_online_f2f_payment' => filter_var($request->input('allow_online_f2f_payment', true), FILTER_VALIDATE_BOOLEAN),
-                'f2f_commission_enabled' => $isAdmin ? filter_var($request->input('f2f_commission_enabled', false), FILTER_VALIDATE_BOOLEAN) : false,
             ]);
 
             $this->syncCoInstructors($course, $request->input('co_instructors', []));
@@ -503,12 +500,7 @@ class CourseBuilderController extends Controller
                 'is_live_course' => filter_var($request->input('is_live_course', false), FILTER_VALIDATE_BOOLEAN),
                 'has_discount'   => filter_var($request->input('has_discount', false), FILTER_VALIDATE_BOOLEAN),
                 'discount_amount' => (float) ($request->input('discount_amount', 0) ?: 0),
-                'attendance_threshold' => max(0, min(100, (int) ($request->input('attendance_threshold', 75) ?? 75))),
-                'allow_online_f2f_payment' => filter_var($request->input('allow_online_f2f_payment', false), FILTER_VALIDATE_BOOLEAN),
             ];
-            if ($isAdmin) {
-                $updatePayload['f2f_commission_enabled'] = filter_var($request->input('f2f_commission_enabled', false), FILTER_VALIDATE_BOOLEAN);
-            }
 
             // Pricing & co-instructor / team assignment are strictly protected from co-editors
             if ($canManagePricingAndTeam) {
@@ -531,7 +523,7 @@ class CourseBuilderController extends Controller
 
             $course->update($updatePayload);
 
-            if ($canManagePricingAndTeam && $request->has('co_instructors')) {
+            if ($canManagePricingAndTeam && ($request->has('co_instructors') || $request->boolean('co_instructors_synced'))) {
                 $this->syncCoInstructors($course, $request->input('co_instructors', []));
             }
             if ($request->has('faqs')) {

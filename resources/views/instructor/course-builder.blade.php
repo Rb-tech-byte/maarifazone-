@@ -199,100 +199,159 @@
                                                 <hr class="my-3">
                                                 <input type="hidden" name="delivery_mode" value="online">
                                                 <input type="hidden" name="course_type" value="course">
+                                                <input type="hidden" name="co_instructors_synced" value="1">
 
-                                                <div class="form-row">
-                                                    <div class="form-group col-md-6">
-                                                        <label>Delivery Method</label>
-                                                        <div class="form-control-plaintext text-muted d-flex align-items-center">
-                                                            <span class="badge bg-primary text-white px-3 py-2" style="font-size: 13px;"><i class="fa-solid fa-laptop-file me-1"></i> 100% Online Maarifa &amp; Learning</span>
-                                                        </div>
+                                                @php
+                                                    $dripVal = old('drip_enabled', $course->drip_enabled ?? false);
+                                                    $approvedCoInstructors = collect($instructorsList ?? [])->filter(fn ($i) => !empty($i->is_approved))->values();
+                                                    $existingCos = old('co_instructors', $courseDataArray['co_instructors'] ?? []);
+                                                    $initialCoShare = collect($existingCos)->sum(fn ($c) => (float) ($c['revenue_share'] ?? 0));
+                                                    $initialPrimaryShare = max(0, round(100 - $initialCoShare, 1));
+                                                @endphp
+
+                                                <!-- Content Release (Drip Content) -->
+                                                <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 p-3 mb-3 rounded-3"
+                                                    style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                                                    <div>
+                                                        <label for="drip_enabled" class="fw-semibold mb-0 d-flex align-items-center gap-2" style="color: #0f172a; font-size: 0.9rem;">
+                                                            <i class="fa-solid fa-clock-rotate-left" style="color: #0f172a;"></i>
+                                                            Drip Content Release
+                                                        </label>
+                                                        <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
+                                                            Unlock lessons gradually by schedule date or days after scholar enrollment.
+                                                        </small>
                                                     </div>
-                                                    <div class="form-group col-md-6">
-                                                        <label>Drip Content</label>
-                                                        @php $dripVal = old('drip_enabled', $course->drip_enabled ?? false); @endphp
-                                                        <select name="drip_enabled" class="form-control">
-                                                            <option value="0" {{ !$dripVal ? 'selected' : '' }}>No</option>
-                                                            <option value="1" {{ $dripVal ? 'selected' : '' }}>Yes</option>
+                                                    <div style="min-width: 210px;">
+                                                        <select name="drip_enabled" id="drip_enabled" class="form-control form-control-sm">
+                                                            <option value="0" {{ !$dripVal ? 'selected' : '' }}>Off — Immediate Access</option>
+                                                            <option value="1" {{ $dripVal ? 'selected' : '' }}>On — Scheduled Drip</option>
                                                         </select>
                                                     </div>
                                                 </div>
 
-                                                <div class="card border-0 bg-light rounded-3 p-3 my-3 border">
-                                                    <div class="d-flex align-items-center gap-2 mb-2">
-                                                        <i class="fa-solid fa-chalkboard-user text-primary" style="font-size: 1.25rem;"></i>
-                                                        <div>
-                                                            <h6 class="mb-0 fw-bold">Assigned Registered Instructor</h6>
-                                                            <small class="text-muted" style="font-size: 0.8rem;">Maarifazone Administration curates and creates courses, then assigns registered instructors who facilitate scholar questions, reviews, and live sessions.</small>
+                                                <!-- Unified Teaching Team & Revenue Split Card -->
+                                                <div class="rounded-3 overflow-hidden my-3" style="border: 1px solid #e2e8f0; background: #ffffff;">
+                                                    <div class="px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2"
+                                                        style="background: #0f172a; color: #ffffff;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <i class="fa-solid fa-chalkboard-user" style="color: #f99f1e;"></i>
+                                                            <span class="fw-semibold" style="font-size: 0.9rem;">Course Teaching Team</span>
                                                         </div>
+                                                        <span id="primaryShareBadge" class="badge rounded-pill px-3 py-1"
+                                                            style="background: rgba(249, 159, 30, 0.16); color: #fbbf24; border: 1px solid rgba(249, 159, 30, 0.35); font-size: 0.75rem; font-weight: 600;">
+                                                            Primary Share: <span id="primaryShareValue">{{ $initialPrimaryShare }}</span>%
+                                                        </span>
                                                     </div>
 
-                                                    <div class="form-row mt-2">
-                                                        <div class="form-group col-md-6">
-                                                            <label class="fw-semibold">Primary Instructor <span class="text-danger">*</span></label>
-                                                            <select name="instructor_id" class="form-control" required>
-                                                                <option value="">-- Choose Registered Instructor --</option>
-                                                                @foreach($instructorsList as $inst)
-                                                                    <option value="{{ $inst->id }}" {{ (int) old('instructor_id', $course->instructor_id ?? '') === (int) $inst->id ? 'selected' : '' }}>
-                                                                        {{ $inst->name }} ({{ $inst->email }}){{ !empty($inst->is_approved) ? '' : ' [Pending Approval]' }}
-                                                                    </option>
-                                                                @endforeach
-                                                            </select>
+                                                    <div class="p-3">
+                                                        <div class="form-row">
+                                                            <div class="form-group col-md-6 mb-3">
+                                                                <label class="fw-semibold mb-1" style="font-size: 0.84rem; color: #0f172a;">
+                                                                    Primary Instructor <span class="text-danger">*</span>
+                                                                </label>
+                                                                <select name="instructor_id" id="primaryInstructorSelect" class="form-control" required>
+                                                                    <option value="">-- Select Registered Instructor --</option>
+                                                                    @foreach($instructorsList as $inst)
+                                                                        <option value="{{ $inst->id }}" {{ (int) old('instructor_id', $course->instructor_id ?? '') === (int) $inst->id ? 'selected' : '' }}>
+                                                                            {{ $inst->name }} ({{ $inst->email }}){{ !empty($inst->is_approved) ? '' : ' [Pending]' }}
+                                                                        </option>
+                                                                    @endforeach
+                                                                </select>
+                                                                <small class="text-muted" style="font-size: 0.74rem;">Lead educator for live classes, Q&amp;A, and reviews.</small>
+                                                            </div>
+
+                                                            <div class="form-group col-md-6 mb-3">
+                                                                <label class="fw-semibold mb-1" style="font-size: 0.84rem; color: #0f172a;">
+                                                                    Assistant Instructor <span class="text-muted fw-normal">(Optional)</span>
+                                                                </label>
+                                                                <select name="assistant_instructor_id" class="form-control">
+                                                                    <option value="">-- None --</option>
+                                                                    @foreach($instructorsList as $inst)
+                                                                        <option value="{{ $inst->id }}" {{ (int) old('assistant_instructor_id', $course->assistant_instructor_id ?? 0) === (int) $inst->id ? 'selected' : '' }}>
+                                                                            {{ $inst->name }} ({{ $inst->email }}){{ !empty($inst->is_approved) ? '' : ' [Pending]' }}
+                                                                        </option>
+                                                                    @endforeach
+                                                                </select>
+                                                                <small class="text-muted" style="font-size: 0.74rem;">Optional support tutor for discussions and live sessions.</small>
+                                                            </div>
                                                         </div>
 
-                                                        <div class="form-group col-md-6">
-                                                            <label class="fw-semibold">Assistant Instructor (Optional)</label>
-                                                            <select name="assistant_instructor_id" class="form-control">
-                                                                <option value="">-- None --</option>
-                                                                @foreach($instructorsList as $inst)
-                                                                    <option value="{{ $inst->id }}" {{ (int) old('assistant_instructor_id', $course->assistant_instructor_id ?? 0) === (int) $inst->id ? 'selected' : '' }}>
-                                                                        {{ $inst->name }} ({{ $inst->email }}){{ !empty($inst->is_approved) ? '' : ' [Pending Approval]' }}
-                                                                    </option>
-                                                                @endforeach
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div class="mt-3 p-3 border rounded bg-light">
-                                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                                        <strong class="small"><i class="fa-solid fa-user-group me-1 text-primary"></i>Co-instructors</strong>
-                                                        @if(!empty($canManagePricingAndTeam))
-                                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="addCoInstructorRow()">
-                                                                <i class="fa-solid fa-plus me-1"></i>Add
-                                                            </button>
-                                                        @endif
-                                                    </div>
-                                                    <p class="text-muted mb-2" style="font-size:0.75rem;">
-                                                        Primary keeps 100% of the instructor share. Co-instructors appear on the course page and get their share of the instructor earnings from every sale. With "Can edit" they can change the curriculum, learning materials, FAQs and live classes — never the price, the co-instructor list or delete the course.
-                                                    </p>
-                                                    <div id="coInstructorsList">
-                                                        @php $existingCos = old('co_instructors', $courseDataArray['co_instructors'] ?? []); @endphp
-                                                        @foreach($existingCos as $idx => $co)
-                                                            <div class="row g-2 align-items-center mb-2 co-instructor-row">
-                                                                <div class="col-md-5">
-                                                                    <input type="email" name="co_instructors[{{ $idx }}][email]" class="form-control form-control-sm" placeholder="name@example.com" value="{{ $co['email'] ?? '' }}" {{ empty($canManagePricingAndTeam) ? 'readonly' : '' }}>
-                                                                </div>
-                                                                <div class="col-md-3">
-                                                                    <div class="input-group input-group-sm">
-                                                                        <input type="number" name="co_instructors[{{ $idx }}][revenue_share]" class="form-control" min="0" max="100" step="0.5" value="{{ $co['revenue_share'] ?? 0 }}" {{ empty($canManagePricingAndTeam) ? 'readonly' : '' }}>
-                                                                        <span class="input-group-text">%</span>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-md-3">
-                                                                    <label class="form-check-label small d-flex align-items-center gap-1">
-                                                                        <input type="checkbox" name="co_instructors[{{ $idx }}][can_edit]" value="1" class="form-check-input mt-0" {{ !empty($co['can_edit']) ? 'checked' : '' }} {{ empty($canManagePricingAndTeam) ? 'disabled' : '' }}>
-                                                                        Can edit
-                                                                    </label>
+                                                        <div class="pt-3 mt-1" style="border-top: 1px dashed #cbd5e1;">
+                                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                                                <div>
+                                                                    <strong class="d-inline-flex align-items-center gap-1" style="font-size: 0.84rem; color: #0f172a;">
+                                                                        <i class="fa-solid fa-user-group" style="color: #475569;"></i>
+                                                                        Co-Instructors &amp; Revenue Share
+                                                                    </strong>
+                                                                    <small class="text-muted d-block" style="font-size: 0.74rem;">
+                                                                        Optional approved co-instructors share instructor earnings; “Can edit” permits curriculum &amp; live class updates only (never pricing or deletion).
+                                                                    </small>
                                                                 </div>
                                                                 @if(!empty($canManagePricingAndTeam))
-                                                                    <div class="col-md-1 text-end">
-                                                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.co-instructor-row').remove()"><i class="fa-solid fa-xmark"></i></button>
-                                                                    </div>
+                                                                    <button type="button" class="btn btn-sm px-3 py-1 fw-semibold"
+                                                                        style="background: #0f172a; color: #ffffff; border-radius: 6px; font-size: 0.78rem;"
+                                                                        onclick="addCoInstructorRow()">
+                                                                        <i class="fa-solid fa-plus me-1"></i>Add Co-Instructor
+                                                                    </button>
                                                                 @endif
                                                             </div>
-                                                        @endforeach
+
+                                                            <div id="coInstructorsEmpty" class="text-muted text-center py-2 px-3 rounded-2 {{ count($existingCos) > 0 ? 'd-none' : '' }}"
+                                                                style="background: #f8fafc; border: 1px dashed #cbd5e1; font-size: 0.78rem;">
+                                                                No co-instructors assigned — Primary Instructor retains <strong>100%</strong> of instructor earnings.
+                                                            </div>
+
+                                                            <div id="coInstructorsHeader" class="row g-2 mb-1 px-1 text-uppercase fw-semibold text-muted {{ count($existingCos) === 0 ? 'd-none' : '' }}" style="font-size: 0.68rem; letter-spacing: 0.4px;">
+                                                                <div class="col-md-6">Approved Instructor</div>
+                                                                <div class="col-md-2">Share (%)</div>
+                                                                <div class="col-md-3">Access</div>
+                                                                <div class="col-md-1"></div>
+                                                            </div>
+
+                                                            <div id="coInstructorsList">
+                                                                @foreach($existingCos as $idx => $co)
+                                                                    @php
+                                                                        $coEmail = (string) ($co['email'] ?? '');
+                                                                        $emailInList = $approvedCoInstructors->contains(fn ($i) => strtolower($i->email) === strtolower($coEmail));
+                                                                    @endphp
+                                                                    <div class="row g-2 align-items-center mb-2 co-instructor-row p-2 rounded-2" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                                                                        <div class="col-md-6">
+                                                                            <select name="co_instructors[{{ $idx }}][email]" class="form-control form-control-sm" {{ empty($canManagePricingAndTeam) ? 'disabled' : '' }}>
+                                                                                <option value="">-- Select Approved Instructor --</option>
+                                                                                @if($coEmail !== '' && !$emailInList)
+                                                                                    <option value="{{ $coEmail }}" selected>{{ $coEmail }}</option>
+                                                                                @endif
+                                                                                @foreach($approvedCoInstructors as $inst)
+                                                                                    <option value="{{ $inst->email }}" {{ strtolower($coEmail) === strtolower($inst->email) ? 'selected' : '' }}>
+                                                                                        {{ $inst->name }} ({{ $inst->email }})
+                                                                                    </option>
+                                                                                @endforeach
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-2">
+                                                                            <div class="input-group input-group-sm">
+                                                                                <input type="number" name="co_instructors[{{ $idx }}][revenue_share]" class="form-control co-share-input" min="0" max="100" step="0.5" value="{{ $co['revenue_share'] ?? 0 }}" oninput="updatePrimaryShareDisplay()" {{ empty($canManagePricingAndTeam) ? 'readonly' : '' }}>
+                                                                                <span class="input-group-text">%</span>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="col-md-3">
+                                                                            <label class="form-check-label small d-flex align-items-center gap-2 mb-0" style="font-size: 0.78rem; color: #334155;">
+                                                                                <input type="checkbox" name="co_instructors[{{ $idx }}][can_edit]" value="1" class="form-check-input mt-0" {{ !empty($co['can_edit']) ? 'checked' : '' }} {{ empty($canManagePricingAndTeam) ? 'disabled' : '' }}>
+                                                                                Can edit
+                                                                            </label>
+                                                                        </div>
+                                                                        @if(!empty($canManagePricingAndTeam))
+                                                                            <div class="col-md-1 text-end">
+                                                                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Remove co-instructor" onclick="removeCoInstructorRow(this)">
+                                                                                    <i class="fa-solid fa-xmark"></i>
+                                                                                </button>
+                                                                            </div>
+                                                                        @endif
+                                                                    </div>
+                                                                @endforeach
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                    <small class="text-muted d-block" style="font-size:0.72rem;">The person needs an approved instructor account on this site. Revenue share is the % of the instructor earnings from each sale.</small>
                                                 </div>
                                             </div>
                                         </div>
@@ -852,20 +911,75 @@
                 }
             }
 
+            const approvedInstructorsOptionsHtml = `@foreach(collect($instructorsList ?? [])->filter(fn ($i) => !empty($i->is_approved)) as $inst)<option value="{{ e($inst->email) }}">{{ e($inst->name) }} ({{ e($inst->email) }})</option>@endforeach`;
             let coInstructorIdx = document.querySelectorAll('.co-instructor-row').length;
+
+            function updatePrimaryShareDisplay() {
+                const inputs = document.querySelectorAll('#coInstructorsList .co-share-input');
+                let totalCo = 0;
+                inputs.forEach(inp => {
+                    const val = parseFloat(inp.value);
+                    if (!Number.isNaN(val) && val > 0) totalCo += val;
+                });
+                const remaining = Math.max(0, Math.round((100 - totalCo) * 10) / 10);
+                const valEl = document.getElementById('primaryShareValue');
+                const badgeEl = document.getElementById('primaryShareBadge');
+                if (valEl) valEl.textContent = remaining;
+                if (badgeEl) {
+                    if (totalCo > 100) {
+                        badgeEl.style.background = 'rgba(239, 68, 68, 0.22)';
+                        badgeEl.style.color = '#fecaca';
+                        badgeEl.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+                    } else {
+                        badgeEl.style.background = 'rgba(249, 159, 30, 0.16)';
+                        badgeEl.style.color = '#fbbf24';
+                        badgeEl.style.borderColor = 'rgba(249, 159, 30, 0.35)';
+                    }
+                }
+                const rowCount = document.querySelectorAll('#coInstructorsList .co-instructor-row').length;
+                document.getElementById('coInstructorsEmpty')?.classList.toggle('d-none', rowCount > 0);
+                document.getElementById('coInstructorsHeader')?.classList.toggle('d-none', rowCount === 0);
+            }
+
             function addCoInstructorRow() {
                 const container = document.getElementById('coInstructorsList');
                 if (!container) return;
                 const row = document.createElement('div');
-                row.className = 'row g-2 align-items-center mb-2 co-instructor-row';
+                row.className = 'row g-2 align-items-center mb-2 co-instructor-row p-2 rounded-2';
+                row.style.cssText = 'background: #f8fafc; border: 1px solid #e2e8f0;';
                 row.innerHTML = `
-                    <div class="col-md-5"><input type="email" name="co_instructors[${coInstructorIdx}][email]" class="form-control form-control-sm" placeholder="name@example.com"></div>
-                    <div class="col-md-3"><div class="input-group input-group-sm"><input type="number" name="co_instructors[${coInstructorIdx}][revenue_share]" class="form-control" min="0" max="100" step="0.5" value="0"><span class="input-group-text">%</span></div></div>
-                    <div class="col-md-3"><label class="form-check-label small d-flex align-items-center gap-1"><input type="checkbox" name="co_instructors[${coInstructorIdx}][can_edit]" value="1" class="form-check-input mt-0">Can edit</label></div>
-                    <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.co-instructor-row').remove()"><i class="fa-solid fa-xmark"></i></button></div>
+                    <div class="col-md-6">
+                        <select name="co_instructors[${coInstructorIdx}][email]" class="form-control form-control-sm">
+                            <option value="">-- Select Approved Instructor --</option>
+                            ${approvedInstructorsOptionsHtml}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="input-group input-group-sm">
+                            <input type="number" name="co_instructors[${coInstructorIdx}][revenue_share]" class="form-control co-share-input" min="0" max="100" step="0.5" value="0" oninput="updatePrimaryShareDisplay()">
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-check-label small d-flex align-items-center gap-2 mb-0" style="font-size: 0.78rem; color: #334155;">
+                            <input type="checkbox" name="co_instructors[${coInstructorIdx}][can_edit]" value="1" class="form-check-input mt-0">
+                            Can edit
+                        </label>
+                    </div>
+                    <div class="col-md-1 text-end">
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Remove co-instructor" onclick="removeCoInstructorRow(this)">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
                 `;
                 container.appendChild(row);
                 coInstructorIdx++;
+                updatePrimaryShareDisplay();
+            }
+
+            function removeCoInstructorRow(btn) {
+                btn.closest('.co-instructor-row')?.remove();
+                updatePrimaryShareDisplay();
             }
 
             let faqIdx = document.querySelectorAll('.faq-row').length;
