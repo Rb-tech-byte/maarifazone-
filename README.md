@@ -5,7 +5,7 @@
 | Attribute | Details |
 | :--- | :--- |
 | **Platform** | **Maarifazone** (`https://maarifazone.com`) |
-| **Package** | `wolinet/maarifazone` — Engineered & Maintained by Wolinet |
+| **Developed & Maintained By** | **WOLINET TECHNOLOGY**, By **Renatus Bernardo** (`wolinet/maarifazone`) |
 | **Version** | `3.0.0` (`VersionUpdateSeeder`) |
 | **Stack** | PHP `8.3+` (`8.3 / 8.4 / 8.5`), Laravel `13.x`, MySQL `8.0+` / MariaDB `10.6+`, Vite `7`, Tailwind CSS `4`, Bootstrap `5` |
 | **Localization & Currency** | Timezone `Africa/Dar_es_Salaam`, Primary Currency `TZS` (with `USD` display switching), Dynamic Language Manager (`en` + custom locales) |
@@ -16,16 +16,22 @@
 
 ## Table of Contents
 
-1. [Overview](#1-overview)
-2. [Core Features & Modules](#2-core-features--modules)
-3. [Three-Role RBAC & Seeded Accounts](#3-three-role-rbac--seeded-accounts)
-4. [Project Structure](#4-project-structure)
-5. [Security & Governance Controls](#5-security--governance-controls)
-6. [Database Schema Overview](#6-database-schema-overview)
-7. [Sanctum REST API Reference](#7-sanctum-rest-api-reference)
-8. [Local Development Setup](#8-local-development-setup)
-9. [Production cPanel Deployment](#9-production-cpanel-deployment)
-10. [Automated Verification Tests](#10-automated-verification-tests)
+- [MAARIFAZONE](#maarifazone)
+  - [Online Learning Management \& Modular Pay-Per-Topic Platform](#online-learning-management--modular-pay-per-topic-platform)
+  - [Table of Contents](#table-of-contents)
+  - [1. Overview](#1-overview)
+  - [2. Core Features \& Modules](#2-core-features--modules)
+  - [3. Three-Role RBAC \& Seeded Accounts](#3-three-role-rbac--seeded-accounts)
+    - [Seeded Baseline Accounts (`AdminSeeder`)](#seeded-baseline-accounts-adminseeder)
+  - [4. Project Structure](#4-project-structure)
+  - [5. Security \& Governance Controls](#5-security--governance-controls)
+  - [6. Database Schema Overview](#6-database-schema-overview)
+  - [7. Sanctum REST API Reference](#7-sanctum-rest-api-reference)
+  - [8. Local Development Setup](#8-local-development-setup)
+  - [9. Production cPanel Deployment](#9-production-cpanel-deployment)
+    - [First-Time Server Provisioning (`/home/maarifazone/public_html`)](#first-time-server-provisioning-homemaarifazonepublic_html)
+    - [Subsequent Updates](#subsequent-updates)
+  - [10. Automated Verification Tests](#10-automated-verification-tests)
 
 ---
 

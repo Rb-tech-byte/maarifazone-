@@ -10,14 +10,14 @@
 | :--- | :--- |
 | **Project Title** | Maarifazone Digital Learning Management & Modular Pay-Per-Topic System (`Maarifazone`) |
 | **Document ID** | `MZ-SRS-001` |
-| **Organization / Maintainer** | Maarifazone (`https://maarifazone.com`) — Engineered & Maintained by Wolinet (`wolinet/maarifazone`) |
+| **Organization / Maintainer** | **WOLINET TECHNOLOGY**, By **Renatus Bernardo** (`wolinet/maarifazone` — `https://maarifazone.com`) |
 | **Reference Standards** | IEEE Std 830 / ISO/IEC/IEEE 29148 |
 | **System Version** | `3.0.0` (`VersionUpdateSeeder`) |
 | **Technology Stack** | PHP `8.3+` (`8.3 / 8.4 / 8.5`), Laravel `13.x`, MySQL `8.0+` / MariaDB `10.6+`, Vite `7` / Tailwind CSS `4` / Bootstrap `5`, Laravel Sanctum `4.3` REST API, Laravel Fortify `1.31`, Spatie Permission `6.22`, Spatie Activitylog, Google Gemini AI, Zoom / Google Meet Live Classes |
 
 | Approval | Name | Job Title / Role | Signature | Date |
 | :--- | :--- | :--- | :--- | :--- |
-| **Prepared by:** | | Software Engineering Team, Wolinet / Maarifazone | | |
+| **Prepared by:** | Renatus Bernardo | Lead Software Engineer, WOLINET TECHNOLOGY | | |
 | **Reviewed by:** | | Platform Product Lead, Maarifazone | | |
 | **Approved by:** | | Managing Director, Maarifazone | | |
 

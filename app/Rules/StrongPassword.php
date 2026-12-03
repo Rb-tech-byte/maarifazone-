@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Enforces strong password complexity per SCMIS SRS Section 5.1.1:
+ * Enforces strong password complexity per Maarifazone SRS Section 5.1.2:
  * minimum 8 characters with uppercase, lowercase, numeric, and special characters.
  * @author Renatus Bernardo
  */
