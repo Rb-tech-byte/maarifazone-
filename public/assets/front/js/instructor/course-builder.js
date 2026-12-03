@@ -337,25 +337,25 @@ function syncDripCurriculumBanner() {
         banner.style.background = '#0f172a';
         banner.style.borderColor = '#0f172a';
         if (icon) { icon.style.background = 'rgba(249,159,30,0.2)'; icon.style.color = '#fbbf24'; }
-        if (title) { title.style.color = '#ffffff'; title.textContent = 'Drip Content Release: ON (Scheduled Release Active)'; }
-        if (subtitle) { subtitle.style.color = '#cbd5e1'; subtitle.textContent = 'Set "Days after enrollment" or a "Release Date" on any Topic or Lesson below. Free previews remain immediately accessible.'; }
+        if (title) { title.style.color = '#ffffff'; title.textContent = 'Lesson Release Schedule: Gradual Release Active'; }
+        if (subtitle) { subtitle.style.color = '#cbd5e1'; subtitle.textContent = 'Set "Days after enrollment" or a "Release Date" on any Topic or Lesson below. Free previews always open immediately.'; }
         if (btn) {
             btn.style.background = 'rgba(255,255,255,0.14)';
             btn.style.color = '#ffffff';
             btn.style.border = '1px solid rgba(255,255,255,0.25)';
-            btn.innerHTML = '<i class="fa-solid fa-bolt me-1"></i> Switch to Immediate Access';
+            btn.innerHTML = '<i class="fa-solid fa-bolt me-1"></i> Switch to Unlock All Immediately';
         }
     } else {
         banner.style.background = '#f8fafc';
         banner.style.borderColor = '#cbd5e1';
         if (icon) { icon.style.background = '#e2e8f0'; icon.style.color = '#0f172a'; }
-        if (title) { title.style.color = '#0f172a'; title.textContent = 'Drip Content Release: OFF (Immediate Access)'; }
-        if (subtitle) { subtitle.style.color = '#64748b'; subtitle.textContent = 'All enrolled topics and lessons unlock immediately. Enable Drip Schedule to release content gradually by days or calendar date.'; }
+        if (title) { title.style.color = '#0f172a'; title.textContent = 'Lesson Release Schedule: Unlock All Immediately'; }
+        if (subtitle) { subtitle.style.color = '#64748b'; subtitle.textContent = 'All enrolled topics and lessons open right away. Enable Scheduled Release to unlock lessons gradually by days or calendar date.'; }
         if (btn) {
             btn.style.background = '#0f172a';
             btn.style.color = '#ffffff';
             btn.style.border = '1px solid #0f172a';
-            btn.innerHTML = '<i class="fa-solid fa-clock me-1"></i> Enable Drip Schedule';
+            btn.innerHTML = '<i class="fa-solid fa-calendar-plus me-1"></i> Enable Scheduled Release';
         }
     }
 }
@@ -694,7 +694,7 @@ function renderTopics() {
         const topicDripRowHtml = dripOn ? `
                     <div class="topic-drip-row" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; margin-bottom: 15px;">
                         <span style="font-size: 12px; font-weight: 700; color: #92400e; display: inline-flex; align-items: center; gap: 6px;">
-                            <i class="fa-solid fa-clock-rotate-left"></i> Drip Schedule:
+                            <i class="fa-solid fa-calendar-days"></i> Release Schedule:
                         </span>
                         <div style="display: inline-flex; align-items: center; gap: 6px;">
                             <span style="font-size: 12px; font-weight: 600; color: #475569;">Days after enroll:</span>
@@ -1123,7 +1123,7 @@ function renderTopicContent(topicId) {
                 <div class="lesson-drip-box" style="margin-top: 10px; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;">
                     <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
                         <span style="font-size: 12px; font-weight: 700; color: #92400e;">
-                            <i class="fa-solid fa-clock-rotate-left me-1"></i> Lesson Drip Override:
+                            <i class="fa-solid fa-calendar-days me-1"></i> Lesson Release Override:
                         </span>
                         <div style="display: inline-flex; align-items: center; gap: 6px;">
                             <span style="font-size: 12px; font-weight: 600; color: #475569;">Days after enroll:</span>
@@ -1133,7 +1133,7 @@ function renderTopicContent(topicId) {
                             <span style="font-size: 12px; font-weight: 600; color: #475569;">or Release Date:</span>
                             <input type="datetime-local" class="form-control form-control-sm" style="width: 190px;" value="${item.dripDate || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'dripDate', this.value); renderTopicContent(${topicId});">
                         </div>
-                        <small style="color: #78350f; font-size: 11px; flex: 1 1 160px;">Leave blank to inherit this Topic's drip schedule.</small>
+                        <small style="color: #78350f; font-size: 11px; flex: 1 1 160px;">Leave blank to use this Topic's release schedule.</small>
                     </div>
                 </div>
         ` : '';
