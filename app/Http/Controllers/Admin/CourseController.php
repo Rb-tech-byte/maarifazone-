@@ -37,8 +37,8 @@ class CourseController extends Controller
             $perPage = 4;
         }
 
-        $query = Course::with(['instructor', 'courseCategory'])
-            ->withCount(['enrollments', 'topics', 'lessons']);
+        $query = Course::with(['instructor', 'courseCategory', 'introMediaAsset'])
+            ->withCount(['enrollments', 'topics', 'lessons', 'mediaAssets']);
 
         if (request()->has('search') && request()->search) {
             $search = trim(request()->search);
@@ -187,11 +187,13 @@ class CourseController extends Controller
     {
         $course = Course::with([
             'instructor',
-            'topics.lessons',
+            'introMediaAsset',
+            'topics.lessons.videoMediaAsset',
+            'topics.lessons.attachmentMediaAsset',
             'enrollments',
             'reviews.user',
             'reviews.replies.user'
-        ])->findOrFail($id);
+        ])->withCount('mediaAssets')->findOrFail($id);
 
         $lessonCount = $course->topics->sum(function ($topic) {
             return $topic->lessons->count();

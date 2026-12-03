@@ -338,6 +338,14 @@ class Course extends Model
     }
 
     /**
+     * All sovereign MediaAssets belonging to this course (intro video, lesson videos, PDFs, materials).
+     */
+    public function mediaAssets(): HasMany
+    {
+        return $this->hasMany(MediaAsset::class);
+    }
+
+    /**
      * Accessor for computed Intro video url attribute.
      */
     public function getIntroVideoUrlAttribute()
