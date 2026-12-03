@@ -1,0 +1,338 @@
+// Copyright 2024 RustFS Team
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+use anyhow::Result;
+use clap::Parser;
+use tracing::info;
+
+/// Configuration for `rustfs-mcp`.
+#[derive(Parser, Debug, Clone)]
+#[command(
+    name = "rustfs-mcp",
+    about = "RustFS MCP (Model Context Protocol) Server for S3 operations",
+    version,
+    long_about = r#"
+RustFS MCP Server - Model Context Protocol server for S3 operations
+
+This server provides S3 operations through the Model Context Protocol (MCP),
+allowing AI assistants to interact with S3-compatible storage systems.
+
+ENVIRONMENT VARIABLES:
+  All command-line options can also be set via environment variables.
+  Command-line arguments take precedence over environment variables.
+
+EXAMPLES:
+  # Using command-line arguments
+  rustfs-mcp --access-key-id your_key --secret-access-key your_secret
+
+  # Using environment variables
+  export AWS_ACCESS_KEY_ID=your_key
+  export AWS_SECRET_ACCESS_KEY=your_secret
+  rustfs-mcp
+
+  # Mixed usage (command-line overrides environment)
+  export AWS_REGION=us-east-1
+  rustfs-mcp --access-key-id mykey --secret-access-key mysecret --endpoint-url http://localhost:9000
+"#
+)]
+pub struct Config {
+    /// AWS Access Key ID
+    #[arg(
+        long = "access-key-id",
+        env = "AWS_ACCESS_KEY_ID",
+        help = "AWS Access Key ID for S3 authentication"
+    )]
+    pub access_key_id: Option<String>,
+
+    /// AWS Secret Access Key
+    #[arg(
+        long = "secret-access-key",
+        env = "AWS_SECRET_ACCESS_KEY",
+        help = "AWS Secret Access Key for S3 authentication"
+    )]
+    pub secret_access_key: Option<String>,
+
+    /// AWS Region
+    #[arg(
+        long = "region",
+        env = "AWS_REGION",
+        default_value = "us-east-1",
+        help = "AWS region to use for S3 operations"
+    )]
+    pub region: String,
+
+    /// Custom S3 endpoint URL
+    #[arg(
+        long = "endpoint-url",
+        env = "AWS_ENDPOINT_URL",
+        help = "Custom S3 endpoint URL (for RustFS, MinIO, LocalStack, etc.)"
+    )]
+    pub endpoint_url: Option<String>,
+
+    /// Log level
+    #[arg(
+        long = "log-level",
+        env = "RUST_LOG",
+        default_value = "rustfs_mcp_server=info",
+        help = "Log level configuration"
+    )]
+    pub log_level: String,
+
+    /// Force path-style addressing
+    #[arg(
+        long = "force-path-style",
+        help = "Force path-style S3 addressing (automatically enabled for custom endpoints)"
+    )]
+    pub force_path_style: bool,
+
+    /// AWS session token for temporary (STS) credentials
+    #[arg(
+        long = "session-token",
+        env = "AWS_SESSION_TOKEN",
+        help = "AWS session token for temporary credentials (STS, IAM roles); optional"
+    )]
+    pub session_token: Option<String>,
+
+    /// Read-only mode
+    #[arg(
+        long = "read-only",
+        env = "RUSTFS_MCP_READ_ONLY",
+        help = "Run in read-only mode: only the listing and reading tools are served, everything that changes the storage is refused"
+    )]
+    pub read_only: bool,
+
+    /// Restrict the tools to these buckets
+    #[arg(
+        long = "allowed-buckets",
+        env = "RUSTFS_MCP_ALLOWED_BUCKETS",
+        value_delimiter = ',',
+        help = "Comma-separated bucket names the tools may touch (e.g. prod-data,dr-assets); every tool call naming another bucket is refused"
+    )]
+    pub allowed_buckets: Vec<String>,
+}
+
+impl Config {
+    /// Parse configuration from command-line arguments and environment variables.
+    pub fn new() -> Self {
+        Config::parse()
+    }
+
+    /// Validate required credentials are present.
+    pub fn validate(&self) -> Result<()> {
+        if self.access_key_id.is_none() {
+            anyhow::bail!(
+                "AWS Access Key ID is required. Set via --access-key-id or AWS_ACCESS_KEY_ID environment variable"
+            );
+        }
+
+        if self.secret_access_key.is_none() {
+            anyhow::bail!(
+                "AWS Secret Access Key is required. Set via --secret-access-key or AWS_SECRET_ACCESS_KEY environment variable"
+            );
+        }
+
+        Ok(())
+    }
+
+    /// Return validated AWS access key id.
+    pub fn access_key_id(&self) -> &str {
+        self.access_key_id
+            .as_ref()
+            .expect("Access key ID should be validated")
+    }
+
+    /// Return validated AWS secret access key.
+    pub fn secret_access_key(&self) -> &str {
+        self.secret_access_key
+            .as_ref()
+            .expect("Secret access key should be validated")
+    }
+
+    /// Return the normalized session token, treating blank strings as unset.
+    pub fn normalized_session_token(&self) -> Option<&str> {
+        self.session_token
+            .as_deref()
+            .map(str::trim)
+            .filter(|token| !token.is_empty())
+    }
+
+    /// Return the normalized bucket allowlist with whitespace trimmed, empty
+    /// entries dropped, and duplicates removed while preserving order.
+    pub fn normalized_allowed_buckets(&self) -> Vec<String> {
+        let mut buckets = Vec::new();
+        for entry in &self.allowed_buckets {
+            let trimmed = entry.trim();
+            if !trimmed.is_empty() && !buckets.iter().any(|existing| existing == trimmed) {
+                buckets.push(trimmed.to_string());
+            }
+        }
+        buckets
+    }
+
+    /// Log a redacted configuration summary.
+    pub fn log_configuration(&self) {
+        let access_key_display = self
+            .access_key_id
+            .as_ref()
+            .map(|key| {
+                if key.len() > 8 {
+                    format!("{}...{}", &key[..4], &key[key.len() - 4..])
+                } else {
+                    "*".repeat(key.len())
+                }
+            })
+            .unwrap_or_else(|| "Not set".to_string());
+
+        let session_token_display = if self.normalized_session_token().is_some() {
+            "[HIDDEN]"
+        } else {
+            "Not set"
+        };
+
+        let endpoint_display = self
+            .endpoint_url
+            .as_ref()
+            .map(|url| format!("Custom endpoint: {url}"))
+            .unwrap_or_else(|| "Default AWS endpoints".to_string());
+
+        let allowed_buckets = self.normalized_allowed_buckets();
+        let allowed_buckets_display = if allowed_buckets.is_empty() {
+            "All".to_string()
+        } else {
+            allowed_buckets.join(", ")
+        };
+
+        info!("Configuration:");
+        info!("  AWS Region: {}", self.region);
+        info!("  AWS Access Key ID: {}", access_key_display);
+        info!("  AWS Secret Access Key: [HIDDEN]");
+        info!("  AWS Session Token: {}", session_token_display);
+        info!("  S3 Endpoint: {}", endpoint_display);
+        info!("  Force Path Style: {}", self.force_path_style);
+        info!("  Read-Only Mode: {}", self.read_only);
+        info!("  Allowed Buckets: {}", allowed_buckets_display);
+        info!("  Log Level: {}", self.log_level);
+    }
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            access_key_id: None,
+            secret_access_key: None,
+            region: "us-east-1".to_string(),
+            endpoint_url: None,
+            log_level: "rustfs_mcp_server=info".to_string(),
+            force_path_style: false,
+            session_token: None,
+            read_only: false,
+            allowed_buckets: Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_config_validation_success() {
+        let config = Config {
+            access_key_id: Some("test_key".to_string()),
+            secret_access_key: Some("test_secret".to_string()),
+            ..Config::default()
+        };
+
+        assert!(config.validate().is_ok());
+        assert_eq!(config.access_key_id(), "test_key");
+        assert_eq!(config.secret_access_key(), "test_secret");
+    }
+
+    #[test]
+    fn test_config_validation_missing_access_key() {
+        let config = Config {
+            access_key_id: None,
+            secret_access_key: Some("test_secret".to_string()),
+            ..Config::default()
+        };
+
+        let result = config.validate();
+        assert!(result.is_err());
+        assert!(result.unwrap_err().to_string().contains("Access Key ID"));
+    }
+
+    #[test]
+    fn test_config_validation_missing_secret_key() {
+        let config = Config {
+            access_key_id: Some("test_key".to_string()),
+            secret_access_key: None,
+            ..Config::default()
+        };
+
+        let result = config.validate();
+        assert!(result.is_err());
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("Secret Access Key")
+        );
+    }
+
+    #[test]
+    fn test_config_default() {
+        let config = Config::default();
+        assert_eq!(config.region, "us-east-1");
+        assert_eq!(config.log_level, "rustfs_mcp_server=info");
+        assert!(!config.force_path_style);
+        assert!(config.access_key_id.is_none());
+        assert!(config.secret_access_key.is_none());
+        assert!(config.endpoint_url.is_none());
+        assert!(config.session_token.is_none());
+        assert!(!config.read_only);
+        assert!(config.allowed_buckets.is_empty());
+    }
+
+    #[test]
+    fn test_config_cli_guardrails_and_session_token() {
+        let config = Config::try_parse_from([
+            "rustfs-mcp",
+            "--access-key-id",
+            "AKIAEXAMPLE",
+            "--secret-access-key",
+            "SECRETEXAMPLE",
+            "--session-token",
+            "  FwoGZXIvYXdzE...  ",
+            "--read-only",
+            "--allowed-buckets",
+            " prod-data, , dr-assets, prod-data ",
+        ])
+        .unwrap();
+
+        assert_eq!(config.normalized_session_token(), Some("FwoGZXIvYXdzE..."));
+        assert!(config.read_only);
+        assert_eq!(
+            config.normalized_allowed_buckets(),
+            vec!["prod-data".to_string(), "dr-assets".to_string()]
+        );
+
+        let blank_token = Config {
+            session_token: Some("   ".to_string()),
+            allowed_buckets: vec![" ".to_string(), String::new()],
+            ..Config::default()
+        };
+        assert_eq!(blank_token.normalized_session_token(), None);
+        assert!(blank_token.normalized_allowed_buckets().is_empty());
+    }
+}

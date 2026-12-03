@@ -1,0 +1,316 @@
+// Copyright 2024 RustFS Team
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+use tracing::debug;
+
+use super::S3Client;
+
+/// Result payload for object metadata retrieval (HEAD).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HeadObjectResult {
+    pub bucket: String,
+    pub key: String,
+    pub size: Option<i64>,
+    pub last_modified: Option<String>,
+    pub etag: Option<String>,
+    pub content_type: Option<String>,
+    pub cache_control: Option<String>,
+    pub content_encoding: Option<String>,
+    pub content_disposition: Option<String>,
+    pub content_language: Option<String>,
+    pub storage_class: Option<String>,
+    /// How the version is encrypted at rest, when the storage backend
+    /// reports it (AES256, aws:kms, ...).
+    pub server_side_encryption: Option<String>,
+    pub version_id: Option<String>,
+    pub user_metadata: std::collections::HashMap<String, String>,
+    /// Retention mode of the version, when it carries a retention period.
+    pub object_lock_mode: Option<super::ObjectLockRetentionMode>,
+    /// ISO 8601 timestamp until which the version stays retained.
+    pub object_lock_retain_until: Option<String>,
+    /// Legal hold status of the version, when the storage backend reports one.
+    pub object_lock_legal_hold: Option<super::ObjectLockLegalHoldStatus>,
+    /// Whether a restore of the archived version is still running, when
+    /// the storage backend reports one (`x-amz-restore`).
+    pub restore_in_progress: Option<bool>,
+    /// ISO 8601 timestamp until which the retrieved copy of an archived
+    /// version stays available, when the storage backend reports one.
+    pub restore_expiry: Option<String>,
+}
+
+/// Parse the `x-amz-restore` header, e.g.
+/// `ongoing-request="false", expiry-date="Fri, 23 Dec 2026 00:00:00 GMT"`.
+/// The expiry keeps the raw string of the header: S3 spells it in the
+/// RFC 7231 date format, not in ISO 8601 like the rest of the metadata.
+pub(crate) fn parse_restore_header(header: &str) -> (Option<bool>, Option<String>) {
+    let mut in_progress = None;
+    let mut expiry = None;
+
+    for part in split_header_parameters(header) {
+        let part = part.trim();
+        if let Some(value) = part.strip_prefix("ongoing-request=") {
+            in_progress = Some(value.trim_matches('"').eq_ignore_ascii_case("true"));
+        } else if let Some(value) = part.strip_prefix("expiry-date=") {
+            expiry = Some(value.trim_matches('"').to_string());
+        }
+    }
+
+    (in_progress, expiry)
+}
+
+/// Split a header of `key="value"` parameters at its commas. A comma inside
+/// a quoted value — the RFC 7231 date format spells one — does not split.
+fn split_header_parameters(header: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut in_quotes = false;
+
+    for (index, character) in header.char_indices() {
+        match character {
+            '"' => in_quotes = !in_quotes,
+            ',' if !in_quotes => {
+                parts.push(&header[start..index]);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(&header[start..]);
+
+    parts
+}
+
+impl S3Client {
+    /// Retrieve object metadata without downloading its content.
+    pub async fn head_object(
+        &self,
+        bucket_name: &str,
+        object_key: &str,
+        version_id: Option<&str>,
+    ) -> Result<HeadObjectResult> {
+        debug!(
+            "Fetching metadata for object: s3://{}/{}",
+            bucket_name, object_key
+        );
+
+        let mut request = self
+            .client
+            .head_object()
+            .bucket(bucket_name)
+            .key(object_key);
+
+        if let Some(version_id) = version_id {
+            request = request.version_id(version_id);
+        }
+
+        let response = request.send().await.context(format!(
+            "Failed to fetch metadata for s3://{bucket_name}/{object_key}"
+        ))?;
+
+        let last_modified = response.last_modified().map(|dt| {
+            dt.fmt(aws_sdk_s3::primitives::DateTimeFormat::DateTime)
+                .unwrap()
+        });
+
+        // A version can carry a retention period, a legal hold, or both;
+        // they are read from the headers of the same response.
+        let object_lock_mode = response
+            .object_lock_mode()
+            .and_then(super::ObjectLockRetentionMode::from_sdk_head);
+        let object_lock_retain_until = super::iso8601(response.object_lock_retain_until_date());
+
+        // An archived version reports its restore state in the same
+        // response, as a header of parameters.
+        let (restore_in_progress, restore_expiry) = response
+            .restore()
+            .map(parse_restore_header)
+            .unwrap_or((None, None));
+
+        let result = HeadObjectResult {
+            bucket: bucket_name.to_string(),
+            key: object_key.to_string(),
+            size: response.content_length(),
+            last_modified,
+            etag: response.e_tag().map(|e| e.to_string()),
+            content_type: response.content_type().map(|ct| ct.to_string()),
+            cache_control: response.cache_control().map(|cc| cc.to_string()),
+            content_encoding: response.content_encoding().map(|ce| ce.to_string()),
+            content_disposition: response.content_disposition().map(|cd| cd.to_string()),
+            content_language: response.content_language().map(|cl| cl.to_string()),
+            storage_class: response.storage_class().map(|sc| sc.as_str().to_string()),
+            server_side_encryption: response
+                .server_side_encryption()
+                .map(|sse| sse.as_str().to_string()),
+            version_id: response.version_id().map(|v| v.to_string()),
+            user_metadata: response.metadata().cloned().unwrap_or_default(),
+            object_lock_mode,
+            object_lock_retain_until,
+            object_lock_legal_hold: response
+                .object_lock_legal_hold_status()
+                .and_then(super::ObjectLockLegalHoldStatus::from_sdk),
+            restore_in_progress,
+            restore_expiry,
+        };
+
+        debug!(
+            "Object metadata retrieved: {} bytes",
+            result.size.unwrap_or(0)
+        );
+
+        Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_head_object_result_serialization() {
+        let result = HeadObjectResult {
+            bucket: "test-bucket".to_string(),
+            key: "docs/report.pdf".to_string(),
+            size: Some(2048),
+            last_modified: Some("2026-11-23T00:00:00Z".to_string()),
+            etag: Some("\"abc123\"".to_string()),
+            content_type: Some("application/pdf".to_string()),
+            cache_control: Some("max-age=3600".to_string()),
+            content_encoding: Some("gzip".to_string()),
+            content_disposition: Some("attachment".to_string()),
+            content_language: Some("en-US".to_string()),
+            storage_class: Some("STANDARD".to_string()),
+            server_side_encryption: Some("AES256".to_string()),
+            version_id: Some("v1".to_string()),
+            user_metadata: std::collections::HashMap::from([(
+                "author".to_string(),
+                "rustfs".to_string(),
+            )]),
+            object_lock_mode: Some(crate::s3_client::ObjectLockRetentionMode::Compliance),
+            object_lock_retain_until: Some("2030-01-01T00:00:00Z".to_string()),
+            object_lock_legal_hold: Some(crate::s3_client::ObjectLockLegalHoldStatus::On),
+            restore_in_progress: Some(false),
+            restore_expiry: Some("Fri, 23 Dec 2026 00:00:00 GMT".to_string()),
+        };
+
+        let json = serde_json::to_string(&result).unwrap();
+        let deserialized: HeadObjectResult = serde_json::from_str(&json).unwrap();
+
+        assert_eq!(deserialized.key, "docs/report.pdf");
+        assert_eq!(deserialized.size, Some(2048));
+        assert_eq!(deserialized.content_encoding, Some("gzip".to_string()));
+        assert_eq!(
+            deserialized.user_metadata.get("author"),
+            Some(&"rustfs".to_string())
+        );
+        assert_eq!(
+            deserialized.object_lock_mode,
+            Some(crate::s3_client::ObjectLockRetentionMode::Compliance)
+        );
+        assert_eq!(
+            deserialized.object_lock_retain_until.as_deref(),
+            Some("2030-01-01T00:00:00Z")
+        );
+        assert_eq!(
+            deserialized.object_lock_legal_hold,
+            Some(crate::s3_client::ObjectLockLegalHoldStatus::On)
+        );
+        assert_eq!(deserialized.restore_in_progress, Some(false));
+        assert_eq!(
+            deserialized.restore_expiry.as_deref(),
+            Some("Fri, 23 Dec 2026 00:00:00 GMT")
+        );
+    }
+
+    #[test]
+    fn test_parse_restore_header_reads_both_parameters() {
+        let (in_progress, expiry) = parse_restore_header(
+            "ongoing-request=\"false\", expiry-date=\"Fri, 23 Dec 2026 00:00:00 GMT\"",
+        );
+        assert_eq!(in_progress, Some(false));
+        assert_eq!(expiry.as_deref(), Some("Fri, 23 Dec 2026 00:00:00 GMT"));
+
+        // A running restore has no expiry yet, in either parameter order.
+        let (in_progress, expiry) = parse_restore_header("ongoing-request=\"true\"");
+        assert_eq!(in_progress, Some(true));
+        assert_eq!(expiry, None);
+
+        let (in_progress, expiry) = parse_restore_header(
+            "expiry-date=\"Wed, 21 Oct 2026 07:28:00 GMT\", ongoing-request=\"false\"",
+        );
+        assert_eq!(in_progress, Some(false));
+        assert_eq!(expiry.as_deref(), Some("Wed, 21 Oct 2026 07:28:00 GMT"));
+
+        // A header without the parameters parses to nothing.
+        let (in_progress, expiry) = parse_restore_header("unexpected");
+        assert_eq!(in_progress, None);
+        assert_eq!(expiry, None);
+    }
+
+    /// The restore state arrives in the HEAD answer's `x-amz-restore`
+    /// header, the way the backends send it for an archived version.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn test_head_reports_the_restore_state() {
+        use crate::s3_client::fake_s3::{Answer, FakeS3};
+
+        let endpoint = FakeS3::start(|request| {
+            if request.key == "restored.txt" {
+                // A completed restore: not ongoing, with an expiry.
+                Answer::with_headers(
+                    200,
+                    "",
+                    vec![
+                        ("etag", "\"archived\""),
+                        (
+                            "x-amz-restore",
+                            "ongoing-request=\"false\", expiry-date=\"Fri, 23 Dec 2026 00:00:00 GMT\"",
+                        ),
+                    ],
+                )
+            } else if request.key == "restoring.txt" {
+                // A restore still running: no expiry yet.
+                Answer::with_headers(200, "", vec![("x-amz-restore", "ongoing-request=\"true\"")])
+            } else {
+                // A regular object: no restore header at all.
+                Answer::with_headers(200, "", vec![("etag", "\"plain\"")])
+            }
+        });
+        let client = S3Client::for_endpoint(endpoint.endpoint());
+
+        let head = client
+            .head_object("bucket", "restored.txt", None)
+            .await
+            .unwrap();
+        assert_eq!(head.restore_in_progress, Some(false));
+        assert_eq!(
+            head.restore_expiry.as_deref(),
+            Some("Fri, 23 Dec 2026 00:00:00 GMT")
+        );
+
+        let head = client
+            .head_object("bucket", "restoring.txt", None)
+            .await
+            .unwrap();
+        assert_eq!(head.restore_in_progress, Some(true));
+        assert_eq!(head.restore_expiry, None);
+
+        let head = client
+            .head_object("bucket", "plain.txt", None)
+            .await
+            .unwrap();
+        assert_eq!(head.restore_in_progress, None);
+        assert_eq!(head.restore_expiry, None);
+    }
+}

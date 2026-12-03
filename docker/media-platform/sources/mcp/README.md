@@ -1,0 +1,408 @@
+[![RustFS](https://rustfs.com/images/rustfs-github.png)](https://rustfs.com)
+
+# RustFS MCP Server
+
+<p align="center">
+  <strong>Full-surface S3 administration and object storage for AI assistants — 79 MCP tools in a single Rust binary</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/rustfs/mcp/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/rustfs/mcp/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://crates.io/crates/rustfs-mcp"><img alt="crates.io" src="https://img.shields.io/crates/v/rustfs-mcp.svg" /></a>
+  <a href="https://docs.rs/rustfs-mcp"><img alt="docs.rs" src="https://docs.rs/rustfs-mcp/badge.svg" /></a>
+  <a href="https://hub.docker.com/r/rustfs/mcp"><img alt="Docker Hub" src="https://img.shields.io/docker/v/rustfs/mcp?sort=semver&label=docker" /></a>
+  <a href="https://github.com/rustfs/mcp/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/rustfs/mcp" /></a>
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/crates/l/rustfs-mcp" /></a>
+  <a href="https://crates.io/crates/rustfs-mcp"><img alt="Downloads" src="https://img.shields.io/crates/d/rustfs-mcp" /></a>
+</p>
+
+<p align="center">
+  <a href="https://docs.rustfs.com/">📖 Documentation</a> ·
+  <a href="./docs/tools.md">🛠️ 79-Tool Reference</a> ·
+  <a href="https://github.com/rustfs/mcp/issues">🐛 Bug Reports</a> ·
+  <a href="https://github.com/rustfs/rustfs/discussions">💬 Discussions</a>
+</p>
+
+<p align="center">
+  <strong>English</strong> ·
+  <a href="./docs/i18n/README.zh-CN.md">简体中文</a> ·
+  <a href="./docs/i18n/README.fr.md">Français</a> ·
+  <a href="./docs/i18n/README.de.md">Deutsch</a> ·
+  <a href="./docs/i18n/README.ja.md">日本語</a> ·
+  <a href="./docs/i18n/README.ko.md">한국어</a> ·
+  <a href="./docs/i18n/README.pt.md">Português</a> ·
+  <a href="./docs/i18n/README.es.md">Español</a> ·
+  <a href="./docs/i18n/README.ar.md">العربية</a>
+</p>
+
+---
+
+## ⚡ Quick Start
+
+### Option 1: Zero-Build with Docker (Paste One JSON Block)
+
+Use the published multi-arch Docker image (`rustfs/mcp:latest`, supporting `linux/amd64` and `linux/arm64`) — no Rust toolchain or build step required. Paste this into your MCP client config (Claude Desktop, Cursor, etc.):
+
+```json
+{
+  "mcpServers": {
+    "rustfs": {
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i",
+        "-e", "AWS_ENDPOINT_URL",
+        "-e", "AWS_ACCESS_KEY_ID",
+        "-e", "AWS_SECRET_ACCESS_KEY",
+        "-e", "AWS_REGION",
+        "rustfs/mcp:latest"
+      ],
+      "env": {
+        "AWS_ENDPOINT_URL": "http://host.docker.internal:9000",
+        "AWS_ACCESS_KEY_ID": "your_access_key",
+        "AWS_SECRET_ACCESS_KEY": "your_secret_key",
+        "AWS_REGION": "us-east-1"
+      }
+    }
+  }
+}
+```
+
+> **Local endpoint tip:** On macOS and Windows, `host.docker.internal:9000` reaches a RustFS/MinIO server running on your host. On Linux, pass `"--network", "host"` in `args` and use `http://localhost:9000`. Omit `AWS_ENDPOINT_URL` to connect directly to AWS S3.
+
+### Option 2: Install via Cargo (`crates.io`)
+
+```bash
+cargo install rustfs-mcp
+```
+
+Then add it to your MCP client config (Claude Desktop, Cursor, etc.):
+
+```json
+{
+  "mcpServers": {
+    "rustfs": {
+      "command": "rustfs-mcp",
+      "env": {
+        "AWS_ENDPOINT_URL": "http://localhost:9000",
+        "AWS_ACCESS_KEY_ID": "your_access_key",
+        "AWS_SECRET_ACCESS_KEY": "your_secret_key",
+        "AWS_REGION": "us-east-1"
+      }
+    }
+  }
+}
+```
+
+Then ask your assistant: **"list my buckets"**.
+
+---
+
+## 🎯 Why RustFS MCP?
+
+Most S3 MCP servers stop at basic `list` / `get` / `put` / `delete` wrappers. **RustFS MCP Server** gives AI agents real production S3 administration and data operations — **79 tools across 17 domains** — in a single memory-safe Rust binary tested against **RustFS**, **AWS S3**, and **MinIO**.
+
+| Capability | Typical S3 MCP Servers | RustFS MCP Server |
+| --- | --- | --- |
+| **S3 Operation Surface** | 5–10 basic CRUD tools (`list`, `get`, `put`, `delete`) | **79 tools**: Public Access Block & Policy Status, Bucket Ownership Controls, Transfer Acceleration, Glacier Restore & S3 Select, Lifecycle, Replication, Object Lock (WORM & Legal Hold), Multipart Upload & Server-Side `upload_part_copy`, Versioning, Encryption (SSE-S3/KMS/DSSE), Bucket Policies & Verified ACLs, CORS, Event Notifications, Access Logging, Static Websites, Tagging, Request Payment, Presigned URLs, Conditional Writes & Range Reads |
+| **AI Safety & Guardrails** | Minimal or no client hints | Full **MCP tool annotations** (`readOnlyHint`, `destructiveHint`, `idempotentHint`), server-side `--read-only` mode and `--allowed-buckets` allowlist, temporary STS `--session-token` support, local validation before mutation, read-back verification for ACLs and replication deletes, and full SDK error cause chains (`{:#}`) |
+| **Multi-Backend Parity** | Often AWS-only or brittle error parsing | Normalized across **RustFS**, **AWS S3**, and **MinIO** — cleanly handles backend-specific semantics (Object Lock / Public Access Block / Ownership Controls unset states, RustFS site replication survival, non-enforcing ACL detection, empty-PUT clearing) |
+| **Deployment & Runtime** | Python/Node runtime + dependency tree | Single native **Rust** binary + prebuilt release archives (`cargo-binstall`) + published multi-arch Docker image (`linux/amd64`, `linux/arm64`), optional Linux `io_uring`, **Apache-2.0** licensed |
+
+---
+
+## 📦 Installation
+
+### 1. Docker (Prebuilt Image — Recommended)
+
+Pull the official multi-architecture image from Docker Hub (`linux/amd64` and `linux/arm64`):
+
+```bash
+docker pull rustfs/mcp:latest
+# Or pin a specific release tag:
+docker pull rustfs/mcp:0.9.2
+```
+
+If you want your assistant to upload local files (`upload_file`, `upload_part`) or save downloads (`get_object` in `download` mode) from inside the container, bind-mount a host directory:
+
+```json
+{
+  "mcpServers": {
+    "rustfs": {
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i",
+        "-v", "/path/to/local/files:/data",
+        "-e", "AWS_ENDPOINT_URL",
+        "-e", "AWS_ACCESS_KEY_ID",
+        "-e", "AWS_SECRET_ACCESS_KEY",
+        "-e", "AWS_REGION",
+        "rustfs/mcp:latest"
+      ],
+      "env": {
+        "AWS_ENDPOINT_URL": "http://host.docker.internal:9000",
+        "AWS_ACCESS_KEY_ID": "your_access_key",
+        "AWS_SECRET_ACCESS_KEY": "your_secret_key",
+        "AWS_REGION": "us-east-1"
+      }
+    }
+  }
+}
+```
+
+### 2. Prebuilt Release Binaries & `cargo-binstall`
+
+Precompiled archives and `SHA256SUMS` are published on [GitHub Releases](https://github.com/rustfs/mcp/releases) for:
+
+- **Linux**: `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` (static binaries)
+- **macOS**: `aarch64-apple-darwin` (Apple Silicon), `x86_64-apple-darwin` (Intel)
+- **Windows**: `x86_64-pc-windows-msvc`
+
+Extract the archive and place `rustfs-mcp` (or `rustfs-mcp.exe`) on your `PATH`, or install via [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall):
+
+```bash
+cargo binstall rustfs-mcp
+```
+
+### 3. Cargo (`crates.io`)
+
+Requires Rust 1.85+ (Rust edition 2024).
+
+```bash
+# Standard install (works out of the box on Linux, macOS, and Windows):
+cargo install rustfs-mcp
+
+# Optional: enable Linux io-uring support:
+RUSTFLAGS="--cfg tokio_unstable" cargo install rustfs-mcp --features io-uring
+```
+
+### 4. Build from Source
+
+```bash
+git clone https://github.com/rustfs/mcp.git
+cd mcp
+
+# Standard release build (all platforms)
+cargo build --release -p rustfs-mcp
+
+# Optional: enable Linux io-uring support
+RUSTFLAGS="--cfg tokio_unstable" cargo build --release --features io-uring -p rustfs-mcp
+
+# Binary output:
+./target/release/rustfs-mcp
+```
+
+### 5. Build Docker Image Locally
+
+The `Dockerfile` sits at the repository root:
+
+```bash
+git clone https://github.com/rustfs/mcp.git
+cd mcp
+
+# Build with Linux io-uring enabled (default)
+docker build -t rustfs/mcp .
+
+# Or build without io-uring
+docker build --build-arg ENABLE_IO_URING=0 -t rustfs/mcp .
+```
+
+---
+
+## 🔌 MCP Client Configuration & Usage Guide
+
+### Client Config Locations
+
+| Client | Configuration File / Command |
+| --- | --- |
+| **Claude Desktop (macOS)** | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| **Claude Desktop (Windows)** | `%APPDATA%\Claude\claude_desktop_config.json` |
+| **Claude Desktop (Linux)** | `~/.config/Claude/claude_desktop_config.json` |
+| **Cursor** | `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project) |
+| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` |
+| **VS Code (Copilot MCP)** | `.vscode/mcp.json` (uses top-level `"servers"` with `"type": "stdio"`) |
+| **Claude Code** | `claude mcp add` CLI (example below) |
+
+#### Claude Code (CLI One-Liner)
+
+```bash
+# Using the installed binary
+claude mcp add rustfs \
+  -e AWS_ENDPOINT_URL=http://localhost:9000 \
+  -e AWS_ACCESS_KEY_ID=your_access_key \
+  -e AWS_SECRET_ACCESS_KEY=your_secret_key \
+  -e AWS_REGION=us-east-1 \
+  -- rustfs-mcp
+
+# Or using the Docker image (zero-build)
+claude mcp add rustfs \
+  -e AWS_ENDPOINT_URL=http://host.docker.internal:9000 \
+  -e AWS_ACCESS_KEY_ID=your_access_key \
+  -e AWS_SECRET_ACCESS_KEY=your_secret_key \
+  -e AWS_REGION=us-east-1 \
+  -- docker run --rm -i \
+     -e AWS_ENDPOINT_URL -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_REGION \
+     rustfs/mcp:latest
+```
+
+#### VS Code (`.vscode/mcp.json`)
+
+```json
+{
+  "servers": {
+    "rustfs": {
+      "type": "stdio",
+      "command": "rustfs-mcp",
+      "env": {
+        "AWS_ENDPOINT_URL": "http://localhost:9000",
+        "AWS_ACCESS_KEY_ID": "your_access_key",
+        "AWS_SECRET_ACCESS_KEY": "your_secret_key",
+        "AWS_REGION": "us-east-1"
+      }
+    }
+  }
+}
+```
+
+#### Passing Options as CLI Arguments (Alternative to `env`)
+
+```json
+{
+  "mcpServers": {
+    "rustfs": {
+      "command": "rustfs-mcp",
+      "args": [
+        "--endpoint-url", "http://localhost:9000",
+        "--access-key-id", "your_access_key",
+        "--secret-access-key", "your_secret_key",
+        "--region", "us-east-1",
+        "--read-only",
+        "--allowed-buckets", "prod-data,dr-assets",
+        "--log-level", "info"
+      ]
+    }
+  }
+}
+```
+
+### Configuration Options
+
+Command-line arguments take precedence over environment variables. Run `rustfs-mcp --help` to inspect all options.
+
+| CLI Option | Environment Variable | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `--access-key-id` | `AWS_ACCESS_KEY_ID` | Yes | — | S3 / AWS Access Key ID |
+| `--secret-access-key` | `AWS_SECRET_ACCESS_KEY` | Yes | — | S3 / AWS Secret Access Key |
+| `--session-token` | `AWS_SESSION_TOKEN` | No | — | Optional AWS STS / IAM temporary session token |
+| `--region` | `AWS_REGION` | No | `us-east-1` | Region used for S3 request signing |
+| `--endpoint-url` | `AWS_ENDPOINT_URL` | No | AWS S3 default | Custom S3 endpoint URL (RustFS, MinIO, LocalStack, etc.) |
+| `--force-path-style` | — | No | `false` (auto-enabled for custom endpoints) | Force path-style S3 addressing |
+| `--read-only` | `RUSTFS_MCP_READ_ONLY` | No | `false` | Hide and block all mutating tools (including `get_object` `download` mode); only read/list/S3 Select calls are served |
+| `--allowed-buckets` | `RUSTFS_MCP_ALLOWED_BUCKETS` | No | All buckets | Comma-separated bucket allowlist enforced across tool arguments, replication destinations, and `list_buckets` output |
+| `--log-level` | `RUST_LOG` | No | `rustfs_mcp_server=info` | Tracing filter (logs write to `stderr` so `stdout` stays clean for MCP stdio) |
+
+### Example Prompts to Try
+
+- **Explore & audit security:** *"List my buckets, check Public Access Block, policy public status, versioning, and encryption on `prod-data`, and show the 20 latest objects under `reports/2026/`."*
+- **Query data in place (S3 Select):** *"Use S3 Select to return the first 10 error rows (`level = 'ERROR'`) from `logs/2026-12-01.csv.gz` in `app-logs`."*
+- **Lifecycle & archive restore:** *"Inspect lifecycle rules on `analytics-raw`, add a rule expiring objects under `tmp/` after 7 days, and request a 7-day `Standard` restore for `archive/2024.parquet`."*
+- **Object Lock (WORM compliance):** *"Create a lock-enabled bucket named `audit-archive`, set a 90-day `GOVERNANCE` default retention, and inspect the retention and legal hold status of `2026/q4.parquet`."*
+- **Cross-bucket replication:** *"Read the current replication configuration on `prod-assets` and set up a rule replicating objects tagged `tier=critical` to `dr-assets`."*
+- **Large files & sharing:** *"List in-progress multipart uploads in `media-uploads`, abort any stale ones, and generate a 1-hour presigned download URL for `releases/app.tar.gz`."*
+
+### Troubleshooting
+
+- **`compile_error!: feature io-uring requires cfg tokio_unstable`**: Only triggered when opting into `--features io-uring` (or installing legacy `v0.9.1`). Pass `RUSTFLAGS="--cfg tokio_unstable"` when building with `--features io-uring`, or omit the feature for a standard build.
+- **Docker cannot reach `http://localhost:9000`**: Inside a container, `localhost` points to the container itself. Use `http://host.docker.internal:9000` on macOS/Windows, or add `"--network", "host"` in `args` on Linux.
+- **File paths with Docker**: When calling `upload_file`, `upload_part`, or `get_object` (`mode: "download"`), mount your local folder into the container (e.g. `-v /Users/you/files:/data`) and reference paths under `/data/...`.
+- **Debug logs**: Set `RUST_LOG=debug` or `--log-level debug`. All logs are emitted to `stderr` and never corrupt the MCP `stdio` JSON-RPC stream.
+
+---
+
+## 🛠️ Supported S3 Tools (79 Tools)
+
+Every tool includes MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`) so MCP clients can automatically decide when to prompt for confirmation. See **[`docs/tools.md`](./docs/tools.md)** for complete parameters, warnings, and RustFS / AWS S3 / MinIO behavior notes for all 79 tools.
+
+| Domain | Count | Tools |
+| --- | :---: | --- |
+| **[Bucket Management & Inspection](./docs/tools.md#bucket-management--inspection)** | 5 | `list_buckets`, `create_bucket`, `delete_bucket`, `head_bucket`, `get_bucket_location` |
+| **[Object Operations & Inspection](./docs/tools.md#object-operations--inspection)** | 12 | `list_objects`, `get_object`, `upload_file`, `upload_content`, `copy_object`, `head_object`, `get_object_attributes`, `restore_object`, `select_object_content`, `presigned_url`, `delete_object`, `delete_objects` |
+| **[Multipart Uploads & Server-Side Assembly](./docs/tools.md#multipart-uploads--server-side-assembly)** | 7 | `initiate_multipart_upload`, `upload_part`, `upload_part_copy`, `list_parts`, `list_multipart_uploads`, `complete_multipart_upload`, `abort_multipart_upload` |
+| **[Versioning](./docs/tools.md#versioning)** | 4 | `get_bucket_versioning`, `put_bucket_versioning`, `list_object_versions`, `delete_object_versions` |
+| **[Object Lock (WORM & Legal Hold)](./docs/tools.md#object-lock-worm-retention--legal-hold)** | 6 | `get_bucket_lock_configuration`, `put_bucket_lock_configuration`, `get_object_retention`, `put_object_retention`, `get_object_legal_hold`, `put_object_legal_hold` |
+| **[Bucket Lifecycle](./docs/tools.md#bucket-lifecycle)** | 3 | `get_bucket_lifecycle`, `put_bucket_lifecycle`, `delete_bucket_lifecycle` |
+| **[Cross-Bucket Replication](./docs/tools.md#cross-bucket-replication)** | 3 | `get_bucket_replication`, `put_bucket_replication`, `delete_bucket_replication` |
+| **[Access Control (Policies, Public Access Block & ACLs)](./docs/tools.md#access-control-bucket-policies--acls)** | 11 | `get_bucket_policy`, `put_bucket_policy`, `delete_bucket_policy`, `get_bucket_policy_status`, `get_public_access_block`, `put_public_access_block`, `delete_public_access_block`, `get_bucket_acl`, `put_bucket_acl`, `get_object_acl`, `put_object_acl` |
+| **[Server-Side Encryption](./docs/tools.md#server-side-encryption)** | 3 | `get_bucket_encryption`, `put_bucket_encryption`, `delete_bucket_encryption` |
+| **[Bucket & Object Tagging](./docs/tools.md#bucket--object-tagging)** | 6 | `get_bucket_tagging`, `put_bucket_tagging`, `delete_bucket_tagging`, `get_object_tagging`, `put_object_tagging`, `delete_object_tagging` |
+| **[CORS](./docs/tools.md#cors)** | 3 | `get_bucket_cors`, `put_bucket_cors`, `delete_bucket_cors` |
+| **[Event Notifications](./docs/tools.md#event-notifications)** | 3 | `get_bucket_notification`, `put_bucket_notification`, `delete_bucket_notification` |
+| **[Server Access Logging](./docs/tools.md#server-access-logging)** | 3 | `get_bucket_logging`, `put_bucket_logging`, `delete_bucket_logging` |
+| **[Static Website Hosting](./docs/tools.md#static-website-hosting)** | 3 | `get_bucket_website`, `put_bucket_website`, `delete_bucket_website` |
+| **[Request Payment](./docs/tools.md#request-payment)** | 2 | `get_bucket_request_payment`, `put_bucket_request_payment` |
+| **[Transfer Acceleration](./docs/tools.md#transfer-acceleration)** | 2 | `get_bucket_accelerate_configuration`, `put_bucket_accelerate_configuration` |
+| **[Bucket Ownership Controls](./docs/tools.md#bucket-ownership-controls)** | 3 | `get_bucket_ownership_controls`, `put_bucket_ownership_controls`, `delete_bucket_ownership_controls` |
+
+---
+
+## 🏗️ Architecture
+
+```text
+rustfs-mcp/
+├── src/
+│   ├── main.rs                    # Entry point, CLI parsing, and stdio MCP server startup
+│   ├── lib.rs                     # Library exports and public API
+│   ├── config.rs                  # Configuration management, STS token, and guardrail CLI/env options
+│   ├── server/                    # MCP protocol layer
+│   │   ├── mod.rs                 # Tool registration (rmcp tool_router) and 79 tool handlers
+│   │   ├── guard.rs               # Runtime --read-only and --allowed-buckets enforcement
+│   │   ├── requests.rs            # Tool request payload types (JSON schemas)
+│   │   ├── read_mode.rs           # get_object read-mode handling
+│   │   ├── download_mode.rs       # get_object download-mode handling
+│   │   ├── format_error.rs        # Error formatting with full SDK cause chains
+│   │   ├── accelerate.rs          # Transfer acceleration response notes
+│   │   ├── lifecycle.rs           # Readable lifecycle-rule summaries
+│   │   ├── object_lock.rs         # Object Lock read notes
+│   │   ├── ownership_controls.rs  # Bucket ownership controls response notes
+│   │   ├── policy_status.rs       # Bucket policy public-status notes
+│   │   ├── public_access_block.rs # Public Access Block summaries and notes
+│   │   ├── replication.rs         # Readable replication-rule summaries
+│   │   ├── request_payment.rs     # Request payment backend notes
+│   │   ├── restore.rs             # Glacier/archive restore notes
+│   │   ├── select_content.rs      # S3 Select response formatting
+│   │   └── shell_quote.rs         # Shell-quoted example commands
+│   └── s3_client/                 # S3 layer: one module per S3 operation/domain
+│       ├── mod.rs                 # Client construction (including STS session tokens) and re-exports
+│       ├── fake_s3.rs             # Tests only: in-process S3 endpoint with scripted answers
+│       ├── accelerate/            # Bucket Transfer Acceleration configuration
+│       ├── acl/                   # Bucket and object ACLs (with read-back verification)
+│       ├── bucket_admin/          # head_bucket, location, policies, policy status, request payment
+│       ├── cors/                  # Bucket CORS configuration
+│       ├── encryption/            # Default server-side encryption
+│       ├── lifecycle/             # Typed lifecycle rules and local validation
+│       ├── logging/               # Server access logging
+│       ├── multipart_uploads/     # Multipart management and upload_part_copy
+│       ├── notification/          # Event notification configurations
+│       ├── object_lock/           # Object Lock configuration, retention, legal hold
+│       ├── ownership_controls/    # Bucket Ownership Controls configuration
+│       ├── public_access_block/   # Bucket Public Access Block configuration
+│       ├── replication/           # Typed replication rules and local validation
+│       ├── tagging/               # Bucket and object tag sets
+│       ├── versioning/            # Versioning state and object versions
+│       ├── website/               # Static website configuration
+│       └── …                      # Per-operation files (get_object, restore_object, select_object_content, …)
+├── docs/
+│   ├── tools.md                   # Complete parameter reference for all 79 tools
+│   └── i18n/                      # Localized README & usage guides (8 languages)
+├── Dockerfile                     # Multi-stage root Dockerfile (with optional io-uring)
+└── Cargo.toml                     # Crate metadata, features, and cargo-binstall config
+```
+
+---
+
+## 📄 License
+
+Licensed under the [Apache License, Version 2.0](./LICENSE) — see the [LICENSE](./LICENSE) file for the full text.
+
+Copyright 2024–2026 RustFS, Inc.
+
+**RustFS** is a trademark of RustFS, Inc. All other trademarks are the property of their respective owners.
