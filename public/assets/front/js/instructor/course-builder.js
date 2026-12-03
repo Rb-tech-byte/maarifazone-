@@ -880,31 +880,9 @@ function renderTopicContent(topicId) {
         const isFree = item.isPreview === true || item.isPreview === 'true' || item.isPreview === 1 || item.isPreview === '1' || item.isFree === true || item.isFree === 'true' || item.isFree === 1 || item.isFree === '1';
 
         let optionsHtml = `
-            <div class="content-item-options" style="display: ${isExpanded ? 'block' : 'none'}; padding: 15px; background: #ffffff; border-radius: 8px; margin-top: 10px; border: 1px solid #e2e8f0;">
-                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9;">
-                    <span style="font-size: 12px; font-weight: 700; color: #64748b; align-self: center; margin-right: 6px;">Format:</span>
-                    <button type="button" class="btn btn-sm ${cType === 'video' ? 'btn-primary' : 'btn-light'}" style="font-size: 12px; padding: 4px 10px;" onclick="updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'video'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'contentType', 'video'); renderTopicContent(${topicId});">
-                        <i class="fa-solid fa-video me-1"></i> Video
-                    </button>
-                    <button type="button" class="btn btn-sm ${cType === 'text' ? 'btn-info text-white' : 'btn-light'}" style="font-size: 12px; padding: 4px 10px;" onclick="updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'text'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'contentType', 'text'); renderTopicContent(${topicId});">
-                        <i class="fa-solid fa-file-lines me-1"></i> Text / Notes
-                    </button>
-                    <button type="button" class="btn btn-sm ${cType === 'pdf' ? 'btn-danger' : 'btn-light'}" style="font-size: 12px; padding: 4px 10px;" onclick="updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'pdf'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'contentType', 'pdf'); renderTopicContent(${topicId});">
-                        <i class="fa-solid fa-file-pdf me-1"></i> PDF
-                    </button>
-                    <button type="button" class="btn btn-sm ${cType === 'ppt' ? 'btn-warning text-dark' : 'btn-light'}" style="font-size: 12px; padding: 4px 10px;" onclick="updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'ppt'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'contentType', 'ppt'); renderTopicContent(${topicId});">
-                        <i class="fa-solid fa-file-powerpoint me-1"></i> PPT
-                    </button>
-                    <button type="button" class="btn btn-sm ${cType === 'attachment' ? 'btn-secondary text-white' : 'btn-light'}" style="font-size: 12px; padding: 4px 10px;" onclick="updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'attachment'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'contentType', 'attachment'); renderTopicContent(${topicId});">
-                        <i class="fa-solid fa-paperclip me-1"></i> Material
-                    </button>
-                    <button type="button" class="btn btn-sm ${cType === 'live' ? 'btn-danger' : 'btn-light'}" style="font-size: 12px; padding: 4px 10px;" onclick="updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'live'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'contentType', 'live'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'live'); renderTopicContent(${topicId});">
-                        <i class="fa-solid fa-circle" style="font-size: 0.5rem;"></i> Live
-                    </button>
-                </div>
-
+            <div class="content-item-options" style="display: ${isExpanded ? 'block' : 'none'}; padding: 15px; background: #ffffff; border-radius: 8px; margin-top: 10px; border-top: 1px solid #e2e8f0;">
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;">Lesson / Material Overview</label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;">${typeBadge} Overview</label>
                     <textarea class="form-control" rows="2" placeholder="Brief summary or description..." onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'description', this.value)">${item.description || ''}</textarea>
                 </div>
         `;
