@@ -1,15 +1,4 @@
-# For most projects, this workflow file will not need changing; you simply need
-# to commit it to your repository.
-#
-# You may wish to alter this file to override the set of languages analyzed,
-# or to provide custom queries or build logic.
-#
-# ******** NOTE ********
-# We have attempted to detect the languages in your repository. Please check
-# the `language` matrix defined below to confirm you have the correct set of
-# supported CodeQL languages.
-#
-name: "CodeQL Advanced"
+name: "CodeQL & AI Security Auto-Fix"
 
 on:
   push:
@@ -17,25 +6,33 @@ on:
   pull_request:
     branches: [ "main" ]
   schedule:
+    # Weekly security & bug sweep every Wednesday at 03:18 EAT (00:18 UTC)
     - cron: '18 0 * * 3'
+  workflow_dispatch:
+    inputs:
+      enable_ai_autofix:
+        description: "Run AI auto-fix and open a Pull Request for detected bugs/vulnerabilities"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: codeql-ai-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
-    # Runner size impacts CodeQL analysis time. To learn more, please see:
-    #   - https://gh.io/recommended-hardware-resources-for-running-codeql
-    #   - https://gh.io/supported-runners-and-hardware-resources
-    #   - https://gh.io/using-larger-runners (GitHub.com only)
-    # Consider using larger runners or machines with greater resources for possible analysis time improvements.
-    runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
+  # ---------------------------------------------------------------------------
+  # 1. CodeQL Deep Analysis (JavaScript / Vite + GitHub Actions)
+  # ---------------------------------------------------------------------------
+  codeql-analyze:
+    name: CodeQL Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
     permissions:
-      # required for all workflows
       security-events: write
-
-      # required to fetch internal or private CodeQL packs
       packages: read
-
-      # only required for workflows in private repositories
       actions: read
       contents: read
 
@@ -43,61 +40,208 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - language: actions
-          build-mode: none
-        - language: javascript-typescript
-          build-mode: none
-        - language: python
-          build-mode: none
-        # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
-        # Use `c-cpp` to analyze code written in C, C++ or both
-        # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
-        # Use 'javascript-typescript' to analyze code written in JavaScript, TypeScript or both
-        # To learn more about changing the languages that are analyzed or customizing the build mode for your analysis,
-        # see https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/customizing-your-advanced-setup-for-code-scanning.
-        # If you are analyzing a compiled language, you can modify the 'build-mode' for that language to customize how
-        # your codebase is analyzed, see https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages
+          - language: actions
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-    # Add any setup steps before running the `github/codeql-action/init` action.
-    # This includes steps like installing compilers or runtimes (`actions/setup-node`
-    # or others). This is typically only required for manual builds.
-    # - name: Setup runtime (example)
-    #   uses: actions/setup-example@v1
+      - name: Initialize CodeQL (Extended Security & Quality)
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: +security-extended,security-and-quality
+          config: |
+            paths-ignore:
+              - 'vendor/**'
+              - 'node_modules/**'
+              - 'public/assets/**'
+              - 'public/themes/**'
+              - 'public/build/**'
+              - 'storage/**'
 
-    # Initializes the CodeQL tools for scanning.
-    - name: Initialize CodeQL
-      uses: github/codeql-action/init@v4
-      with:
-        languages: ${{ matrix.language }}
-        build-mode: ${{ matrix.build-mode }}
-        # If you wish to specify custom queries, you can do so here or in a config file.
-        # By default, queries listed here will override any specified in a config file.
-        # Prefix the list here with "+" to use these queries and those in the config file.
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
+          output: sarif-results
 
-        # For more details on CodeQL's query packs, refer to: https://docs.github.com/en/code-security/code-scanning/automatically-scanning-your-code-for-vulnerabilities-and-errors/configuring-code-scanning#using-queries-in-ql-packs
-        # queries: security-extended,security-and-quality
+      - name: Upload CodeQL SARIF artifact for AI triage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarif-codeql-${{ matrix.language }}
+          path: sarif-results/*.sarif
+          if-no-files-found: ignore
+          retention-days: 7
 
-    # If the analyze step fails for one of the languages you are analyzing with
-    # "We were unable to automatically build your code", modify the matrix above
-    # to set the build mode to "manual" for that language. Then modify this step
-    # to build your code.
-    # ℹ️ Command-line programs to run using the OS shell.
-    # 📚 See https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstepsrun
-    - name: Run manual build steps
-      if: matrix.build-mode == 'manual'
-      shell: bash
-      run: |
-        echo 'If you are using a "manual" build mode for one or more of the' \
-          'languages you are analyzing, replace this with the commands to build' \
-          'your code, for example:'
-        echo '  make bootstrap'
-        echo '  make release'
-        exit 1
+  # ---------------------------------------------------------------------------
+  # 2. PHP / Laravel Security & Bug Scan (Semgrep SARIF + PHP Lint + Audits)
+  # ---------------------------------------------------------------------------
+  php-laravel-scan:
+    name: PHP & Laravel Security Scan
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
 
-    - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@v4
-      with:
-        category: "/language:${{matrix.language}}"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, fileinfo, pdo_mysql, gd, zip, bcmath, curl, xml
+          coverage: none
+
+      - name: PHP syntax lint across first-party source
+        run: |
+          set +e
+          : > php-lint.log
+          find app bootstrap config database routes tests -type f -name '*.php' -print0 \
+            | xargs -0 -n1 php -l 2>&1 | grep -v "^No syntax errors detected" >> php-lint.log
+          if [ -s php-lint.log ]; then
+            echo "::warning::PHP syntax issues detected:"
+            cat php-lint.log
+          else
+            echo "All PHP files passed syntax validation."
+          fi
+
+      - name: Run Semgrep (PHP, Laravel & OWASP Top 10)
+        run: |
+          python3 -m pip install --quiet semgrep
+          mkdir -p sarif-results
+          semgrep scan \
+            --config p/php \
+            --config p/owasp-top-ten \
+            --config p/security-audit \
+            --exclude vendor \
+            --exclude node_modules \
+            --exclude public/assets \
+            --exclude public/themes \
+            --exclude public/build \
+            --exclude storage \
+            --sarif \
+            --output sarif-results/semgrep-php.sarif \
+            app routes config database resources/views || true
+
+      - name: Upload Semgrep PHP SARIF to GitHub Code Scanning
+        if: hashFiles('sarif-results/semgrep-php.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif-results/semgrep-php.sarif
+          category: "/language:php-laravel"
+
+      - name: Dependency security audit (Composer & npm)
+        run: |
+          composer audit --no-interaction || true
+          npm audit --omit=dev || true
+
+      - name: Upload PHP scan artifacts for AI triage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarif-php-laravel
+          path: |
+            sarif-results/semgrep-php.sarif
+            php-lint.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # 3. AI Intelligence Auto-Fix & Verified Pull Request Generator
+  # ---------------------------------------------------------------------------
+  ai-autofix:
+    name: AI Triage & Auto-Fix PR
+    needs: [ codeql-analyze, php-laravel-scan ]
+    if: >-
+      always() &&
+      github.event_name != 'pull_request' &&
+      !startsWith(github.ref_name, 'ai-autofix/') &&
+      (github.event_name != 'workflow_dispatch' || inputs.enable_ai_autofix == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      security-events: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup PHP 8.3 (for syntax verification of AI patches)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Download SARIF & lint reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sarif-*
+          path: sarif-reports
+          merge-multiple: true
+
+      - name: Run AI Bug & Security Auto-Fix Engine
+        env:
+          SARIF_DIR: sarif-reports
+          PHP_LINT_LOG: sarif-reports/php-lint.log
+          PR_BODY_FILE: ai-autofix-pr-body.md
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_AUTOFIX_MODEL: ${{ vars.AI_AUTOFIX_MODEL || 'gemini-2.5-flash' }}
+          AI_MAX_FILES: ${{ vars.AI_MAX_FILES || '10' }}
+        run: node .github/scripts/ai-autofix.mjs
+
+      - name: Verify Vite build if frontend files were modified
+        run: |
+          if git status --porcelain resources/js resources/css | grep -q .; then
+            npm ci --no-audit --no-fund
+            if ! npm run build; then
+              echo "::warning::Frontend build failed after AI patch; reverting frontend changes."
+              git checkout -- resources/js resources/css
+            fi
+          fi
+
+      - name: Open or update AI Auto-Fix Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -z "$(git status --porcelain -- app bootstrap config database resources routes tests .github)" ]; then
+            echo "No verified code changes produced by AI auto-fix."
+            exit 0
+          fi
+
+          BRANCH="ai-autofix/security-and-bugs"
+          git config user.name "Maarifazone AI Security Bot"
+          git config user.email "ai-bot@maarifazone.com"
+          git checkout -B "${BRANCH}"
+          git add -- app bootstrap config database resources routes tests .github
+          git commit -m "fix(security): AI auto-remediation for CodeQL & Semgrep findings"
+          git push --force-with-lease origin "${BRANCH}"
+
+          EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number')
+          if [ -n "${EXISTING_PR}" ]; then
+            gh pr edit "${EXISTING_PR}" \
+              --title "AI Security & Bug Auto-Fix" \
+              --body-file ai-autofix-pr-body.md
+          else
+            gh pr create \
+              --base main \
+              --head "${BRANCH}" \
+              --title "AI Security & Bug Auto-Fix" \
+              --body-file ai-autofix-pr-body.md
+          fi
