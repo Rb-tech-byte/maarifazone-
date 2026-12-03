@@ -1,0 +1,138 @@
+services:
+  volume-init:
+    image: alpine:3.21
+    container_name: maarifazone-rustfs-vol-init
+    command: ["sh", "-c", "mkdir -p /data /logs && chown -R 10001:10001 /data /logs"]
+    volumes:
+      - rustfs_data:/data
+      - rustfs_logs:/logs
+    restart: "no"
+
+  rustfs:
+    image: rustfs/rustfs:${RUSTFS_VERSION:-1.0.7}
+    container_name: maarifazone-rustfs
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_S3_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-maarifazone_vault}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-MzVault2026SecureKey!}
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_VOLUMES: "/data"
+      RUSTFS_LOG_LEVEL: "info"
+    volumes:
+      - rustfs_data:/data
+      - rustfs_logs:/logs
+    networks:
+      - media_net
+
+  bucket-bootstrap:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    image: maarifazone/ffmpeg-hls-worker:1.0.0
+    container_name: maarifazone-bucket-bootstrap
+    depends_on:
+      - rustfs
+    entrypoint: ["node", "bootstrap-buckets.mjs"]
+    environment:
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-maarifazone_vault}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-MzVault2026SecureKey!}
+      RUSTFS_REGION: ${RUSTFS_REGION:-us-east-1}
+      BUCKET_RAW: ${BUCKET_RAW:-maarifazone-raw}
+      BUCKET_HLS: ${BUCKET_HLS:-maarifazone-hls}
+      BUCKET_DOCS: ${BUCKET_DOCS:-maarifazone-docs}
+    networks:
+      - media_net
+    restart: "no"
+
+  ffmpeg-worker:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    image: maarifazone/ffmpeg-hls-worker:1.0.0
+    container_name: maarifazone-ffmpeg-worker
+    depends_on:
+      bucket-bootstrap:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - "${FFMPEG_WORKER_PORT:-9005}:9005"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      PORT: "9005"
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-maarifazone_vault}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-MzVault2026SecureKey!}
+      RUSTFS_REGION: ${RUSTFS_REGION:-us-east-1}
+      BUCKET_RAW: ${BUCKET_RAW:-maarifazone-raw}
+      BUCKET_HLS: ${BUCKET_HLS:-maarifazone-hls}
+      BUCKET_DOCS: ${BUCKET_DOCS:-maarifazone-docs}
+      CLOUDFLARE_R2_ENABLED: ${CLOUDFLARE_R2_ENABLED:-false}
+      CLOUDFLARE_R2_ENDPOINT: ${CLOUDFLARE_R2_ENDPOINT:-}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${CLOUDFLARE_R2_ACCESS_KEY_ID:-}
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY:-}
+      CLOUDFLARE_R2_BUCKET: ${CLOUDFLARE_R2_BUCKET:-maarifazone-edge}
+      CLOUDFLARE_R2_REGION: ${CLOUDFLARE_R2_REGION:-auto}
+      LARAVEL_WEBHOOK_URL: ${LARAVEL_WEBHOOK_URL:-http://host.docker.internal/maarifazone/api/media/webhook/transcode-complete}
+      MEDIA_WEBHOOK_SECRET: ${MEDIA_WEBHOOK_SECRET:-mz_media_webhook_dev_secret_2026}
+    networks:
+      - media_net
+
+  # Optional: Custom-built Maarifazone-branded RustFS Web Console from cloned Git source
+  # Run: ./scripts/clone-rustfs-suite.ps1 && docker compose --profile custom-console up -d --build
+  rustfs-console:
+    profiles: ["custom-console"]
+    build:
+      context: ./sources/console
+      dockerfile: ../../dockerfiles/Dockerfile.console-source
+    image: maarifazone/rustfs-console:1.0.7
+    container_name: maarifazone-rustfs-console
+    depends_on:
+      - rustfs
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_CUSTOM_CONSOLE_PORT:-9003}:3000"
+    environment:
+      NEXT_PUBLIC_APP_NAME: "Maarifazone Media Vault"
+      RUSTFS_SERVER_ENDPOINT: http://rustfs:9000
+    networks:
+      - media_net
+
+  # Optional: Custom-built RustFS MCP Server for AI / Agent Storage Operations
+  # Run: ./scripts/clone-rustfs-suite.ps1 && docker compose --profile mcp up -d --build
+  rustfs-mcp:
+    profiles: ["mcp"]
+    build:
+      context: ./sources/mcp
+      dockerfile: ../../dockerfiles/Dockerfile.mcp-source
+    image: maarifazone/rustfs-mcp:1.0.7
+    container_name: maarifazone-rustfs-mcp
+    depends_on:
+      - rustfs
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_MCP_PORT:-9002}:8080"
+    environment:
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-maarifazone_vault}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:-MzVault2026SecureKey!}
+      AWS_ENDPOINT_URL: http://rustfs:9000
+      AWS_REGION: ${RUSTFS_REGION:-us-east-1}
+    networks:
+      - media_net
+
+volumes:
+  rustfs_data:
+  rustfs_logs:
+
+networks:
+  media_net:
+    driver: bridge

@@ -7,6 +7,7 @@ use App\Models\CourseTopic;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use App\Models\MediaAsset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
@@ -78,22 +79,38 @@ class StudentCourseAccessTest extends TestCase
             'order'     => 1,
         ]);
 
+        $videoAsset = MediaAsset::create([
+            'course_id'         => $this->course->id,
+            'uploaded_by'       => $this->instructor->id,
+            'kind'              => MediaAsset::KIND_VIDEO,
+            'original_filename' => 'ddd-lecture.mp4',
+            'mime_type'         => 'video/mp4',
+            'size_bytes'        => 102400,
+            'storage_disk'      => 'media_local',
+            'raw_bucket'        => 'media_local',
+            'raw_path'          => 'videos/test/ddd-lecture.mp4',
+            'hls_manifest_path' => 'hls/test-ddd/master.m3u8',
+            'resolutions'       => ['360p', '720p'],
+            'status'            => MediaAsset::STATUS_READY,
+        ]);
+
         $this->lesson1 = Lesson::create([
-            'course_topic_id' => $topic->id,
-            'title'           => 'Lesson 1: Domain Driven Design',
-            'description'     => 'Introductory lecture on bounded contexts.',
-            'video_type'      => 'url',
-            'video_url'       => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-            'duration'        => 600,
-            'order'           => 1,
+            'course_topic_id'      => $topic->id,
+            'title'                => 'Lesson 1: Domain Driven Design',
+            'description'          => 'Introductory lecture on bounded contexts.',
+            'video_type'           => 'vault',
+            'video_media_asset_id' => $videoAsset->id,
+            'duration'             => 600,
+            'order'                => 1,
         ]);
 
         $this->lesson2 = Lesson::create([
             'course_topic_id' => $topic->id,
             'title'           => 'Lesson 2: Event Driven Architecture',
             'description'     => 'Deep dive into asynchronous messaging.',
-            'video_type'      => 'url',
-            'video_url'       => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'lesson_type'     => 'text',
+            'content_text'    => 'Event-driven patterns decouple services using immutable domain events.',
+            'video_type'      => 'vault',
             'duration'        => 720,
             'order'           => 2,
         ]);
@@ -114,7 +131,9 @@ class StudentCourseAccessTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee($this->lesson1->title, false);
-        $response->assertSee('youtube.com/embed/dQw4w9WgXcQ', false);
+        $response->assertSee('lesson-video-player', false);
+        $response->assertSee('playlist.m3u8', false);
+        $response->assertDontSee('youtube.com/embed', false);
 
         // Initial visit initializes LessonProgress automatically
         $this->assertDatabaseHas('lesson_progress', [

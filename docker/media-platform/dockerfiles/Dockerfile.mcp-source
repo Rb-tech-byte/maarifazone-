@@ -1,0 +1,13 @@
+# Custom Maarifazone RustFS MCP Server (built from cloned Apache-2.0 source)
+FROM rust:1.86-slim-bookworm AS builder
+WORKDIR /src
+RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
+COPY . .
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /src/target/release/rustfs-mcp /usr/local/bin/rustfs-mcp
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/rustfs-mcp"]
+

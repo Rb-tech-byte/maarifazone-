@@ -146,6 +146,13 @@ class SettingsController extends Controller
                 'badge' => 'New',
             ],
             [
+                'title' => 'Media Storage Vault (RustFS + R2)',
+                'description' => 'Configure self-hosted RustFS S3 storage, FFmpeg AES-128 HLS video streaming, MCP ops, and Cloudflare R2 edge mirroring.',
+                'icon' => 'fas fa-hdd',
+                'route' => route('admin.settings.media'),
+                'badge' => 'Sovereign',
+            ],
+            [
                 'title' => 'Custom CSS & JS',
                 'description' => 'Inject custom CSS, JavaScript, and header/footer scripts into the frontend.',
                 'icon' => 'fas fa-code',

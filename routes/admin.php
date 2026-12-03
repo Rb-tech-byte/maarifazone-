@@ -84,6 +84,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/settings/cron-setup', [SettingsController::class, 'updateCronSetup'])->name('settings.cron_setup.update');
     Route::get('/settings/live-class', [SettingsController::class, 'liveClassSettings'])->name('settings.live_class');
     Route::put('/settings/live-class', [SettingsController::class, 'updateLiveClassSettings'])->name('settings.live_class.update');
+    Route::get('/settings/media', [\App\Http\Controllers\Admin\MediaSettingsController::class, 'index'])->name('settings.media');
+    Route::put('/settings/media', [\App\Http\Controllers\Admin\MediaSettingsController::class, 'update'])->name('settings.media.update');
+    Route::post('/settings/media/test', [\App\Http\Controllers\Admin\MediaSettingsController::class, 'testConnection'])->name('settings.media.test');
+    Route::post('/settings/media/sync-r2', [\App\Http\Controllers\Admin\MediaSettingsController::class, 'syncR2'])->name('settings.media.sync-r2');
     Route::get('/settings/gateways', [PaymentGatewayController::class, 'index'])->name('settings.gateways.index');
     Route::put('/settings/gateways/{identifier}', [PaymentGatewayController::class, 'update'])->name('settings.gateways.update');
 

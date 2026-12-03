@@ -51,6 +51,7 @@ Route::get('/courses/{id}', [CourseController::class, 'show']);
 Route::get('/bundles', [BundleController::class, 'index']);
 Route::get('/bundles/{id}', [BundleController::class, 'show']);
 Route::get('/video/stream', [FileController::class, 'stream']);
+Route::post('/media/webhook/transcode-complete', [\App\Http\Controllers\Api\MediaWebhookController::class, 'transcodeComplete'])->name('api.media.webhook.transcode');
 Route::get('/instructors', [InstructorController::class, 'index']);
 Route::get('/instructors/{id}', [InstructorController::class, 'show']);
 
@@ -96,6 +97,16 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/user/courses/{course}/learn', [StudentCourseController::class, 'show']);
     Route::get('/user/courses/{course}/lessons/{lesson}', [StudentCourseController::class, 'loadLesson']);
     Route::post('/user/courses/{course}/lessons/{lesson}/complete', [StudentCourseController::class, 'markLessonComplete']);
+
+    // Sovereign Media Vault (Sanctum Protected Streaming for Mobile Apps)
+    Route::prefix('media/{uuid}')->group(function () {
+        Route::get('/playlist.m3u8', [\App\Http\Controllers\Student\MediaStreamController::class, 'playlist']);
+        Route::get('/variant/{quality}/index.m3u8', [\App\Http\Controllers\Student\MediaStreamController::class, 'variant']);
+        Route::get('/segment/{quality}/{segment}', [\App\Http\Controllers\Student\MediaStreamController::class, 'segment']);
+        Route::get('/key', [\App\Http\Controllers\Student\MediaStreamController::class, 'key']);
+        Route::get('/stream', [\App\Http\Controllers\Student\MediaStreamController::class, 'stream']);
+        Route::get('/document', [\App\Http\Controllers\Student\MediaStreamController::class, 'document']);
+    });
 
     // Community Q&A (Protected)
     Route::post('/community/questions', [CommunityController::class, 'store']);

@@ -26,3 +26,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+/docker/media-platform/sources/
+/docker/media-platform/data/
+/docker/media-platform/logs/
+/docker/media-platform/.env

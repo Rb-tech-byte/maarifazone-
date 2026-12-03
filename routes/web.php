@@ -96,6 +96,25 @@ Route::middleware(['auth'])->group(function () {
 
     // Admin impersonation routes
     Route::post('/admin/stop-impersonating', [ImpersonationController::class, 'stopImpersonating'])->name('admin.stop-impersonating');
+
+    // Sovereign Media Vault — Chunked Upload API (Admin & Authorized Instructors)
+    Route::prefix('admin/media')->name('media.upload.')->group(function () {
+        Route::post('/upload/init', [\App\Http\Controllers\Admin\MediaUploadController::class, 'init'])->name('init');
+        Route::post('/upload/chunk', [\App\Http\Controllers\Admin\MediaUploadController::class, 'chunk'])->name('chunk');
+        Route::post('/upload/complete', [\App\Http\Controllers\Admin\MediaUploadController::class, 'complete'])->name('complete');
+        Route::get('/{uuid}/status', [\App\Http\Controllers\Admin\MediaUploadController::class, 'status'])->name('status');
+        Route::delete('/{uuid}', [\App\Http\Controllers\Admin\MediaUploadController::class, 'destroy'])->name('destroy');
+    });
+});
+
+// Sovereign Media Vault — Enrollment-Protected HLS, AES-128 Key, Stream & Private Document Endpoints
+Route::prefix('media/{uuid}')->name('media.')->group(function () {
+    Route::get('/playlist.m3u8', [\App\Http\Controllers\Student\MediaStreamController::class, 'playlist'])->name('hls.playlist');
+    Route::get('/variant/{quality}/index.m3u8', [\App\Http\Controllers\Student\MediaStreamController::class, 'variant'])->name('hls.variant');
+    Route::get('/segment/{quality}/{segment}', [\App\Http\Controllers\Student\MediaStreamController::class, 'segment'])->name('hls.segment');
+    Route::get('/key', [\App\Http\Controllers\Student\MediaStreamController::class, 'key'])->name('hls.key');
+    Route::get('/stream', [\App\Http\Controllers\Student\MediaStreamController::class, 'stream'])->name('stream');
+    Route::get('/document', [\App\Http\Controllers\Student\MediaStreamController::class, 'document'])->name('document');
 });
 
 // Cron runner route

@@ -26,9 +26,11 @@ class Lesson extends Model
         'video_type',
         'video_url',
         'video_path',
+        'video_media_asset_id',
         'attachment_path',
         'attachment_name',
         'attachment_type',
+        'attachment_media_asset_id',
         'duration',
         'is_preview',
         'is_free',
@@ -62,6 +64,15 @@ class Lesson extends Model
      */
     public function getAttachmentUrlAttribute(): ?string
     {
+        if ($this->attachment_media_asset_id) {
+            $asset = $this->relationLoaded('attachmentMediaAsset')
+                ? $this->attachmentMediaAsset
+                : $this->attachmentMediaAsset()->first();
+            if ($asset) {
+                return route('media.document', ['uuid' => $asset->uuid]);
+            }
+        }
+
         if (!$this->attachment_path) {
             return null;
         }
@@ -71,6 +82,22 @@ class Lesson extends Model
         }
 
         return asset('storage/' . ltrim($this->attachment_path, '/'));
+    }
+
+    /**
+     * Get the sovereign video MediaAsset attached to this lesson.
+     */
+    public function videoMediaAsset(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'video_media_asset_id');
+    }
+
+    /**
+     * Get the sovereign document/material MediaAsset attached to this lesson.
+     */
+    public function attachmentMediaAsset(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'attachment_media_asset_id');
     }
 
     /**
@@ -102,12 +129,23 @@ class Lesson extends Model
      */
     public function getVideoUrlAttribute(): ?string
     {
-        // If it's an external URL (YouTube/Vimeo), return the raw URL from attributes
+        if ($this->video_media_asset_id) {
+            $asset = $this->relationLoaded('videoMediaAsset')
+                ? $this->videoMediaAsset
+                : $this->videoMediaAsset()->first();
+            if ($asset) {
+                return $asset->isHlsReady()
+                    ? route('media.hls.playlist', ['uuid' => $asset->uuid])
+                    : route('media.stream', ['uuid' => $asset->uuid]);
+            }
+        }
+
+        // Legacy external URL support only if already stored on old records
         if ($this->video_type === 'url' || $this->video_type === 'youtube' || $this->video_type === 'vimeo') {
             return $this->attributes['video_url'] ?? null;
         }
 
-        // If it's a local path, generate the streaming URL
+        // Legacy local file path streaming
         if ($this->video_path) {
             $path = ltrim($this->video_path, '/');
             return url('/api/video/stream?path=' . urlencode($path));

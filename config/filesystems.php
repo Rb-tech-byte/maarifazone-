@@ -66,6 +66,87 @@ return [
             'report' => false,
         ],
 
+        /*
+        |--------------------------------------------------------------------------
+        | Maarifazone Sovereign Media Vault Disks
+        |--------------------------------------------------------------------------
+        | media_local: Private local fallback vault (never publicly symlinked)
+        | rustfs:      Self-hosted RustFS S3-compatible primary object storage
+        | r2:          Optional Cloudflare R2 zero-egress edge mirror
+        */
+        'media_local' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/media-vault'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'rustfs' => [
+            'driver' => 's3',
+            'key' => env('RUSTFS_ACCESS_KEY', 'maarifazone_admin'),
+            'secret' => env('RUSTFS_SECRET_KEY', 'maarifazone_secret_change_me'),
+            'region' => env('RUSTFS_REGION', 'us-east-1'),
+            'bucket' => env('RUSTFS_BUCKET_RAW', 'maarifazone-raw'),
+            'endpoint' => env('RUSTFS_ENDPOINT', 'http://127.0.0.1:9000'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'rustfs_hls' => [
+            'driver' => 's3',
+            'key' => env('RUSTFS_ACCESS_KEY', 'maarifazone_admin'),
+            'secret' => env('RUSTFS_SECRET_KEY', 'maarifazone_secret_change_me'),
+            'region' => env('RUSTFS_REGION', 'us-east-1'),
+            'bucket' => env('RUSTFS_BUCKET_HLS', 'maarifazone-hls'),
+            'endpoint' => env('RUSTFS_ENDPOINT', 'http://127.0.0.1:9000'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'rustfs_docs' => [
+            'driver' => 's3',
+            'key' => env('RUSTFS_ACCESS_KEY', 'maarifazone_admin'),
+            'secret' => env('RUSTFS_SECRET_KEY', 'maarifazone_secret_change_me'),
+            'region' => env('RUSTFS_REGION', 'us-east-1'),
+            'bucket' => env('RUSTFS_BUCKET_DOCS', 'maarifazone-docs'),
+            'endpoint' => env('RUSTFS_ENDPOINT', 'http://127.0.0.1:9000'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'r2' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET_HLS', 'maarifazone-hls'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'r2_docs' => [
+            'driver' => 's3',
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET_DOCS', 'maarifazone-docs'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*
