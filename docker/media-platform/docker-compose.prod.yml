@@ -1,0 +1,126 @@
+# Maarifazone Sovereign Media Platform — Production Deployment (GHCR Release-Controlled)
+# Pulls 100% from Maarifazone's private/controlled GitHub Container Registry (ghcr.io/rb-tech-byte/*).
+# ZERO dependency on upstream GitHub or upstream Docker Hub during production deployments.
+#
+# Usage:
+#   docker login ghcr.io -u <github-user>
+#   docker compose -f docker/media-platform/docker-compose.prod.yml pull
+#   docker compose -f docker/media-platform/docker-compose.prod.yml up -d
+
+services:
+  volume-init:
+    image: alpine:3.21
+    container_name: maarifazone-rustfs-vol-init
+    command: ["sh", "-c", "mkdir -p /data /logs && chown -R 10001:10001 /data /logs"]
+    volumes:
+      - rustfs_data:/data
+      - rustfs_logs:/logs
+    restart: "no"
+
+  rustfs:
+    image: ${MZ_IMAGE_REGISTRY:-ghcr.io/rb-tech-byte}/maarifazone-rustfs:${RUSTFS_RELEASE_TAG:-1.0.7}
+    container_name: maarifazone-rustfs
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_S3_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY is required}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY is required}
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_VOLUMES: "/data"
+      RUSTFS_LOG_LEVEL: "info"
+    volumes:
+      - rustfs_data:/data
+      - rustfs_logs:/logs
+    networks:
+      - media_net
+
+  bucket-bootstrap:
+    image: ${MZ_IMAGE_REGISTRY:-ghcr.io/rb-tech-byte}/maarifazone-ffmpeg-worker:${MEDIA_RELEASE_TAG:-1.0.0}
+    container_name: maarifazone-bucket-bootstrap
+    depends_on:
+      - rustfs
+    entrypoint: ["node", "bootstrap-buckets.mjs"]
+    environment:
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY is required}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY is required}
+      RUSTFS_REGION: ${RUSTFS_REGION:-us-east-1}
+      BUCKET_RAW: ${BUCKET_RAW:-maarifazone-raw}
+      BUCKET_HLS: ${BUCKET_HLS:-maarifazone-hls}
+      BUCKET_DOCS: ${BUCKET_DOCS:-maarifazone-docs}
+    networks:
+      - media_net
+    restart: "no"
+
+  ffmpeg-worker:
+    image: ${MZ_IMAGE_REGISTRY:-ghcr.io/rb-tech-byte}/maarifazone-ffmpeg-worker:${MEDIA_RELEASE_TAG:-1.0.0}
+    container_name: maarifazone-ffmpeg-worker
+    depends_on:
+      bucket-bootstrap:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    ports:
+      - "${FFMPEG_WORKER_PORT:-9005}:9005"
+    environment:
+      PORT: "9005"
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY is required}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY is required}
+      RUSTFS_REGION: ${RUSTFS_REGION:-us-east-1}
+      BUCKET_RAW: ${BUCKET_RAW:-maarifazone-raw}
+      BUCKET_HLS: ${BUCKET_HLS:-maarifazone-hls}
+      BUCKET_DOCS: ${BUCKET_DOCS:-maarifazone-docs}
+      CLOUDFLARE_R2_ENABLED: ${CLOUDFLARE_R2_ENABLED:-false}
+      CLOUDFLARE_R2_ENDPOINT: ${CLOUDFLARE_R2_ENDPOINT:-}
+      CLOUDFLARE_R2_ACCESS_KEY_ID: ${CLOUDFLARE_R2_ACCESS_KEY_ID:-}
+      CLOUDFLARE_R2_SECRET_ACCESS_KEY: ${CLOUDFLARE_R2_SECRET_ACCESS_KEY:-}
+      CLOUDFLARE_R2_BUCKET: ${CLOUDFLARE_R2_BUCKET:-maarifazone-edge}
+      CLOUDFLARE_R2_REGION: ${CLOUDFLARE_R2_REGION:-auto}
+      LARAVEL_WEBHOOK_URL: ${LARAVEL_WEBHOOK_URL:?LARAVEL_WEBHOOK_URL is required}
+      MEDIA_WEBHOOK_SECRET: ${MEDIA_WEBHOOK_SECRET:?MEDIA_WEBHOOK_SECRET is required}
+    networks:
+      - media_net
+
+  rustfs-console:
+    image: ${MZ_IMAGE_REGISTRY:-ghcr.io/rb-tech-byte}/maarifazone-media-console:${MEDIA_RELEASE_TAG:-1.0.0}
+    container_name: maarifazone-rustfs-console
+    depends_on:
+      - rustfs
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_CUSTOM_CONSOLE_PORT:-9003}:80"
+    networks:
+      - media_net
+
+  rustfs-mcp:
+    image: ${MZ_IMAGE_REGISTRY:-ghcr.io/rb-tech-byte}/maarifazone-media-mcp:${MEDIA_RELEASE_TAG:-1.0.0}
+    container_name: maarifazone-rustfs-mcp
+    depends_on:
+      - rustfs
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_MCP_PORT:-9002}:9002"
+    environment:
+      MCP_PORT: "9002"
+      AWS_ENDPOINT_URL: http://rustfs:9000
+      AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY is required}
+      AWS_SECRET_ACCESS_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY is required}
+      AWS_REGION: ${RUSTFS_REGION:-us-east-1}
+    networks:
+      - media_net
+
+networks:
+  media_net:
+    driver: bridge
+
+volumes:
+  rustfs_data:
+  rustfs_logs:
+

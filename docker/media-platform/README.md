@@ -36,18 +36,33 @@ Instructors and Admins never see or configure storage buckets, URLs, or credenti
    - **RustFS S3 API**: `http://127.0.0.1:9000`
    - **RustFS Web Console**: `http://127.0.0.1:9001`
 
-4. **Optional: Clone Upstream RustFS Tools (`rustfs`, `console`, `cli`, `mcp`)**:
-   ```powershell
-   # Windows PowerShell
-   .\docker\media-platform\scripts\clone-rustfs-suite.ps1
+4. **Optional: Custom-Branded Maarifazone Console (`:9003`) & MCP Server (`:9002`)**:
+   - The Maarifazone brand theme (`Midnight Slate #0f172a`, `Deep Slate #1e293b`, `Warm Amber #f99f1e`, Maarifazone logos & favicon) lives in `docker/media-platform/branding/console/`.
+   - Full audited source snapshots for `console` and `mcp` (with upstream `.git` stripped) are tracked on the dedicated **`media-platform-suite`** branch for independent release control.
+   - To build & run locally:
+     ```powershell
+     docker compose -f docker/media-platform/docker-compose.yml --profile custom-console --profile mcp up -d --build
+     ```
+   - Custom Console URL: `http://127.0.0.1:9003/rustfs/console/`
+   - MCP Server HTTP Gateway: `http://127.0.0.1:9002/health` (`GET /tools`, `POST /mcp`)
 
-   # Linux / macOS
-   bash docker/media-platform/scripts/clone-rustfs-suite.sh
-   ```
-   Once cloned into gitignored `docker/media-platform/sources/`, launch the optional custom Console and MCP Server profiles:
-   ```powershell
-   docker compose -f docker/media-platform/docker-compose.yml --profile custom-console --profile mcp up -d --build
-   ```
+---
+
+## Production Release Control (Pull Exclusively from Maarifazone GHCR)
+
+GitHub Actions workflow [`.github/workflows/media-images.yml`](../../.github/workflows/media-images.yml) builds and publishes all 4 controlled Docker images directly to **`ghcr.io/rb-tech-byte/`**:
+
+- `ghcr.io/rb-tech-byte/maarifazone-rustfs:1.0.7`
+- `ghcr.io/rb-tech-byte/maarifazone-ffmpeg-worker:1.0.0`
+- `ghcr.io/rb-tech-byte/maarifazone-media-console:1.0.0`
+- `ghcr.io/rb-tech-byte/maarifazone-media-mcp:1.0.0`
+
+On your production Media VPS, deploy **without ever touching upstream Git or upstream Docker Hub**:
+```bash
+docker login ghcr.io -u Rb-tech-byte
+docker compose -f docker/media-platform/docker-compose.prod.yml pull
+docker compose -f docker/media-platform/docker-compose.prod.yml up -d
+```
 
 ---
 
