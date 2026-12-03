@@ -10,12 +10,12 @@ on:
       run_seed:
         description: "Run idempotent database seeders (db:seed --force)"
         required: false
-        default: "false"
+        default: false
         type: boolean
       sync_env:
         description: "Write/update server .env credentials from GitHub Secrets"
         required: false
-        default: "false"
+        default: false
         type: boolean
 
 concurrency:
