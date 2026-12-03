@@ -47,7 +47,7 @@ jobs:
           done
 
       - name: Deploy over SSH via deploy/deploy.sh
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         env:
           APP_URL: ${{ vars.APP_URL || 'https://maarifazone.com' }}
           DB_CONNECTION: mysql
