@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       enable_ai_autofix:
-        description: "Run AI auto-fix and open a Pull Request for detected bugs/vulnerabilities"
+        description: "Run native GitHub AI + Semgrep auto-fix and open a Pull Request"
         required: false
         default: true
         type: boolean
@@ -70,7 +70,7 @@ jobs:
           category: "/language:${{ matrix.language }}"
           output: sarif-results
 
-      - name: Upload CodeQL SARIF artifact for AI triage
+      - name: Upload CodeQL SARIF artifact for auto-fix triage
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -143,7 +143,7 @@ jobs:
           composer audit --no-interaction || true
           npm audit --omit=dev || true
 
-      - name: Upload PHP scan artifacts for AI triage
+      - name: Upload PHP scan artifacts for auto-fix triage
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -155,10 +155,10 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------
-  # 3. AI Intelligence Auto-Fix & Verified Pull Request Generator
+  # 3. Zero-External-API Native GitHub AI + Semgrep Auto-Fix PR Engine
   # ---------------------------------------------------------------------------
   ai-autofix:
-    name: AI Triage & Auto-Fix PR
+    name: Native AI & Semgrep Auto-Fix PR
     needs: [ codeql-analyze, php-laravel-scan ]
     if: >-
       always() &&
@@ -170,6 +170,7 @@ jobs:
       contents: write
       pull-requests: write
       security-events: read
+      models: read
 
     steps:
       - name: Checkout repository
@@ -182,7 +183,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Setup PHP 8.3 (for syntax verification of AI patches)
+      - name: Setup PHP 8.3 (for syntax verification of patches)
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
@@ -195,14 +196,29 @@ jobs:
           path: sarif-reports
           merge-multiple: true
 
-      - name: Run AI Bug & Security Auto-Fix Engine
+      - name: Apply Semgrep deterministic AST security auto-fixes (offline)
+        run: |
+          python3 -m pip install --quiet semgrep
+          semgrep scan \
+            --config p/php \
+            --config p/owasp-top-ten \
+            --config p/security-audit \
+            --autofix \
+            --exclude vendor \
+            --exclude node_modules \
+            --exclude public/assets \
+            --exclude public/themes \
+            --exclude public/build \
+            --exclude storage \
+            app routes config database resources/views || true
+
+      - name: Run Native GitHub Models AI & Offline Remediation Engine
         env:
           SARIF_DIR: sarif-reports
           PHP_LINT_LOG: sarif-reports/php-lint.log
           PR_BODY_FILE: ai-autofix-pr-body.md
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          AI_AUTOFIX_MODEL: ${{ vars.AI_AUTOFIX_MODEL || 'gemini-2.5-flash' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_AI_MODEL: ${{ vars.GITHUB_AI_MODEL || 'openai/gpt-4o-mini' }}
           AI_MAX_FILES: ${{ vars.AI_MAX_FILES || '10' }}
         run: node .github/scripts/ai-autofix.mjs
 
@@ -211,7 +227,7 @@ jobs:
           if git status --porcelain resources/js resources/css | grep -q .; then
             npm ci --no-audit --no-fund
             if ! npm run build; then
-              echo "::warning::Frontend build failed after AI patch; reverting frontend changes."
+              echo "::warning::Frontend build failed after auto-fix; reverting frontend changes."
               git checkout -- resources/js resources/css
             fi
           fi
@@ -221,7 +237,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -z "$(git status --porcelain -- app bootstrap config database resources routes tests .github)" ]; then
-            echo "No verified code changes produced by AI auto-fix."
+            echo "No verified code changes produced by auto-fix."
             exit 0
           fi
 
@@ -230,7 +246,7 @@ jobs:
           git config user.email "ai-bot@maarifazone.com"
           git checkout -B "${BRANCH}"
           git add -- app bootstrap config database resources routes tests .github
-          git commit -m "fix(security): AI auto-remediation for CodeQL & Semgrep findings"
+          git commit -m "fix(security): automated remediation for CodeQL & Semgrep findings"
           git push --force-with-lease origin "${BRANCH}"
 
           EXISTING_PR=$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number')

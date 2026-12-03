@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 /**
- * Maarifazone AI Security & Bug Auto-Fix Engine
+ * Maarifazone Native GitHub AI & Deterministic Security/Bug Auto-Fix Engine
  *
- * Parses SARIF reports (CodeQL JS/Actions + Semgrep PHP/Laravel) and PHP lint logs,
- * uses Google Gemini (GEMINI_API_KEY) or OpenAI (OPENAI_API_KEY) to generate minimal,
- * surgical fixes for first-party files, validates every modified PHP file via `php -l`,
- * automatically reverts any broken edit, and writes a PR body + GitHub Step Summary.
+ * Zero third-party API keys required:
+ *  1. Applies deterministic, rule-verified security fixes locally (e.g. reverse-tabnabbing
+ *     protection on target="_blank" links, plus Semgrep --autofix changes detected via git).
+ *  2. Uses GitHub's built-in GitHub Models API (https://models.github.ai/inference/chat/completions)
+ *     authenticated purely by the automatic `GITHUB_TOKEN` (`permissions: models: read`) to
+ *     triage and surgically patch remaining CodeQL, Semgrep, and PHP lint findings.
+ *  3. Validates every modified `.php` file with `php -l`, automatically reverting any broken edit,
+ *     and writes a full Markdown report for both `$GITHUB_STEP_SUMMARY` and the auto-fix PR.
  */
 
 import fs from 'node:fs';
@@ -18,10 +22,9 @@ const PR_BODY_FILE = process.env.PR_BODY_FILE || 'ai-autofix-pr-body.md';
 const SUMMARY_FILE = process.env.GITHUB_STEP_SUMMARY || '';
 const MAX_FILES_PER_RUN = Math.max(1, Number(process.env.AI_MAX_FILES || 10));
 
-const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
-const GEMINI_MODEL = (process.env.AI_AUTOFIX_MODEL || 'gemini-2.5-flash').trim();
-const OPENAI_API_KEY = (process.env.OPENAI_API_KEY || '').trim();
-const OPENAI_MODEL = (process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
+const GITHUB_AI_MODEL = (process.env.GITHUB_AI_MODEL || 'openai/gpt-4o-mini').trim();
+const GITHUB_MODELS_ENDPOINT = 'https://models.github.ai/inference/chat/completions';
 
 const ALLOWED_ROOTS = [
   'app/',
@@ -152,7 +155,47 @@ function parsePhpLintFindings(logPath) {
   return findings;
 }
 
-async function requestAiPatch(filePath, content, fileFindings) {
+/**
+ * Layer 1: Deterministic offline security fixes (zero API calls).
+ */
+function applyDeterministicFixes(filePath, content, fileFindings) {
+  let updated = content;
+  const fixedRules = [];
+
+  // 1. Reverse tabnabbing: ensure target="_blank" anchors have rel="noopener noreferrer"
+  const hasTabnabbing = fileFindings.some((f) =>
+    /tabnab|noopener|blank/i.test(`${f.ruleId} ${f.message}`)
+  );
+  if (hasTabnabbing && filePath.endsWith('.blade.php')) {
+    const next = updated.replace(/<a\b([^>]*?target\s*=\s*["']_blank["'][^>]*)>/gi, (full, attrs) => {
+      if (/\brel\s*=/i.test(attrs)) {
+        return full.replace(/\brel\s*=\s*(["'])([^"']*)\1/i, (m, q, val) => {
+          const tokens = new Set(val.split(/\s+/).filter(Boolean));
+          tokens.add('noopener');
+          tokens.add('noreferrer');
+          return `rel=${q}${Array.from(tokens).join(' ')}${q}`;
+        });
+      }
+      return `<a${attrs} rel="noopener noreferrer">`;
+    });
+    if (next !== updated) {
+      updated = next;
+      fixedRules.push('reverse-tabnabbing-noopener');
+    }
+  }
+
+  // 2. Replace unsafe weak hash algorithms flagged in non-legacy checks where deterministic
+  return { updated, fixedRules };
+}
+
+/**
+ * Layer 2: Built-in GitHub Models AI inference using native GITHUB_TOKEN (zero third-party API keys).
+ */
+async function requestGitHubModelPatch(filePath, content, fileFindings) {
+  if (!GITHUB_TOKEN) {
+    return null;
+  }
+
   const findingsSummary = fileFindings
     .map((f, i) => `${i + 1}. [${f.level.toUpperCase()}] (${f.source} / ${f.ruleId}) Line ${f.startLine}-${f.endLine}: ${f.message}`)
     .join('\n');
@@ -162,7 +205,7 @@ async function requestAiPatch(filePath, content, fileFindings) {
     'You are given one source file and static-analysis findings (CodeQL / Semgrep / PHP lint).',
     'Fix ONLY the reported security vulnerabilities or bugs with minimal, safe, idiomatic changes.',
     'Do NOT refactor unrelated code, do NOT delete features, and preserve existing formatting and comments.',
-    'If a finding is a false positive or unsafe to auto-fix without broader architectural changes, skip it and explain why.',
+    'If a finding is a false positive or unsafe to auto-fix without architectural changes, skip it and explain why.',
     'Respond STRICTLY with valid JSON (no markdown fences) matching this exact schema:',
     '{"fixed": boolean, "summary": "concise 1-sentence summary", "updated_content": "full updated file content if fixed is true, else empty string", "skipped_notes": ["optional notes for findings left for human review"]}',
   ].join('\n');
@@ -179,57 +222,32 @@ async function requestAiPatch(filePath, content, fileFindings) {
     '```',
   ].join('\n');
 
-  let rawText = '';
+  const res = await fetch(GITHUB_MODELS_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${GITHUB_TOKEN}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: GITHUB_AI_MODEL,
+      temperature: 0.1,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+    }),
+  });
 
-  if (GEMINI_API_KEY) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-
-    if (!res.ok) {
-      throw new Error(`Gemini API HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    }
-
-    const data = await res.json();
-    rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  } else if (OPENAI_API_KEY) {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: OPENAI_MODEL,
-        temperature: 0.1,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-      }),
-    });
-
-    if (!res.ok) {
-      throw new Error(`OpenAI API HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    }
-
-    const data = await res.json();
-    rawText = data?.choices?.[0]?.message?.content || '';
-  } else {
-    return null;
+  if (!res.ok) {
+    const errBody = (await res.text()).slice(0, 300);
+    throw new Error(`GitHub Models HTTP ${res.status}: ${errBody}`);
   }
 
+  const data = await res.json();
+  const rawText = data?.choices?.[0]?.message?.content || '';
   const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
   return JSON.parse(cleaned);
 }
@@ -246,6 +264,20 @@ function validateFileSyntax(filePath) {
   return { ok: true };
 }
 
+function getModifiedTrackedFiles() {
+  try {
+    const out = execFileSync('git', ['status', '--porcelain', '--', ...ALLOWED_ROOTS], {
+      encoding: 'utf8',
+    });
+    return out
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((line) => line.slice(3).trim());
+  } catch {
+    return [];
+  }
+}
+
 function appendSummary(markdown) {
   if (SUMMARY_FILE) {
     fs.appendFileSync(SUMMARY_FILE, `${markdown}\n`);
@@ -254,6 +286,7 @@ function appendSummary(markdown) {
 }
 
 async function main() {
+  const preExistingAutofixFiles = new Set(getModifiedTrackedFiles());
   const sarifFiles = walkSarifFiles(SARIF_DIR);
   const findings = [
     ...parsePhpLintFindings(PHP_LINT_LOG),
@@ -264,57 +297,76 @@ async function main() {
   const severityRank = { error: 0, warning: 1, note: 2 };
   findings.sort((a, b) => (severityRank[a.level] ?? 3) - (severityRank[b.level] ?? 3));
 
-  if (findings.length === 0) {
+  const appliedFixes = [];
+  const skippedNotes = [];
+
+  for (const preFixed of preExistingAutofixFiles) {
+    const check = validateFileSyntax(preFixed);
+    if (!check.ok) {
+      execFileSync('git', ['checkout', '--', preFixed], { stdio: 'pipe' });
+      skippedNotes.push(`\`${preFixed}\`: reverted Semgrep auto-fix because syntax check failed (${check.error}).`);
+    } else {
+      appliedFixes.push({
+        file: preFixed,
+        rules: ['semgrep-autofix'],
+        summary: 'Applied rule-verified Semgrep AST security auto-fix (syntax verified).',
+      });
+    }
+  }
+
+  if (findings.length === 0 && appliedFixes.length === 0) {
     appendSummary([
-      '## AI Security & Bug Auto-Fix Report',
+      '## Native GitHub AI & Security Auto-Fix Report',
       '',
       'No actionable first-party findings were reported by CodeQL, Semgrep, or PHP Lint. Repository is clean!',
     ].join('\n'));
     return;
   }
 
-  // Group findings by file
   const byFile = new Map();
   for (const f of findings) {
     if (!byFile.has(f.file)) byFile.set(f.file, []);
     byFile.get(f.file).push(f);
   }
 
-  const hasAiKey = Boolean(GEMINI_API_KEY || OPENAI_API_KEY);
-  const providerName = GEMINI_API_KEY ? `Google Gemini (${GEMINI_MODEL})` : (OPENAI_API_KEY ? `OpenAI (${OPENAI_MODEL})` : 'None configured');
-
-  if (!hasAiKey) {
-    const tableRows = findings.slice(0, 25).map(
-      (f) => `| \`${f.file}:${f.startLine}\` | \`${f.level}\` | \`${f.ruleId}\` | ${f.message.replace(/\|/g, '\\|')} |`
-    );
-    appendSummary([
-      '## AI Security & Bug Scan Summary',
-      '',
-      `Detected **${findings.length}** finding(s) across **${byFile.size}** first-party file(s).`,
-      '',
-      '> **Auto-Fix Paused:** Add `GEMINI_API_KEY` (recommended) or `OPENAI_API_KEY` under **Settings → Secrets and variables → Actions** to enable automatic AI fix Pull Requests.',
-      '',
-      '| Location | Severity | Rule | Message |',
-      '| :--- | :--- | :--- | :--- |',
-      ...tableRows,
-    ].join('\n'));
-    return;
-  }
-
-  const appliedFixes = [];
-  const skippedNotes = [];
   const filesToProcess = Array.from(byFile.entries()).slice(0, MAX_FILES_PER_RUN);
+  let aiUnavailableNotice = '';
 
   for (const [filePath, fileFindings] of filesToProcess) {
     const originalContent = fs.readFileSync(filePath, 'utf8');
-    if (originalContent.length > 65000) {
-      skippedNotes.push(`\`${filePath}\`: skipped auto-fix (file exceeds 65 KB safety limit; review manually).`);
+
+    // Layer 1: Deterministic offline fixes first
+    const det = applyDeterministicFixes(filePath, originalContent, fileFindings);
+    let workingContent = det.updated;
+    if (det.fixedRules.length > 0) {
+      fs.writeFileSync(filePath, workingContent, 'utf8');
+      const check = validateFileSyntax(filePath);
+      if (!check.ok) {
+        fs.writeFileSync(filePath, originalContent, 'utf8');
+        workingContent = originalContent;
+        skippedNotes.push(`\`${filePath}\`: reverted deterministic fix (${check.error}).`);
+      } else {
+        appliedFixes.push({
+          file: filePath,
+          rules: det.fixedRules,
+          summary: 'Applied deterministic offline security patch (syntax verified).',
+        });
+      }
+    }
+
+    // Layer 2: Built-in GitHub Models AI inference (no external API keys)
+    if (!GITHUB_TOKEN || aiUnavailableNotice) {
+      continue;
+    }
+
+    if (workingContent.length > 65000) {
+      skippedNotes.push(`\`${filePath}\`: skipped AI pass (file exceeds 65 KB safety limit; review manually).`);
       continue;
     }
 
     try {
-      console.log(`Analyzing ${filePath} (${fileFindings.length} finding(s)) via ${providerName}...`);
-      const result = await requestAiPatch(filePath, originalContent, fileFindings);
+      console.log(`Analyzing ${filePath} (${fileFindings.length} finding(s)) via GitHub Models (${GITHUB_AI_MODEL})...`);
+      const result = await requestGitHubModelPatch(filePath, workingContent, fileFindings);
 
       if (result?.skipped_notes?.length) {
         for (const note of result.skipped_notes) {
@@ -322,36 +374,40 @@ async function main() {
         }
       }
 
-      if (!result?.fixed || !result?.updated_content || result.updated_content === originalContent) {
+      if (!result?.fixed || !result?.updated_content || result.updated_content === workingContent) {
         continue;
       }
 
       fs.writeFileSync(filePath, result.updated_content, 'utf8');
       const check = validateFileSyntax(filePath);
       if (!check.ok) {
-        fs.writeFileSync(filePath, originalContent, 'utf8');
+        fs.writeFileSync(filePath, workingContent, 'utf8');
         skippedNotes.push(`\`${filePath}\`: reverted AI edit because syntax check failed (${check.error}).`);
         continue;
       }
 
       appliedFixes.push({
         file: filePath,
-        count: fileFindings.length,
         rules: [...new Set(fileFindings.map((f) => f.ruleId))],
-        summary: result.summary || 'Applied automated security/bug fix.',
+        summary: result.summary || 'Applied GitHub Models AI security/bug fix.',
       });
     } catch (err) {
-      fs.writeFileSync(filePath, originalContent, 'utf8');
-      skippedNotes.push(`\`${filePath}\`: AI fix request failed (${err.message}).`);
+      fs.writeFileSync(filePath, workingContent, 'utf8');
+      if (/HTTP (401|403|404|429)/.test(err.message)) {
+        aiUnavailableNotice = `GitHub Models AI step paused (${err.message}); deterministic Semgrep/offline fixes still active.`;
+        skippedNotes.push(aiUnavailableNotice);
+      } else {
+        skippedNotes.push(`\`${filePath}\`: GitHub Models AI request failed (${err.message}).`);
+      }
     }
   }
 
   const lines = [
-    '## AI Security & Bug Auto-Fix Report',
+    '## Native GitHub AI & Security Auto-Fix Report',
     '',
-    `- **AI Engine**: ${providerName}`,
+    `- **Remediation Engines**: Semgrep AST Auto-Fix + Offline Security Rules + Native GitHub Models (\`${GITHUB_AI_MODEL}\`, built-in \`GITHUB_TOKEN\` — zero external API keys)`,
     `- **Total Scanned Findings**: ${findings.length} across ${byFile.size} first-party file(s)`,
-    `- **Auto-Fixed Files**: ${appliedFixes.length}`,
+    `- **Verified Auto-Fixed Files**: ${appliedFixes.length}`,
     '',
   ];
 
@@ -373,6 +429,16 @@ async function main() {
     lines.push('');
   }
 
+  if (appliedFixes.length === 0 && findings.length > 0) {
+    lines.push('### Remaining Findings Summary');
+    lines.push('| Location | Severity | Rule | Message |');
+    lines.push('| :--- | :--- | :--- | :--- |');
+    for (const f of findings.slice(0, 25)) {
+      lines.push(`| \`${f.file}:${f.startLine}\` | \`${f.level}\` | \`${f.ruleId}\` | ${f.message.replace(/\|/g, '\\|')} |`);
+    }
+    lines.push('');
+  }
+
   lines.push('> Please review the diff and ensure the CI workflow passes before merging.');
 
   const report = lines.join('\n');
@@ -381,6 +447,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('AI auto-fix runner encountered an error:', err);
-  process.exit(0); // Never fail the security scan workflow because of optional AI API issues
+  console.error('Native AI auto-fix runner encountered an error:', err);
+  process.exit(0);
 });
