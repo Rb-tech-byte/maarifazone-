@@ -262,11 +262,18 @@ class MaarifazoneThreeRoleWorkflowTest extends TestCase
         // 1. Admin course builder create page renders cleanly without campus or F2F fields
         $builderPage = $this->actingAs($this->admin)->get(route('admin.courses.create'));
         $builderPage->assertStatus(200);
-        $builderPage->assertSee('100% Online Maarifa &amp; Learning', false);
+        $builderPage->assertSee('<input type="hidden" name="delivery_mode" value="online">', false);
+        $builderPage->assertSee('Course Teaching Team', false);
+        $builderPage->assertDontSee('Delivery Method', false);
         $builderPage->assertDontSee('Face-to-Face (Campus / Short Course)', false);
         $builderPage->assertDontSee('Hybrid (Campus + Online LMS)', false);
         $builderPage->assertDontSee('Default Branch', false);
         $builderPage->assertDontSee('Default Venue', false);
+
+        // Admin staff management pages render cleanly without obsolete branch dropdowns
+        $this->actingAs($this->admin)->get(route('admin.staff.index'))->assertStatus(200)->assertDontSee('Branch / Center');
+        $this->actingAs($this->admin)->get(route('admin.staff.create'))->assertStatus(200)->assertDontSee('branch_id');
+        $this->actingAs($this->admin)->get(route('admin.staff.edit', $this->admin))->assertStatus(200)->assertDontSee('branch_id');
 
         // 2. Creating a course defaults to 100% online delivery
         $storeCourse = $this->actingAs($this->admin)->post(route('admin.courses.store'), [

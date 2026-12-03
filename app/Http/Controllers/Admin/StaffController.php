@@ -125,7 +125,7 @@ class StaffController extends Controller
         $roles = Role::whereNotIn('name', ['student', 'instructor'])->orderBy('id')->get();
         $permissionGroups = RoleSeeder::permissionGroups();
         $assignedPermissions = $staff->permissions->pluck('name')->toArray();
-        $currentRole = $staff->roles->first()?->name ?? 'super-admin';
+        $currentRole = $staff->roles->first()?->name ?? 'admin';
 
         return view('admin.staff.edit', compact(
             'staff',

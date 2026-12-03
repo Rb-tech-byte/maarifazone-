@@ -41,30 +41,18 @@
                 </div>
 
                 <div class="form-row">
-                    <div class="form-group col-md-4">
+                    <div class="form-group col-md-6">
                         <label>Assigned Role <span class="text-danger">*</span></label>
                         <select name="spatie_role" class="form-control" required>
                             @foreach ($roles as $role)
-                                <option value="{{ $role->name }}" {{ old('spatie_role', 'staff') === $role->name ? 'selected' : '' }}>
+                                <option value="{{ $role->name }}" {{ old('spatie_role', 'admin') === $role->name ? 'selected' : '' }}>
                                     {{ strtoupper(str_replace('-', ' ', $role->name)) }}
                                 </option>
                             @endforeach
                         </select>
-                        <small class="form-text text-muted">Choose <code>BRANCH REGISTRAR</code>, <code>COORDINATOR</code>, <code>DIRECTOR</code>, etc. for role-scoped access or <code>SUPER ADMIN</code> for full access.</small>
+                        <small class="form-text text-muted">Choose <code>ADMIN</code> for full platform access or a custom staff role with granular permissions.</small>
                     </div>
-                    <div class="form-group col-md-4">
-                        <label>Assigned Regional Branch / Center</label>
-                        <select name="branch_id" class="form-control">
-                            <option value="">— Multi-Branch / Institutional —</option>
-                            @foreach ($branches as $branch)
-                                <option value="{{ $branch->id }}" {{ (string) old('branch_id') === (string) $branch->id ? 'selected' : '' }}>
-                                    {{ $branch->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <small class="form-text text-muted">Required for Branch Managers &amp; branch-scoped Coordinators.</small>
-                    </div>
-                    <div class="form-group col-md-4">
+                    <div class="form-group col-md-6">
                         <label>Password <span class="text-danger">*</span></label>
                         <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" required minlength="8">
                         <small class="form-text text-muted">Min 8 chars: uppercase, lowercase, digit &amp; symbol.</small>
