@@ -9,7 +9,7 @@
 
     <div class="mb-3">
         <span class="badge px-3 py-1 font-weight-bold" style="background: #0f172a; color: #fbbf24; font-size: 12px; border-radius: 20px;">
-            <i class="fas fa-calendar-alt mr-1"></i> Scheduled Drip Release
+            <i class="fas fa-calendar-alt mr-1"></i> Upcoming Scheduled Lesson
         </span>
     </div>
 

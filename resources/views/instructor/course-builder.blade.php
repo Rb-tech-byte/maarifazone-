@@ -209,23 +209,23 @@
                                                     $initialPrimaryShare = max(0, round(100 - $initialCoShare, 1));
                                                 @endphp
 
-                                                <!-- Content Release (Drip Content) -->
+                                                <!-- Lesson Release Schedule -->
                                                 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 p-3 mb-3 rounded-3"
                                                     style="background: #f8fafc; border: 1px solid #e2e8f0;">
                                                     <div>
                                                         <label for="drip_enabled" class="fw-semibold mb-0 d-flex align-items-center gap-2" style="color: #0f172a; font-size: 0.9rem;">
-                                                            <i class="fa-solid fa-clock-rotate-left" style="color: #0f172a;"></i>
-                                                            Drip Content Release
+                                                            <i class="fa-solid fa-calendar-days" style="color: #0f172a;"></i>
+                                                            Lesson Release Schedule
                                                         </label>
                                                         <small class="text-muted d-block mt-1" style="font-size: 0.78rem;">
-                                                            Unlock lessons gradually by schedule date or days after scholar enrollment.
-                                                            <a href="javascript:void(0)" onclick="changeStep(2)" class="fw-semibold text-decoration-underline ms-1" style="color: #0f172a;">Configure schedules in Step 2 (Curriculum) →</a>
+                                                            Choose whether scholars access all lessons immediately or unlock them gradually by date or days after enrollment.
+                                                            <a href="javascript:void(0)" onclick="changeStep(2)" class="fw-semibold text-decoration-underline ms-1" style="color: #0f172a;">Set release timing in Step 2 (Curriculum) →</a>
                                                         </small>
                                                     </div>
-                                                    <div style="min-width: 210px;">
+                                                    <div style="min-width: 245px;">
                                                         <select name="drip_enabled" id="drip_enabled" class="form-control form-control-sm">
-                                                            <option value="0" {{ !$dripVal ? 'selected' : '' }}>Off — Immediate Access</option>
-                                                            <option value="1" {{ $dripVal ? 'selected' : '' }}>On — Scheduled Drip</option>
+                                                            <option value="0" {{ !$dripVal ? 'selected' : '' }}>Unlock All Immediately</option>
+                                                            <option value="1" {{ $dripVal ? 'selected' : '' }}>Release Gradually (Scheduled)</option>
                                                         </select>
                                                     </div>
                                                 </div>
@@ -759,27 +759,27 @@
                                 </div>
                             </div>
 
-                            <!-- Live Drip Content Connection Bar (Synced with Step 1 #drip_enabled) -->
+                            <!-- Live Lesson Release Schedule Connection Bar (Synced with Step 1 #drip_enabled) -->
                             <div id="curriculumDripBanner" class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 mb-3 rounded-3"
                                 style="border: 1px solid #cbd5e1; background: #f8fafc; transition: all 0.2s ease;">
                                 <div class="d-flex align-items-center gap-2">
                                     <span id="curriculumDripIcon" class="d-inline-flex align-items-center justify-content-center rounded-circle"
                                         style="width: 30px; height: 30px; background: #e2e8f0; color: #0f172a; flex-shrink: 0;">
-                                        <i class="fa-solid fa-clock-rotate-left"></i>
+                                        <i class="fa-solid fa-calendar-days"></i>
                                     </span>
                                     <div style="line-height: 1.3;">
                                         <div id="curriculumDripTitle" class="fw-semibold" style="font-size: 0.84rem; color: #0f172a;">
-                                            Drip Content Release: Off (Immediate Access)
+                                            Lesson Release Schedule: Unlock All Immediately
                                         </div>
                                         <small id="curriculumDripSubtitle" class="text-muted" style="font-size: 0.75rem;">
-                                            All unlocked topics and lessons are available right after enrollment.
+                                            All enrolled topics and lessons open right away.
                                         </small>
                                     </div>
                                 </div>
                                 <button type="button" id="curriculumDripToggleBtn" class="btn btn-sm px-3 py-1 fw-semibold"
                                     style="background: #0f172a; color: #ffffff; border-radius: 6px; font-size: 0.76rem;"
                                     onclick="toggleDripFromCurriculum()">
-                                    <i class="fa-solid fa-clock me-1"></i> Enable Drip Schedule
+                                    <i class="fa-solid fa-calendar-plus me-1"></i> Enable Scheduled Release
                                 </button>
                             </div>
 
