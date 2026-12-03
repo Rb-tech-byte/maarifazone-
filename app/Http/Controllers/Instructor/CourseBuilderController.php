@@ -123,7 +123,7 @@ class CourseBuilderController extends Controller
                 'assistant_instructor_id' => $request->filled('assistant_instructor_id') ? (int) $request->input('assistant_instructor_id') : null,
                 'course_type' => 'course',
                 'delivery_mode' => 'online',
-                'drip_enabled' => filter_var($request->input('drip_enabled', false), FILTER_VALIDATE_BOOLEAN),
+                'drip_enabled' => false,
                 'title' => $request->title,
                 'description' => $request->description,
                 'featured_image' => $featuredImagePath,
@@ -166,8 +166,6 @@ class CourseBuilderController extends Controller
                         'description' => $topicData['description'] ?? null,
                         'is_free'     => filter_var($topicData['is_free'] ?? false, FILTER_VALIDATE_BOOLEAN),
                         'price'       => isset($topicData['price']) && is_numeric($topicData['price']) ? (float) $topicData['price'] : 0.00,
-                        'drip_days'   => isset($topicData['drip_days']) && $topicData['drip_days'] !== '' && is_numeric($topicData['drip_days']) ? max(0, (int) $topicData['drip_days']) : null,
-                        'drip_date'   => !empty($topicData['drip_date']) ? \Carbon\Carbon::parse($topicData['drip_date']) : null,
                         'order'       => $topicIndex,
                     ]);
 
@@ -240,8 +238,6 @@ class CourseBuilderController extends Controller
                                 'is_preview'      => $isPreview,
                                 'is_free'         => $isFree,
                                 'price'           => isset($lessonData['price']) && is_numeric($lessonData['price']) ? (float) $lessonData['price'] : 0.00,
-                                'drip_days'       => isset($lessonData['drip_days']) && $lessonData['drip_days'] !== '' && is_numeric($lessonData['drip_days']) ? max(0, (int) $lessonData['drip_days']) : null,
-                                'drip_date'       => !empty($lessonData['drip_date']) ? \Carbon\Carbon::parse($lessonData['drip_date']) : null,
                                 'is_live'         => $isLiveLesson,
                                 'order'           => $lessonIndex,
                             ]);
@@ -387,8 +383,6 @@ class CourseBuilderController extends Controller
                     'description' => $topic->description,
                     'is_free'     => (bool) $topic->is_free,
                     'price'       => (float) ($topic->price ?? 0),
-                    'drip_days'   => $topic->drip_days,
-                    'drip_date'   => $topic->drip_date ? $topic->drip_date->format('Y-m-d\TH:i') : null,
                     'lessons'     => $topic->lessons->map(function ($lesson) {
                         return [
                             'id'             => $lesson->id,
@@ -408,8 +402,6 @@ class CourseBuilderController extends Controller
                             'isPreview'      => (bool) $lesson->is_preview,
                             'isFree'         => (bool) ($lesson->is_free ?? $lesson->is_preview),
                             'price'          => (float) ($lesson->price ?? 0),
-                            'dripDays'       => $lesson->drip_days,
-                            'dripDate'       => $lesson->drip_date ? $lesson->drip_date->format('Y-m-d\TH:i') : null,
                             'isLive'         => (bool) $lesson->is_live,
                             'liveClassId'    => $lesson->live_class_id,
                         ];
@@ -482,7 +474,7 @@ class CourseBuilderController extends Controller
             $updatePayload = [
                 'course_type' => 'course',
                 'delivery_mode' => 'online',
-                'drip_enabled' => filter_var($request->input('drip_enabled', $course->drip_enabled), FILTER_VALIDATE_BOOLEAN),
+                'drip_enabled' => false,
                 'title' => $request->title,
                 'description' => $request->description,
                 'featured_image' => $featuredImagePath,
@@ -553,8 +545,6 @@ class CourseBuilderController extends Controller
                         'description' => $topicData['description'] ?? null,
                         'is_free'     => filter_var($topicData['is_free'] ?? false, FILTER_VALIDATE_BOOLEAN),
                         'price'       => isset($topicData['price']) && is_numeric($topicData['price']) ? (float) $topicData['price'] : 0.00,
-                        'drip_days'   => isset($topicData['drip_days']) && $topicData['drip_days'] !== '' && is_numeric($topicData['drip_days']) ? max(0, (int) $topicData['drip_days']) : null,
-                        'drip_date'   => !empty($topicData['drip_date']) ? \Carbon\Carbon::parse($topicData['drip_date']) : null,
                         'order'       => $topicIndex,
                     ];
 
@@ -654,8 +644,6 @@ class CourseBuilderController extends Controller
                                 'is_preview'      => $isPreview,
                                 'is_free'         => $isFree,
                                 'price'           => isset($lessonData['price']) && is_numeric($lessonData['price']) ? (float) $lessonData['price'] : 0.00,
-                                'drip_days'       => isset($lessonData['drip_days']) && $lessonData['drip_days'] !== '' && is_numeric($lessonData['drip_days']) ? max(0, (int) $lessonData['drip_days']) : null,
-                                'drip_date'       => !empty($lessonData['drip_date']) ? \Carbon\Carbon::parse($lessonData['drip_date']) : null,
                                 'is_live'         => $isLiveLesson,
                                 'order'           => $lessonIndex,
                             ];
