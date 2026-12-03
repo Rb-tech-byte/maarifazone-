@@ -3962,55 +3962,113 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 
 .topic-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 15px;
+    gap: 10px;
     margin-bottom: 15px;
 }
 
 .topic-drag-handle {
     cursor: move;
-    color: var(--text);
-    opacity: 0.5;
-    font-size: 18px;
+    color: #475569;
+    font-size: 16px;
+    padding: 6px 4px;
+    display: inline-flex;
+    align-items: center;
 }
 
 .topic-title-input {
-    flex: 1;
-    padding: 10px 15px;
-    border: 1px solid rgba(108, 112, 111, 0.2);
+    flex: 1 1 240px;
+    padding: 9px 14px;
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
-    color: var(--header);
+    color: #0f172a;
+    background: #ffffff;
 }
 
 .topic-title-input:focus {
     outline: none;
-    border-color: var(--theme);
+    border-color: #0f172a;
+    box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
 }
 
 .topic-actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
 }
 
 .topic-action-btn {
-    width: 36px;
     height: 36px;
-    border: none;
-    background: rgba(108, 112, 111, 0.05);
-    border-radius: 6px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 7px;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--text);
-    transition: all 0.3s ease;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+    transition: all 0.18s ease;
 }
 
 .topic-action-btn:hover {
-    background: rgba(249, 159, 30, 0.1);
-    color: var(--theme);
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #0f172a;
+}
+
+.topic-action-btn.btn-copy {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+.topic-action-btn.btn-copy:hover {
+    background: #e0f2fe;
+    border-color: #7dd3fc;
+    color: #0369a1;
+}
+
+.topic-action-btn.btn-delete {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+.topic-action-btn.btn-delete:hover {
+    background: #fee2e2;
+    border-color: #f87171;
+    color: #991b1b;
+}
+
+.topic-action-btn.btn-toggle {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+.topic-action-btn.btn-toggle:hover {
+    background: #1e293b;
+    border-color: #1e293b;
+    color: #ffffff;
+}
+
+.topic-action-btn.btn-toggle.is-collapsed {
+    background: #ffffff;
+    border-color: #0f172a;
+    color: #0f172a;
+}
+
+.topic-action-btn.btn-toggle.is-collapsed:hover {
+    background: #f1f5f9;
 }
 
 .topic-body {
@@ -4025,19 +4083,70 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 
 .topic-actions-row {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 15px;
 }
 
 .btn-add-content {
-    padding: 8px 16px;
-    background: rgba(249, 159, 30, 0.05);
-    border: 1px solid rgba(249, 159, 30, 0.2);
-    border-radius: 6px;
-    color: var(--theme);
-    font-size: 13px;
+    padding: 7px 13px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #0f172a;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s ease;
+}
+
+.btn-add-content:hover {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+.lesson-cud-btn {
+    height: 31px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.lesson-cud-btn.btn-edit {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+}
+
+.lesson-cud-btn.btn-edit:hover,
+.lesson-cud-btn.btn-edit.is-expanded {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+.lesson-cud-btn.btn-delete {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}
+
+.lesson-cud-btn.btn-delete:hover {
+    background: #fee2e2;
+    border-color: #f87171;
+    color: #991b1b;
+}
     display: inline-flex;
     align-items: center;
     gap: 6px;

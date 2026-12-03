@@ -610,27 +610,38 @@ function renderTopics() {
         }
 
         const isFree = topic.is_free === true || topic.is_free === 'true' || topic.is_free === 1 || topic.is_free === '1';
+        const isTopicExpanded = expandedStates[topic.id] !== false;
+        const lessonCount = (topic.lessons || []).length;
 
         const topicHtml = `
             <div class="topic-card" data-topic-id="${topic.id}">
                 <div class="topic-header">
-                    <div class="topic-drag-handle">
+                    <div class="topic-drag-handle" title="Drag to reorder topic">
                         <i class="fa-solid fa-grip-vertical"></i>
                     </div>
+                    <span class="badge rounded-pill" style="background: #0f172a; color: #ffffff; font-size: 11px; padding: 6px 10px; font-weight: 600;">
+                        Topic ${index + 1}
+                    </span>
                     <input type="text" class="topic-title-input" value="${topic.title || ''}" placeholder="Topic Title" onchange="updateTopic(${topic.id}, 'title', this.value)">
+                    <span class="badge bg-light text-dark border" style="font-size: 11px; padding: 6px 9px; font-weight: 600;">
+                        ${lessonCount} ${lessonCount === 1 ? 'Lesson' : 'Lessons'}
+                    </span>
                     <div class="topic-actions">
-                        <button type="button" class="topic-action-btn" onclick="copyTopic(${topic.id})" title="Copy">
+                        <button type="button" class="topic-action-btn btn-copy" onclick="copyTopic(${topic.id})" title="Duplicate this topic">
                             <i class="fa-solid fa-copy"></i>
+                            <span>Copy</span>
                         </button>
-                        <button type="button" class="topic-action-btn" onclick="deleteTopic(${topic.id})" title="Delete">
-                            <i class="fa-solid fa-trash"></i>
+                        <button type="button" class="topic-action-btn btn-delete" onclick="deleteTopic(${topic.id})" title="Delete this topic">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Delete</span>
                         </button>
-                        <button type="button" class="topic-action-btn" onclick="toggleTopic(${topic.id})" title="Collapse">
-                            <i class="fa-solid fa-chevron-up"></i>
+                        <button type="button" class="topic-action-btn btn-toggle ${isTopicExpanded ? '' : 'is-collapsed'}" data-topic-toggle="${topic.id}" onclick="toggleTopic(${topic.id})" title="${isTopicExpanded ? 'Collapse topic' : 'Expand topic'}">
+                            <i class="fa-solid fa-chevron-${isTopicExpanded ? 'up' : 'down'}"></i>
+                            <span>${isTopicExpanded ? 'Collapse' : 'Expand'}</span>
                         </button>
                     </div>
                 </div>
-                <div class="topic-body" data-topic-body="${topic.id}" style="display: ${expandedStates[topic.id] === false ? 'none' : 'block'};">
+                <div class="topic-body" data-topic-body="${topic.id}" style="display: ${isTopicExpanded ? 'block' : 'none'};">
                     <div class="topic-description" style="margin-bottom: 12px;">
                         <textarea class="form-control" rows="2" placeholder="Topic description..." onchange="updateTopic(${topic.id}, 'description', this.value)">${topic.description || ''}</textarea>
                     </div>
@@ -671,7 +682,9 @@ function renderTopics() {
                         <!-- Content items will be added here -->
                     </div>
                     <div class="topic-footer">
-                        <button type="button" class="btn-ok" onclick="saveTopic(${topic.id})">Save Topic</button>
+                        <button type="button" class="btn-ok" onclick="saveTopic(${topic.id})" style="background: #0f172a; color: #ffffff; border: 1px solid #0f172a; padding: 8px 18px; border-radius: 7px; font-weight: 600; font-size: 13px;">
+                            <i class="fa-solid fa-check me-1"></i> Done Editing Topic
+                        </button>
                     </div>
                 </div>
             </div>
@@ -692,6 +705,11 @@ function updateTopic(topicId, field, value) {
 }
 
 function deleteTopic(topicId) {
+    const topic = topics.find(t => t.id === topicId);
+    const label = topic && topic.title ? `"${topic.title}"` : 'this topic';
+    if (!confirm(`Delete ${label} and all of its lessons?`)) {
+        return;
+    }
     topics = topics.filter(t => t.id !== topicId);
     renderTopics();
 }
@@ -743,7 +761,15 @@ function copyTopic(topicId) {
 }
 
 function toggleTopic(topicId) {
-    $(`.topic-body[data-topic-body="${topicId}"]`).slideToggle();
+    const body = $(`.topic-body[data-topic-body="${topicId}"]`);
+    const btn = $(`.topic-action-btn[data-topic-toggle="${topicId}"]`);
+    const willExpand = !body.is(':visible');
+    body.slideToggle(200);
+    if (btn.length) {
+        btn.toggleClass('is-collapsed', !willExpand);
+        btn.attr('title', willExpand ? 'Collapse topic' : 'Expand topic');
+        btn.html(`<i class="fa-solid fa-chevron-${willExpand ? 'up' : 'down'}"></i><span>${willExpand ? 'Collapse' : 'Expand'}</span>`);
+    }
 }
 
 function addLesson(topicId, contentType = 'video') {
@@ -1030,18 +1056,21 @@ function renderTopicContent(topicId) {
         `;
 
         const itemHtml = `
-            <div class="content-item" data-item-id="${item.id}" data-item-type="lesson" style="margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #ffffff;">
-                <div class="content-item-header" style="display: flex; align-items: center; padding: 10px 14px; gap: 10px;">
+            <div class="content-item" data-item-id="${item.id}" data-item-type="lesson" style="margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;">
+                <div class="content-item-header" style="display: flex; flex-wrap: wrap; align-items: center; padding: 10px 14px; gap: 10px;">
+                    <i class="fa-solid fa-grip-vertical text-muted" style="cursor: move; font-size: 13px;" title="Drag to reorder lesson"></i>
                     <i class="fa-solid ${iconClass}" style="font-size: 16px;"></i>
                     <span class="badge bg-light text-dark border" style="font-size: 11px; font-weight: 600;">${typeBadge}</span>
-                    <input type="text" class="content-item-title form-control form-control-sm" style="font-weight: 600; flex: 1;" value="${item.title || ''}" placeholder="Title" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'title', this.value)">
+                    <input type="text" class="content-item-title form-control form-control-sm" style="font-weight: 600; flex: 1 1 200px; color: #0f172a;" value="${item.title || ''}" placeholder="Lesson Title" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'title', this.value)">
                     ${isFree ? '<span class="badge bg-success" style="font-size: 10px;">FREE</span>' : (item.price && item.price > 0 ? `<span class="badge bg-primary" style="font-size: 10px;">TZS ${Number(item.price).toLocaleString()}</span>` : '')}
-                    <div class="content-item-actions" style="display: flex; gap: 6px;">
-                        <button type="button" class="btn btn-sm btn-light" onclick="toggleContentEdit(${topicId}, ${item.id}, 'lesson')" title="${isExpanded ? 'Collapse' : 'Expand'}">
-                            <i class="fa-solid fa-${isExpanded ? 'chevron-up' : 'chevron-down'}"></i>
+                    <div class="content-item-actions" style="display: flex; align-items: center; gap: 6px;">
+                        <button type="button" class="lesson-cud-btn btn-edit ${isExpanded ? 'is-expanded' : ''}" onclick="toggleContentEdit(${topicId}, ${item.id}, 'lesson')" title="${isExpanded ? 'Collapse lesson details' : 'Edit lesson details'}">
+                            <i class="fa-solid fa-${isExpanded ? 'chevron-up' : 'pen-to-square'}"></i>
+                            <span>${isExpanded ? 'Collapse' : 'Edit'}</span>
                         </button>
-                        <button type="button" class="btn btn-sm btn-light text-danger" onclick="deleteContentItem(${topicId}, ${item.id}, 'lesson')" title="Delete">
-                            <i class="fa-solid fa-trash"></i>
+                        <button type="button" class="lesson-cud-btn btn-delete" onclick="deleteContentItem(${topicId}, ${item.id}, 'lesson')" title="Delete this lesson">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Delete</span>
                         </button>
                     </div>
                 </div>
@@ -1078,6 +1107,11 @@ function toggleContentEdit(topicId, itemId, type) {
 function deleteContentItem(topicId, itemId, type) {
     const topic = topics.find(t => t.id === topicId);
     if (topic) {
+        const target = (topic.lessons || []).find(l => l.id === itemId);
+        const label = target && target.title ? `"${target.title}"` : 'this lesson';
+        if (!confirm(`Delete ${label}?`)) {
+            return;
+        }
         topic.lessons = (topic.lessons || []).filter(l => l.id !== itemId);
         topic.items = (topic.items || []).filter(ref => ref.id !== itemId);
         renderTopicContent(topicId);
@@ -1100,7 +1134,12 @@ function saveTopic(topicId) {
 
     topic.title = topicTitle.trim();
 
-    topicCard.find(`.topic-body[data-topic-body="${topicId}"]`).slideUp(300);
+    topicCard.find(`.topic-body[data-topic-body="${topicId}"]`).slideUp(250);
+    const toggleBtn = topicCard.find(`.topic-action-btn[data-topic-toggle="${topicId}"]`);
+    if (toggleBtn.length) {
+        toggleBtn.addClass('is-collapsed').attr('title', 'Expand topic')
+            .html('<i class="fa-solid fa-chevron-down"></i><span>Expand</span>');
+    }
 
     topicCard.css('border', '2px solid var(--theme)');
     setTimeout(() => {
