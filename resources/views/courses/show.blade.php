@@ -1015,7 +1015,90 @@
         font-weight: 700;
         cursor: pointer;
     }
+
+    /* Maarifazone Sovereign Native Player & Innovated Play Emblem */
+    .mz-sovereign-play-orb {
+        position: relative;
+        width: 78px !important;
+        height: 78px !important;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%) !important;
+        border: 2.5px solid #f99f1e !important;
+        box-shadow: 0 0 0 8px rgba(249, 159, 30, 0.22), 0 14px 32px rgba(15, 23, 42, 0.55) !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+    }
+    .mz-sovereign-play-orb:hover {
+        transform: scale(1.09) !important;
+        box-shadow: 0 0 0 12px rgba(249, 159, 30, 0.32), 0 18px 40px rgba(15, 23, 42, 0.7) !important;
+    }
+    .mz-sovereign-play-orb::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(249, 159, 30, 0.5);
+        animation: mzPulseRing 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        pointer-events: none;
+    }
+    @keyframes mzPulseRing {
+        0% { transform: scale(0.92); opacity: 0.9; }
+        70% { transform: scale(1.25); opacity: 0; }
+        100% { transform: scale(1.25); opacity: 0; }
+    }
+    .mz-sovereign-watch-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(15, 23, 42, 0.88) !important;
+        backdrop-filter: blur(8px);
+        color: #ffffff !important;
+        border: 1px solid rgba(249, 159, 30, 0.55) !important;
+        padding: 7px 14px !important;
+        border-radius: 999px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        text-decoration: none !important;
+        transition: all 0.2s ease;
+    }
+    .mz-sovereign-watch-pill:hover {
+        background: #0f172a !important;
+        border-color: #f99f1e !important;
+        transform: translateY(-1px);
+    }
+    .mz-hd-dot {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(249, 159, 30, 0.16);
+        color: #fbbf24;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+    }
+    .mz-modal-player-frame {
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        border-radius: 16px;
+        overflow: hidden;
+        color: #f8fafc;
+    }
+    .mz-modal-player-header {
+        background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        padding: 14px 20px;
+    }
+    .mz-modal-player-controls {
+        background: #0b1220;
+        border-top: 1px solid rgba(255,255,255,0.08);
+        padding: 10px 16px;
+    }
 </style>
+<link href="{{ asset('assets/front/css/video-js.css') }}" rel="stylesheet" />
 @endpush
 
 @section('content')
@@ -1061,7 +1144,30 @@
             ];
         }
 
-        $firstPreviewLesson = $course->topics->flatMap(fn($topic) => $topic->lessons ?? collect())->first(fn($l) => $l->is_preview && ($l->video_url || $l->video_path));
+        $introAsset = $course->relationLoaded('introMediaAsset') ? $course->introMediaAsset : $course->introMediaAsset()->first();
+        $introHlsUrl = ($introAsset && $introAsset->isHlsReady()) ? route('media.hls.playlist', ['uuid' => $introAsset->uuid]) : '';
+        $introStreamUrl = $introAsset
+            ? route('media.stream', ['uuid' => $introAsset->uuid])
+            : ($course->intro_video && !preg_match('/youtube\.com|youtu\.be|vimeo\.com/i', $course->intro_video)
+                ? (str_starts_with($course->intro_video, 'http') ? $course->intro_video : url('/api/video/stream?path=' . urlencode(ltrim($course->intro_video, '/'))))
+                : '');
+
+        $firstPreviewLesson = $course->topics
+            ->flatMap(fn($topic) => $topic->lessons ?? collect())
+            ->first(fn($l) => ($l->is_preview || $l->is_free) && ($l->video_media_asset_id || $l->video_path));
+        $firstPreviewAsset = $firstPreviewLesson?->videoMediaAsset;
+        $firstPreviewHlsUrl = ($firstPreviewAsset && $firstPreviewAsset->isHlsReady()) ? route('media.hls.playlist', ['uuid' => $firstPreviewAsset->uuid]) : '';
+        $firstPreviewStreamUrl = $firstPreviewAsset
+            ? route('media.stream', ['uuid' => $firstPreviewAsset->uuid])
+            : ($firstPreviewLesson && $firstPreviewLesson->video_path ? url('/api/video/stream?path=' . urlencode(ltrim($firstPreviewLesson->video_path, '/'))) : '');
+
+        $heroHasVideo = !empty($introHlsUrl) || !empty($introStreamUrl) || !empty($firstPreviewHlsUrl) || !empty($firstPreviewStreamUrl);
+        $heroHlsUrl = $introHlsUrl ?: $firstPreviewHlsUrl;
+        $heroStreamUrl = $introStreamUrl ?: $firstPreviewStreamUrl;
+        $heroPreviewTitle = ($introHlsUrl || $introStreamUrl)
+            ? ($course->title . ' — Course Overview')
+            : ($firstPreviewLesson?->title ?: ($course->title . ' — Preview'));
+
         $avatarPalette = ['#f99f1e', '#0d9488', '#7c3aed', '#e0860a', '#db2777', '#ea580c'];
     @endphp
 
@@ -1096,32 +1202,49 @@
                                     <span class="maarifazone-cd-video-card__topbar-title">{{ $course->title }} — Course Overview</span>
                                 </div>
 
-                                @if($course->intro_video)
-                                    @php
-                                        $introVideoSrc = str_starts_with($course->intro_video, 'http') ? $course->intro_video : asset('storage/' . $course->intro_video);
-                                    @endphp
-                                    <a href="javascript:void(0)" class="maarifazone-cd-video-card__play-btn intro-video-play-btn" data-intro-video="{{ $introVideoSrc }}" aria-label="Play Intro Video">
-                                        <i class="fa-solid fa-play"></i>
-                                    </a>
-                                @elseif($firstPreviewLesson)
-                                    <a href="javascript:void(0)" class="maarifazone-cd-video-card__play-btn lesson-preview-play"
-                                       data-video-type="{{ $firstPreviewLesson->video_type }}"
-                                       data-video-url="{{ $firstPreviewLesson->video_type === 'url' ? $firstPreviewLesson->video_url : asset('storage/' . $firstPreviewLesson->video_path) }}"
-                                       data-lesson-title="{{ $firstPreviewLesson->title }}"
-                                       aria-label="Play Lesson Preview">
-                                        <i class="fa-solid fa-play"></i>
+                                @if($heroHasVideo)
+                                    <a href="javascript:void(0)"
+                                       class="maarifazone-cd-video-card__play-btn mz-sovereign-play-orb mz-native-preview-trigger"
+                                       data-hls-url="{{ $heroHlsUrl }}"
+                                       data-stream-url="{{ $heroStreamUrl }}"
+                                       data-preview-title="{{ $heroPreviewTitle }}"
+                                       aria-label="Play Maarifazone Course Preview">
+                                        <svg width="30" height="30" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                            <path d="M9.5 6.8C9.5 5.6 10.8 4.88 11.82 5.52L21.9 11.82C22.85 12.41 22.85 13.79 21.9 14.38L11.82 20.68C10.8 21.32 9.5 20.6 9.5 19.4V6.8Z" fill="#F99F1E"/>
+                                        </svg>
                                     </a>
                                 @else
-                                    <a href="#courseContentCard" class="maarifazone-cd-video-card__play-btn" aria-label="View Curriculum">
-                                        <i class="fa-solid fa-play"></i>
+                                    <a href="#courseContentCard" class="maarifazone-cd-video-card__play-btn mz-sovereign-play-orb" aria-label="Explore Course Curriculum">
+                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                            <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v14.5H6.5A2.5 2.5 0 0 0 4 21V6.5Z" stroke="#F99F1E" stroke-width="2" stroke-linejoin="round"/>
+                                            <path d="M9 9.5h6M9 13h4" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round"/>
+                                        </svg>
                                     </a>
                                 @endif
 
                                 <div class="maarifazone-cd-video-card__bottombar">
-                                    <a href="#courseContentCard" class="maarifazone-cd-video-card__watch-pill">
-                                        <span>Watch Preview</span>
-                                        <i class="fa-brands fa-youtube text-danger"></i>
-                                    </a>
+                                    @if($heroHasVideo)
+                                        <a href="javascript:void(0)"
+                                           class="maarifazone-cd-video-card__watch-pill mz-sovereign-watch-pill mz-native-preview-trigger"
+                                           data-hls-url="{{ $heroHlsUrl }}"
+                                           data-stream-url="{{ $heroStreamUrl }}"
+                                           data-preview-title="{{ $heroPreviewTitle }}">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                                <path d="M12 2L4 5.5V11.2C4 16.5 7.4 21.3 12 22.5C16.6 21.3 20 16.5 20 11.2V5.5L12 2Z" fill="#F99F1E" fill-opacity="0.22" stroke="#F99F1E" stroke-width="1.8"/>
+                                                <path d="M10 8.5L15.5 12L10 15.5V8.5Z" fill="#F99F1E"/>
+                                            </svg>
+                                            <span>Watch Course Preview</span>
+                                            <span class="mz-hd-dot">{{ !empty($heroHlsUrl) ? 'MAARIFAZONE HLS' : 'MAARIFAZONE HD' }}</span>
+                                        </a>
+                                    @else
+                                        <a href="#courseContentCard" class="maarifazone-cd-video-card__watch-pill mz-sovereign-watch-pill">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                                <path d="M12 2L4 5.5V11.2C4 16.5 7.4 21.3 12 22.5C16.6 21.3 20 16.5 20 11.2V5.5L12 2Z" fill="#F99F1E" fill-opacity="0.22" stroke="#F99F1E" stroke-width="1.8"/>
+                                            </svg>
+                                            <span>Explore Curriculum</span>
+                                            <span class="mz-hd-dot">MAARIFAZONE</span>
+                                        </a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -1246,7 +1369,15 @@
                                                 <ul class="maarifazone-cd-lessons">
                                                     @foreach($topic->lessons as $lessonIdx => $lesson)
                                                         @php
-                                                            $canPlayPreview = ($lesson->is_preview || $lesson->is_free) && (($lesson->video_type === 'url' && $lesson->video_url) || ($lesson->video_type === 'upload' && $lesson->video_path));
+                                                            $lVideoAsset = $lesson->videoMediaAsset;
+                                                            $lDocAsset = $lesson->attachmentMediaAsset;
+                                                            $lHlsUrl = ($lVideoAsset && $lVideoAsset->isHlsReady()) ? route('media.hls.playlist', ['uuid' => $lVideoAsset->uuid]) : '';
+                                                            $lStreamUrl = $lVideoAsset
+                                                                ? route('media.stream', ['uuid' => $lVideoAsset->uuid])
+                                                                : ($lesson->video_path ? url('/api/video/stream?path=' . urlencode(ltrim($lesson->video_path, '/'))) : '');
+                                                            $isLessonOpenPreview = $lesson->is_preview || $lesson->is_free || $topic->is_free || (float) $topic->price <= 0;
+                                                            $canPlayPreview = $isLessonOpenPreview && (!empty($lHlsUrl) || !empty($lStreamUrl));
+                                                            $canViewPreviewDoc = $isLessonOpenPreview && $lDocAsset !== null;
                                                             $lessonMins = (int) ($lesson->duration ?: 15);
                                                             $lType = $lesson->lesson_type ?: 'video';
                                                             $lIcon = match($lType) {
@@ -1255,7 +1386,7 @@
                                                                 'ppt' => 'fa-solid fa-file-powerpoint text-warning',
                                                                 'attachment' => 'fa-solid fa-paperclip text-secondary',
                                                                 'live' => 'fa-solid fa-satellite-dish text-danger',
-                                                                default => 'fa-regular fa-circle-play text-primary',
+                                                                default => 'fa-solid fa-circle-play text-warning',
                                                             };
                                                         @endphp
                                                         <li class="maarifazone-cd-lesson-item">
@@ -1268,10 +1399,16 @@
 
                                                                 @if($canPlayPreview)
                                                                     <a href="javascript:void(0)"
-                                                                       class="maarifazone-cd-lesson-item__name lesson-preview-play"
-                                                                       data-video-type="{{ $lesson->video_type }}"
-                                                                       data-video-url="{{ $lesson->video_type === 'url' ? $lesson->video_url : asset('storage/' . $lesson->video_path) }}"
-                                                                       data-lesson-title="{{ $lesson->title }}">
+                                                                       class="maarifazone-cd-lesson-item__name mz-native-preview-trigger"
+                                                                       data-hls-url="{{ $lHlsUrl }}"
+                                                                       data-stream-url="{{ $lStreamUrl }}"
+                                                                       data-preview-title="{{ $lesson->title }}">
+                                                                        {{ $lesson->title }}
+                                                                    </a>
+                                                                @elseif($canViewPreviewDoc)
+                                                                    <a href="{{ route('media.document', ['uuid' => $lDocAsset->uuid]) }}"
+                                                                       target="_blank" rel="noopener"
+                                                                       class="maarifazone-cd-lesson-item__name">
                                                                         {{ $lesson->title }}
                                                                     </a>
                                                                 @else
@@ -1523,40 +1660,43 @@
         </section>
     </div>
 
-    <!-- Video Preview Modal -->
-    <div id="lessonVideoModal" class="modal fade" tabindex="-1" aria-labelledby="lessonVideoModalTitle" aria-hidden="true">
+    <!-- Maarifazone Sovereign Native Adaptive Video Preview Modal -->
+    <div id="maarifazonePreviewModal" class="modal fade" tabindex="-1" aria-labelledby="mzPreviewModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="lessonVideoModalTitle">{{ __('frontend.lesson_preview') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="lessonVideoContainer">
-                        <video id="lessonVideoPlayer" controls style="width: 100%; max-height: 500px;" class="d-none">
-                            Your browser does not support the video tag.
-                        </video>
-                        <div id="lessonVideoIframe" class="d-none"></div>
+            <div class="modal-content mz-modal-player-frame border-0 shadow-lg">
+                <div class="modal-header mz-modal-player-header border-0">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width:32px;height:32px;background:rgba(249,159,30,0.16);border:1px solid rgba(249,159,30,0.45);">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <path d="M12 2L4 5.5V11.2C4 16.5 7.4 21.3 12 22.5C16.6 21.3 20 16.5 20 11.2V5.5L12 2Z" stroke="#F99F1E" stroke-width="1.8"/>
+                                <path d="M10 8.5L15.5 12L10 15.5V8.5Z" fill="#F99F1E"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h5 class="modal-title mb-0 text-white fw-bold" id="mzPreviewModalTitle" style="font-size: 16px;">Maarifazone Course Preview</h5>
+                            <small class="text-white-50" style="font-size: 11px;">Maarifazone Sovereign Player &bull; Adaptive Encrypted Stream</small>
+                        </div>
                     </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Intro Video Modal -->
-    <div id="introVideoModal" class="modal fade" tabindex="-1" aria-labelledby="introVideoModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="introVideoModalTitle">{{ __('frontend.course_intro') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="modal-body p-0 bg-black">
+                    <div id="mzPreviewPlayerWrap" style="width: 100%; background: #000;"></div>
                 </div>
-                <div class="modal-body">
-                    <div id="introVideoContainer">
-                        <video id="introVideoPlayer" controls style="width: 100%; max-height: 500px;" class="d-none">
-                            Your browser does not support the video tag.
-                        </video>
-                        <div id="introVideoIframe" class="d-none"></div>
+                <div class="mz-modal-player-controls d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" id="mzPreviewRewind"><i class="fa-solid fa-rotate-left me-1"></i> -10s</button>
+                        <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" id="mzPreviewForward"><i class="fa-solid fa-rotate-right me-1"></i> +10s</button>
+                        <select id="mzPreviewSpeed" class="form-select form-select-sm bg-dark text-white border-secondary py-0 px-2" style="width:auto;font-size:12px;height:28px;">
+                            <option value="0.75">0.75x</option>
+                            <option value="1" selected>1.0x</option>
+                            <option value="1.25">1.25x</option>
+                            <option value="1.5">1.5x</option>
+                            <option value="2">2.0x</option>
+                        </select>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="mz-hd-dot" id="mzPreviewStreamBadge">MAARIFAZONE STREAM</span>
+                        <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" id="mzPreviewPiP"><i class="fa-solid fa-clone me-1"></i> PiP</button>
                     </div>
                 </div>
             </div>
@@ -1564,85 +1704,113 @@
     </div>
 
     @push('scripts')
+        <script src="{{ asset('assets/front/js/video.min.js') }}"></script>
+        <script src="{{ asset('assets/front/js/videojs-http-streaming.min.js') }}"></script>
         <script>
             $(document).ready(function() {
-                function resolveVideoEmbedUrl(url) {
-                    if (!url) return '';
-                    if (url.includes('youtube.com/watch')) {
-                        return url.replace('watch?v=', 'embed/').split('&')[0];
-                    } else if (url.includes('youtu.be/')) {
-                        return url.replace('youtu.be/', 'youtube.com/embed/');
-                    } else if (url.includes('vimeo.com/')) {
-                        const vimeoId = url.split('vimeo.com/')[1].split('?')[0];
-                        return 'https://player.vimeo.com/video/' + vimeoId;
+                const modalEl = document.getElementById('maarifazonePreviewModal');
+                const previewModal = modalEl ? new bootstrap.Modal(modalEl) : null;
+                const modalTitle = document.getElementById('mzPreviewModalTitle');
+                const playerWrap = document.getElementById('mzPreviewPlayerWrap');
+                const streamBadge = document.getElementById('mzPreviewStreamBadge');
+                let mzPreviewVjs = null;
+
+                function disposeMzPreviewPlayer() {
+                    if (mzPreviewVjs) {
+                        try { mzPreviewVjs.dispose(); } catch (e) {}
+                        mzPreviewVjs = null;
                     }
-                    return url;
+                    if (playerWrap) {
+                        playerWrap.innerHTML = '';
+                    }
                 }
 
-                const videoModal = new bootstrap.Modal(document.getElementById('lessonVideoModal'));
-                const videoPlayer = document.getElementById('lessonVideoPlayer');
-                const videoIframe = document.getElementById('lessonVideoIframe');
-                const modalTitle = document.getElementById('lessonVideoModalTitle');
+                function openMzNativePreview(hlsUrl, streamUrl, title) {
+                    if (!previewModal || !playerWrap) return;
+                    disposeMzPreviewPlayer();
 
-                $('.lesson-preview-play').on('click', function(e) {
-                    e.preventDefault();
-                    const videoType = $(this).data('video-type');
-                    const videoUrl = $(this).data('video-url') || '';
-                    const lessonTitle = $(this).data('lesson-title');
-
-                    modalTitle.textContent = lessonTitle || 'Lesson Preview';
-
-                    const isEmbed = videoType === 'url' || videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be') || videoUrl.includes('vimeo.com');
-
-                    if (isEmbed) {
-                        const embedUrl = resolveVideoEmbedUrl(videoUrl);
-                        videoPlayer.classList.add('d-none');
-                        videoIframe.classList.remove('d-none');
-                        videoIframe.innerHTML = '<iframe src="' + embedUrl +
-                            '" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width: 100%; height: 460px;"></iframe>';
-                    } else {
-                        videoIframe.classList.add('d-none');
-                        videoPlayer.classList.remove('d-none');
-                        videoPlayer.src = videoUrl;
+                    if (modalTitle) {
+                        modalTitle.textContent = title || 'Maarifazone Course Preview';
+                    }
+                    if (streamBadge) {
+                        streamBadge.textContent = hlsUrl ? 'MAARIFAZONE HLS' : 'MAARIFAZONE HD';
                     }
 
-                    videoModal.show();
-                });
+                    const videoEl = document.createElement('video');
+                    videoEl.id = 'mz-sovereign-preview-video';
+                    videoEl.className = 'video-js vjs-default-skin vjs-big-play-centered';
+                    videoEl.setAttribute('controls', 'true');
+                    videoEl.setAttribute('preload', 'auto');
+                    videoEl.style.width = '100%';
+                    playerWrap.appendChild(videoEl);
 
-                $('#lessonVideoModal').on('hidden.bs.modal', function() {
-                    videoPlayer.pause();
-                    videoPlayer.src = '';
-                    videoIframe.innerHTML = '';
-                });
-
-                const introVideoModal = new bootstrap.Modal(document.getElementById('introVideoModal'));
-                const introVideoPlayer = document.getElementById('introVideoPlayer');
-                const introVideoIframe = document.getElementById('introVideoIframe');
-
-                $('.intro-video-play-btn').on('click', function(e) {
-                    e.preventDefault();
-                    const introVideoUrl = $(this).data('intro-video') || '';
-                    const isEmbed = introVideoUrl.includes('youtube.com') || introVideoUrl.includes('youtu.be') || introVideoUrl.includes('vimeo.com');
-
-                    if (isEmbed) {
-                        const embedUrl = resolveVideoEmbedUrl(introVideoUrl);
-                        introVideoPlayer.classList.add('d-none');
-                        introVideoIframe.classList.remove('d-none');
-                        introVideoIframe.innerHTML = '<iframe src="' + embedUrl +
-                            '" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width: 100%; height: 460px;"></iframe>';
-                    } else {
-                        introVideoIframe.classList.add('d-none');
-                        introVideoPlayer.classList.remove('d-none');
-                        introVideoPlayer.src = introVideoUrl;
+                    const sources = [];
+                    if (hlsUrl) {
+                        sources.push({ src: hlsUrl, type: 'application/x-mpegURL', withCredentials: true });
+                    }
+                    if (streamUrl) {
+                        sources.push({ src: streamUrl, type: 'video/mp4' });
                     }
 
-                    introVideoModal.show();
+                    mzPreviewVjs = videojs(videoEl, {
+                        controls: true,
+                        autoplay: true,
+                        responsive: true,
+                        fluid: true,
+                        playbackRates: [0.75, 1, 1.25, 1.5, 2],
+                        html5: {
+                            vhs: {
+                                overrideNative: true,
+                                withCredentials: true,
+                                enableLowInitialPlaylist: true,
+                            },
+                            nativeAudioTracks: false,
+                            nativeVideoTracks: false,
+                        },
+                        sources: sources,
+                    });
+
+                    mzPreviewVjs.on('error', function() {
+                        if (hlsUrl && streamUrl && mzPreviewVjs.currentSrc() !== streamUrl) {
+                            mzPreviewVjs.error(null);
+                            mzPreviewVjs.src({ src: streamUrl, type: 'video/mp4' });
+                            mzPreviewVjs.play().catch(function() {});
+                        }
+                    });
+
+                    $('#mzPreviewSpeed').val('1');
+                    previewModal.show();
+                }
+
+                $(document).on('click', '.mz-native-preview-trigger', function(e) {
+                    e.preventDefault();
+                    const hlsUrl = $(this).data('hls-url') || '';
+                    const streamUrl = $(this).data('stream-url') || '';
+                    const title = $(this).data('preview-title') || 'Maarifazone Course Preview';
+                    if (hlsUrl || streamUrl) {
+                        openMzNativePreview(hlsUrl, streamUrl, title);
+                    }
                 });
 
-                $('#introVideoModal').on('hidden.bs.modal', function() {
-                    introVideoPlayer.pause();
-                    introVideoPlayer.src = '';
-                    introVideoIframe.innerHTML = '';
+                $('#mzPreviewRewind').on('click', function() {
+                    if (mzPreviewVjs) mzPreviewVjs.currentTime(Math.max(0, mzPreviewVjs.currentTime() - 10));
+                });
+                $('#mzPreviewForward').on('click', function() {
+                    if (mzPreviewVjs) mzPreviewVjs.currentTime(mzPreviewVjs.currentTime() + 10);
+                });
+                $('#mzPreviewSpeed').on('change', function() {
+                    if (mzPreviewVjs) mzPreviewVjs.playbackRate(parseFloat($(this).val()) || 1);
+                });
+                $('#mzPreviewPiP').on('click', function() {
+                    const v = document.querySelector('#mz-sovereign-preview-video_html5_api, #mz-sovereign-preview-video');
+                    if (v && document.pictureInPictureEnabled) {
+                        if (document.pictureInPictureElement) document.exitPictureInPicture();
+                        else v.requestPictureInPicture().catch(function() {});
+                    }
+                });
+
+                $('#maarifazonePreviewModal').on('hidden.bs.modal', function() {
+                    disposeMzPreviewPlayer();
                 });
 
                 $('.rating-star').on('click', function() {

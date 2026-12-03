@@ -288,4 +288,43 @@ class SovereignMediaVaultTest extends TestCase
 
         $this->actingAs($scholar)->get(route('admin.settings.media'))->assertForbidden();
     }
+
+    public function test_public_course_details_uses_maarifazone_native_hls_player_with_zero_youtube(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_approved' => true, 'password_changed_at' => now()]);
+        $course = Course::create([
+            'instructor_id' => $admin->id,
+            'title' => 'Independent Sovereign Preview Course',
+            'description' => '100% self-hosted Maarifazone course preview verification',
+            'visibility' => 'public',
+            'difficulty' => 'beginner',
+            'pricing_model' => 'free',
+            'status' => 'published',
+        ]);
+        $introAsset = MediaAsset::create([
+            'course_id' => $course->id,
+            'uploaded_by' => $admin->id,
+            'kind' => MediaAsset::KIND_INTRO_VIDEO,
+            'original_filename' => 'sovereign-intro.mp4',
+            'mime_type' => 'video/mp4',
+            'size_bytes' => 51200,
+            'storage_disk' => 'media_local',
+            'raw_bucket' => 'media_local',
+            'raw_path' => 'videos/sovereign-intro.mp4',
+            'hls_manifest_path' => 'hls/sovereign-intro/master.m3u8',
+            'resolutions' => ['360p', '480p', '720p'],
+            'status' => MediaAsset::STATUS_READY,
+        ]);
+        $course->update(['intro_media_asset_id' => $introAsset->id]);
+
+        $res = $this->get(route('courses.show', $course->id));
+        $res->assertOk()
+            ->assertSee('mz-sovereign-play-orb', false)
+            ->assertSee('maarifazonePreviewModal', false)
+            ->assertSee('MAARIFAZONE HLS', false)
+            ->assertSee("/media/{$introAsset->uuid}/playlist.m3u8", false)
+            ->assertDontSee('youtube.com/embed', false)
+            ->assertDontSee('lessonVideoIframe', false)
+            ->assertDontSee('introVideoIframe', false);
+    }
 }

@@ -111,6 +111,18 @@
                                         <p class="mb-2"><strong>Duration:</strong> {{ round($totalDuration / 60, 1) }}
                                             hours</p>
                                     @endif
+                                    <p class="mb-2"><strong>Hosted Media:</strong>
+                                        @if ($course->introMediaAsset && $course->introMediaAsset->isHlsReady())
+                                            <span class="badge badge-success"><i class="fas fa-shield-alt mr-1"></i> Adaptive HLS Ready</span>
+                                        @elseif (($course->media_assets_count ?? 0) > 0)
+                                            <span class="badge badge-info"><i class="fas fa-photo-video mr-1"></i> Self-Hosted</span>
+                                        @else
+                                            <span class="badge badge-light text-muted">No uploads yet</span>
+                                        @endif
+                                        @if (($course->media_assets_count ?? 0) > 0)
+                                            <small class="text-muted ml-1">({{ $course->media_assets_count }} {{ $course->media_assets_count === 1 ? 'asset' : 'assets' }})</small>
+                                        @endif
+                                    </p>
                                 </div>
                             </div>
                             @if ($totalReviews > 0)

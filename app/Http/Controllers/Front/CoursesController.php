@@ -201,7 +201,9 @@ class CoursesController extends Controller
     {
         $course = Course::with([
             'instructor',
-            'topics.lessons',
+            'introMediaAsset',
+            'topics.lessons.videoMediaAsset',
+            'topics.lessons.attachmentMediaAsset',
             'reviews.user',
             'reviews.replies.user',
         ])

@@ -86,6 +86,19 @@
                             <i class="fas fa-user-graduate text-success mr-1"></i>
                             <strong>{{ (int) ($course->enrollments_count ?? 0) }}</strong> {{ ((int) ($course->enrollments_count ?? 0) === 1) ? 'Scholar' : 'Scholars' }}
                         </span>
+                        @php
+                            $hostedCount = (int) ($course->media_assets_count ?? 0);
+                            $hasHlsIntro = (bool) ($course->introMediaAsset && $course->introMediaAsset->isHlsReady());
+                        @endphp
+                        @if ($hostedCount > 0 || $hasHlsIntro)
+                            <span class="mz-meta-chip" style="background: rgba(15, 23, 42, 0.06); border-color: rgba(249, 159, 30, 0.45);" title="Self-hosted Maarifazone media assets">
+                                <i class="fas fa-shield-alt mr-1" style="color: #f99f1e;"></i>
+                                <strong>{{ $hasHlsIntro ? 'HLS Ready' : 'Self-Hosted' }}</strong>
+                                @if ($hostedCount > 0)
+                                    &bull; {{ $hostedCount }} {{ $hostedCount === 1 ? 'asset' : 'assets' }}
+                                @endif
+                            </span>
+                        @endif
                     </div>
 
                     {{-- Assigned Instructor Chip --}}
