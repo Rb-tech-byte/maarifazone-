@@ -28,7 +28,7 @@
     @if ($activeTab === 'staff')
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
-                <h4>Super Admins, Directors, Branch Managers &amp; Staff</h4>
+                <h4>Administrators &amp; Staff</h4>
                 <a href="{{ route('admin.staff.create') }}" class="btn btn-primary">
                     <i class="fas fa-user-plus mr-1"></i> Add Staff / Admin
                 </a>
@@ -36,11 +36,11 @@
             <div class="card-body border-bottom py-3">
                 <form method="GET" action="{{ route('admin.staff.index') }}" class="form-row align-items-end">
                     <input type="hidden" name="tab" value="staff">
-                    <div class="col-md-3 mb-2 mb-md-0">
+                    <div class="col-md-4 mb-2 mb-md-0">
                         <label class="small text-muted mb-1">Search Name or Email</label>
                         <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Search staff...">
                     </div>
-                    <div class="col-md-3 mb-2 mb-md-0">
+                    <div class="col-md-4 mb-2 mb-md-0">
                         <label class="small text-muted mb-1">Role</label>
                         <select name="role" class="form-control form-control-sm">
                             <option value="">All Roles</option>
@@ -51,16 +51,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3 mb-2 mb-md-0">
-                        <label class="small text-muted mb-1">Branch / Center</label>
-                        <select name="branch_id" class="form-control form-control-sm">
-                            <option value="">All Branches</option>
-                            @foreach ($branches as $b)
-                                <option value="{{ $b->id }}" {{ (string) request('branch_id') === (string) $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-3 d-flex">
+                    <div class="col-md-4 d-flex">
                         <select name="status" class="form-control form-control-sm mr-2">
                             <option value="">All Status</option>
                             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
@@ -77,7 +68,7 @@
                         <thead>
                             <tr>
                                 <th>Name &amp; Email</th>
-                                <th>Assigned Role &amp; Branch</th>
+                                <th>Assigned Role</th>
                                 <th>Status &amp; Access Level</th>
                                 <th>Created</th>
                                 <th class="text-right">Actions</th>
@@ -86,7 +77,7 @@
                         <tbody>
                             @foreach ($staffMembers as $member)
                                 @php
-                                    $roleName = $member->roles->first()?->name ?? 'super-admin';
+                                    $roleName = $member->roles->first()?->name ?? 'admin';
                                     $perms = $member->getAllPermissions();
                                 @endphp
                                 <tr>
@@ -101,9 +92,6 @@
                                         <span class="badge badge-{{ $member->isSuperAdmin() ? 'success' : 'primary' }} text-uppercase">
                                             {{ str_replace('-', ' ', $roleName) }}
                                         </span>
-                                        <div class="small text-muted mt-1">
-                                            <i class="fas fa-code-branch mr-1"></i>{{ $member->branch?->name ?? 'Institutional / All Branches' }}
-                                        </div>
                                     </td>
                                     <td>
                                         @if ($member->is_blocked)

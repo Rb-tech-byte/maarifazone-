@@ -42,7 +42,7 @@
                 </div>
 
                 <div class="form-row">
-                    <div class="form-group col-md-4">
+                    <div class="form-group col-md-6">
                         <label>Assigned Role <span class="text-danger">*</span></label>
                         <select name="spatie_role" class="form-control" required>
                             @foreach ($roles as $role)
@@ -52,18 +52,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group col-md-4">
-                        <label>Assigned Regional Branch / Center</label>
-                        <select name="branch_id" class="form-control">
-                            <option value="">— Multi-Branch / Institutional —</option>
-                            @foreach ($branches as $branch)
-                                <option value="{{ $branch->id }}" {{ (string) old('branch_id', $staff->branch_id) === (string) $branch->id ? 'selected' : '' }}>
-                                    {{ $branch->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group col-md-4">
+                    <div class="form-group col-md-6">
                         <label>New Password <span class="text-muted small">(Leave blank to keep current)</span></label>
                         <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" minlength="8">
                         @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
