@@ -25,8 +25,8 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
     ports:
-      - "${RUSTFS_S3_PORT:-9000}:9000"
-      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+      - "${MEDIA_BIND_HOST:-127.0.0.1}:${RUSTFS_S3_PORT:-9000}:9000"
+      - "${MEDIA_BIND_HOST:-127.0.0.1}:${RUSTFS_CONSOLE_PORT:-9001}:9001"
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?RUSTFS_ACCESS_KEY is required}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?RUSTFS_SECRET_KEY is required}
@@ -67,7 +67,7 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
     ports:
-      - "${FFMPEG_WORKER_PORT:-9005}:9005"
+      - "${MEDIA_BIND_HOST:-127.0.0.1}:${FFMPEG_WORKER_PORT:-9005}:9005"
     environment:
       PORT: "9005"
       RUSTFS_ENDPOINT: http://rustfs:9000
@@ -95,7 +95,7 @@ services:
       - rustfs
     restart: unless-stopped
     ports:
-      - "${RUSTFS_CUSTOM_CONSOLE_PORT:-9003}:80"
+      - "${MEDIA_BIND_HOST:-127.0.0.1}:${RUSTFS_CUSTOM_CONSOLE_PORT:-9003}:80"
     networks:
       - media_net
 
@@ -106,7 +106,7 @@ services:
       - rustfs
     restart: unless-stopped
     ports:
-      - "${RUSTFS_MCP_PORT:-9002}:9002"
+      - "${MEDIA_BIND_HOST:-127.0.0.1}:${RUSTFS_MCP_PORT:-9002}:9002"
     environment:
       MCP_PORT: "9002"
       AWS_ENDPOINT_URL: http://rustfs:9000
