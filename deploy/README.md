@@ -1,48 +1,75 @@
-# Maarifazone Deployment & CI/CD Guide (`https://maarifa23.com/`)
+# Maarifazone One-Run Release & Full-Stack Deployment Guide (`https://maarifa23.com/`)
 
-> **Security Notice (Public Repository):** Never commit plaintext database passwords or production API secrets to Git. Pass database passwords via terminal environment variables or single-quoted CLI flags on the server.
-
----
-
-## 1. One-Command Automated Terminal Deployment (`https://maarifa23.com`)
-
-Open your Ubuntu / cPanel terminal inside your domain's web root directory (`~/public_html` or your project directory) and run:
-
-```bash
-git init -b main
-git remote add origin https://github.com/Rb-tech-byte/maarifazone-.git 2>/dev/null || git remote set-url origin https://github.com/Rb-tech-byte/maarifazone-.git
-git fetch origin main --prune
-git checkout -f -B main origin/main
-
-bash deploy/first-time-server-setup.sh \
-  --app-url="https://maarifa23.com" \
-  --db-name="maarifazone_db" \
-  --db-user="maarifazone_ak" \
-  --db-pass='<YOUR_DB_PASSWORD>' \
-  --non-interactive
-```
-
-*(If you want a clean database wipe and fresh re-seed of all tables and demo data, append `--fresh-seed --i-am-sure`.)*
-
-### What the Automated Script Does (Zero Hardcoded Paths):
-1. **Resolves Working Directory Dynamically**: Detects `APP_DIR` relative to the script itself (`$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)`), so it works in any Ubuntu or cPanel directory without hardcoded folder paths.
-2. **Discovers Tools from `PATH`**: Resolves `php`, `composer`, `git`, `mysql`, and `npm` dynamically via `command -v`.
-3. **Configures `.env` Safely (`chmod 600`)**: Writes `APP_URL=https://maarifa23.com`, `DB_DATABASE=maarifazone_db`, `DB_USERNAME=maarifazone_ak`, and safely quotes `DB_PASSWORD` (handling special characters like `=`, `^`, `.`).
-4. **Installs Composer Dependencies**: Runs `composer install --no-dev --optimize-autoloader` (auto-downloading `composer.phar` if Composer is not installed globally).
-5. **Migrates & Seeds Complete Data**:
-   - Runs `php artisan migrate --force` and `php artisan db:seed --force`.
-   - Seeds the 3-role RBAC system (`Admin`, `Instructor`, `Scholar`), demo accounts (`admin@maarifa23.com`, `instructor@maarifa23.com`, `scholar@maarifa23.com`), online courses, modular pay-per-topic demo modules (`PayPerTopicDemoSeeder`), Pesapal express checkout, and the offline Lipa Namba `61237100` (`KOMANYA LUCAS NGONZELA`) TANQR poster (`61237100_QR-2.pdf` & `61237100_QR-2.png`).
-6. **Storage Symlink, Permissions & Cache Optimization**:
-   - Links `public/storage -> ../storage/app/public`.
-   - Sets writable permissions on `storage/` and `bootstrap/cache/`.
-   - Warms `config:cache`, `route:cache`, `view:cache` and runs an HTTP health check against `APP_URL`.
+> **Security Notice (Public Repository):** Never commit plaintext database passwords, GHCR PATs, or production API secrets to Git. Pass secrets via terminal environment variables or single-quoted CLI flags on the server.
 
 ---
 
-## 2. Routine Subsequent Updates on the Server Terminal
+## 1. Local Windows PowerShell — One-Run Release (`deploy/release.ps1`)
 
-From your project directory on the server:
+Replaces all manual Git push, GHCR release tagging, and remote server commands with **one command**:
+
+```powershell
+# Standard release (lint + push media-platform-suite + rebase/push main)
+.\deploy\release.ps1
+
+# Versioned GHCR release + PHPUnit smoke tests
+.\deploy\release.ps1 -Tag media-v1.0.1 -RunTests
+
+# Release + automatically deploy the full stack on your production server over SSH
+.\deploy\release.ps1 -Tag media-v1.0.1 -DeployHost "root@maarifa23.com" -DeployDir "/home/maarifa23/public_html"
+```
+
+What `deploy/release.ps1` runs automatically:
+1. Verifies Git working tree cleanliness (or commits if `-CommitMessage "..."` is supplied).
+2. Runs PHP syntax validation (`php -l`) and optional PHPUnit smoke tests (`-RunTests`).
+3. Pushes `media-platform-suite` to GitHub (triggers GHCR builds for the branded Console `:9003` & MCP `:9002`).
+4. Rebases and pushes `main`.
+5. Creates and pushes an annotated immutable tag (`-Tag media-v1.0.1`) to publish versioned GHCR images.
+6. Optionally SSHs into your production server and runs `bash deploy/deploy-all.sh` automatically.
+
+---
+
+## 2. Production Server / VPS — One-Run Full-Stack Deploy (`deploy/deploy-all.sh`)
+
+### A. Brand-New Server (One Command from Scratch — App + DB + Seeding + GHCR Media Stack)
+
+Run directly on any Ubuntu VPS or cPanel terminal (works even in an empty folder):
 
 ```bash
-bash deploy/deploy.sh --seed
+curl -fsSL https://raw.githubusercontent.com/Rb-tech-byte/maarifazone-/main/deploy/deploy-all.sh \
+  | bash -s -- \
+    --target-dir="/home/maarifa23/public_html" \
+    --app-url="https://maarifa23.com" \
+    --db-name="maarifazone_db" \
+    --db-user="maarifazone_ak" \
+    --db-pass='<YOUR_DB_PASSWORD>' \
+    --create-db \
+    --ghcr-user="Rb-tech-byte" \
+    --ghcr-token='<YOUR_GHCR_PAT>' \
+    --media-tag="latest"
 ```
+
+*(On shared cPanel without Docker, add `--skip-media` or let the script auto-detect and skip Docker cleanly. Append `--fresh-seed --i-am-sure` to wipe & freshly re-seed all tables.)*
+
+### B. Routine Full-Stack Updates (Zero Flags Needed)
+
+Once `.env` is configured on the server, every subsequent update — Git sync, Composer, migrations, idempotent seeding, GHCR Media pull/restart, RustFS course & Iceberg catalog sync, and cache warming — is just:
+
+```bash
+bash deploy/deploy-all.sh
+```
+
+### What `deploy/deploy-all.sh` Automates in One Run:
+1. **Git Sync**: Initializes/fetches `origin/main` cleanly into the deployment directory.
+2. **`.env` & MySQL Auto-Configuration (`chmod 600`)**: Writes `APP_URL=https://maarifa23.com`, DB credentials, auto-creates the MySQL database & user (`--create-db`), verifies PDO connectivity (with automatic `127.0.0.1` → `localhost` socket fallback), and auto-generates strong `RUSTFS_SECRET_KEY` / `MEDIA_WEBHOOK_SECRET` on first run.
+3. **Laravel Core Build & Complete Data Seeding**: Installs Composer production dependencies (`ea-php83` / PHP `8.2+`), generates `APP_KEY`, runs `migrate --force`, and seeds all baseline data idempotently (`RoleSeeder`, `AdminSeeder`, `PlatformSettingSeeder`, `FrontendSettingSeeder`, `PaymentGatewaySettingSeeder`, `DemoContentSeeder`, `PayPerTopicDemoSeeder`, `VersionUpdateSeeder`).
+4. **Sovereign Media Platform from GHCR (Auto-Detected)**: Syncs `docker/media-platform/.env` with Laravel's `.env`, authenticates to `ghcr.io` (when `--ghcr-token` / `GHCR_TOKEN` is supplied), pulls & starts `maarifazone-rustfs`, `maarifazone-ffmpeg-worker`, `maarifazone-media-console` (`:9003`), and `maarifazone-media-mcp` (`:9002`), and waits for healthchecks.
+5. **RustFS Browser & Iceberg Table Catalog Sync**: Runs `php artisan media:sync-rustfs-catalog` to seed all courses, HLS previews/streams, PDFs, and Iceberg catalog tables (`maarifazone-catalog` → `maarifazone_lms.*`).
+6. **Storage Symlinks, Scheduler Cron & Health Verification**: Links `public/storage`, restores cPanel ownership if running as `root`, installs `* * * * * php artisan schedule:run`, warms Laravel caches, and checks live HTTP health.
+
+---
+
+## 3. Standalone App-Only Scripts (cPanel / Manual Use)
+
+- **First-time app-only setup**: `bash deploy/first-time-server-setup.sh --app-url="https://maarifa23.com" --db-name="maarifazone_db" --db-user="maarifazone_ak" --db-pass='<YOUR_DB_PASSWORD>' --non-interactive`
+- **App-only update**: `bash deploy/deploy.sh --seed`
