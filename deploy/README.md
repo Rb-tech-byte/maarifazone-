@@ -31,17 +31,30 @@ What `deploy/release.ps1` runs automatically:
 
 ## 2. Production Server / VPS — One-Run Full-Stack Deploy (`deploy/deploy-all.sh`)
 
-### A. Brand-New Server (One Command from Scratch — App + DB + Seeding + GHCR Media Stack)
+### A. Brand-New cPanel or Ubuntu Server (One Command — Pre-Built GHCR Images Only, Zero Server Builds)
 
-Run directly on any Ubuntu VPS or cPanel terminal (works even in an empty folder):
+> **Important:** First push your local commits from Windows PowerShell (`.\deploy\release.ps1`) so `deploy/deploy-all.sh` and the pre-built GHCR images are published on GitHub before running `curl` on the server.
 
+**On cPanel (uses existing cPanel database & user — auto-detects `$HOME/public_html`):**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Rb-tech-byte/maarifazone-/main/deploy/deploy-all.sh \
   | bash -s -- \
-    --target-dir="/home/maarifa23/public_html" \
+    --target-dir="$HOME/public_html" \
     --app-url="https://maarifa23.com" \
-    --db-name="maarifazone_db" \
-    --db-user="maarifazone_ak" \
+    --db-name="maarifa23_db" \
+    --db-user="maarifa23_ak" \
+    --db-pass='<YOUR_DB_PASSWORD>' \
+    --skip-media
+```
+
+**On Ubuntu VPS with Docker (App + MySQL + Pre-Built GHCR Media Stack — Zero Builds on Server):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/Rb-tech-byte/maarifazone-/main/deploy/deploy-all.sh \
+  | bash -s -- \
+    --target-dir="/var/www/maarifa23" \
+    --app-url="https://maarifa23.com" \
+    --db-name="maarifa23_db" \
+    --db-user="maarifa23_ak" \
     --db-pass='<YOUR_DB_PASSWORD>' \
     --create-db \
     --ghcr-user="Rb-tech-byte" \
@@ -49,7 +62,12 @@ curl -fsSL https://raw.githubusercontent.com/Rb-tech-byte/maarifazone-/main/depl
     --media-tag="latest"
 ```
 
-*(On shared cPanel without Docker, add `--skip-media` or let the script auto-detect and skip Docker cleanly. Append `--fresh-seed --i-am-sure` to wipe & freshly re-seed all tables.)*
+**Offline / Air-Gapped Pre-Built Docker Image Tarball (Zero Builds, Zero Registry Pull):**
+```bash
+bash deploy/deploy-all.sh --docker-tar="/path/to/maarifazone-media-images.tar.gz"
+```
+
+*(Always wrap `--db-pass='...'` in single quotes when the password contains `$`, `^`, or `%`. Append `--fresh-seed --i-am-sure` to wipe & freshly re-seed all tables.)*
 
 ### B. Routine Full-Stack Updates (Zero Flags Needed)
 

@@ -12,21 +12,23 @@
 # Usage (routine update on an already-configured server — zero args needed):
 #   bash deploy/deploy-all.sh
 #
-# Usage (first-time full-stack provisioning on Ubuntu/cPanel VPS):
+# Usage (first-time full-stack provisioning on Ubuntu VPS or cPanel):
 #   bash deploy/deploy-all.sh \
 #     --app-url="https://maarifa23.com" \
-#     --db-name="maarifazone_db" \
-#     --db-user="maarifazone_ak" \
+#     --db-name="maarifa23_db" \
+#     --db-user="maarifa23_ak" \
 #     --db-pass='<YOUR_DB_PASSWORD>' \
-#     --create-db \
 #     --ghcr-user="Rb-tech-byte" \
 #     --ghcr-token='<YOUR_GHCR_PAT>' \
 #     --media-tag="latest"
 #
+# Usage (pre-built offline Docker image tarballs — ZERO builds on server):
+#   bash deploy/deploy-all.sh --docker-tar="/path/to/maarifazone-media-images.tar.gz"
+#
 # Usage (one-liner on a brand-new server via curl):
 #   curl -fsSL https://raw.githubusercontent.com/Rb-tech-byte/maarifazone-/main/deploy/deploy-all.sh \
-#     | bash -s -- --target-dir=/var/www/maarifa23 --app-url="https://maarifa23.com" \
-#       --db-name="maarifazone_db" --db-user="maarifazone_ak" --db-pass='<DB_PASS>' --create-db
+#     | bash -s -- --target-dir="$HOME/public_html" --app-url="https://maarifa23.com" \
+#       --db-name="maarifa23_db" --db-user="maarifa23_ak" --db-pass='<DB_PASS>'
 # ==============================================================================
 set -Eeuo pipefail
 
@@ -63,6 +65,7 @@ RUSTFS_CONSOLE_PORT="${RUSTFS_CONSOLE_PORT:-9001}"
 RUSTFS_MCP_PORT="${RUSTFS_MCP_PORT:-9002}"
 RUSTFS_CUSTOM_CONSOLE_PORT="${RUSTFS_CUSTOM_CONSOLE_PORT:-9003}"
 FFMPEG_WORKER_PORT="${FFMPEG_WORKER_PORT:-9005}"
+DOCKER_TAR="${DOCKER_TAR:-}"
 SKIP_MEDIA_SEED="${SKIP_MEDIA_SEED:-false}"
 
 SQL_DUMP="${SQL_DUMP:-}"
@@ -90,10 +93,10 @@ Options:
   --app-url=URL             Public application URL (default: https://maarifa23.com)
   --db-host=HOST            MySQL host (default: 127.0.0.1)
   --db-port=PORT            MySQL port (default: 3306)
-  --db-name=NAME            MySQL database name (default: maarifazone_db)
-  --db-user=USER            MySQL username (default: maarifazone_ak)
-  --db-pass=PASS            MySQL password
-  --create-db               Auto-create MySQL database & user if missing
+  --db-name=NAME            MySQL database name (default: maarifa23_db)
+  --db-user=USER            MySQL username (default: maarifa23_ak)
+  --db-pass=PASS            MySQL password (wrap in single quotes if it contains $, ^, %)
+  --create-db               Auto-create MySQL database & user if missing (Ubuntu root MySQL)
   --db-root-user=USER       MySQL admin user for --create-db (default: root)
   --db-root-pass=PASS       MySQL admin password for --create-db (optional on Ubuntu socket)
   --with-sql=FILE           Optional .sql or .sql.gz snapshot to import before migrate
@@ -103,8 +106,9 @@ Options:
   --fresh-seed --i-am-sure  Drop all tables and run migrate:fresh --seed
   --build-assets            Run npm ci && npm run build
 
-  --with-media              Require & deploy Sovereign Media Docker stack from GHCR
+  --with-media              Require & deploy pre-built Sovereign Media Docker images (zero builds on server)
   --skip-media              Skip Docker Sovereign Media stack (e.g. shared cPanel)
+  --docker-tar=FILE         Load pre-built Docker images from a .tar/.tar.gz archive (offline/no-build)
   --skip-media-seed         Skip `php artisan media:sync-rustfs-catalog`
   --media-tag=TAG           GHCR media image tag (default: latest; e.g. 1.0.0)
   --rustfs-tag=TAG          GHCR RustFS core tag (default: 1.0.7)
@@ -149,6 +153,7 @@ for arg in "$@"; do
     --build-assets) BUILD_ASSETS="true" ;;
     --with-media) MEDIA_MODE="yes" ;;
     --skip-media) MEDIA_MODE="no" ;;
+    --docker-tar=*) DOCKER_TAR="${arg#*=}"; MEDIA_MODE="yes" ;;
     --skip-media-seed) SKIP_MEDIA_SEED="true" ;;
     --media-tag=*) MEDIA_TAG="${arg#*=}" ;;
     --rustfs-tag=*) RUSTFS_TAG="${arg#*=}" ;;
@@ -194,8 +199,13 @@ else
     APP_DIR="$(pwd)"
   else
     APP_DIR="$(pwd)"
-    for docroot in /home/maarifa23/public_html /home/maarifa23.com/public_html /home/maarifazone/public_html /var/www/maarifa23; do
-      if [[ -d "$(dirname "${docroot}")" ]]; then
+    for docroot in \
+      "${HOME:-}/public_html" \
+      /home/maarifa23/public_html \
+      /home/maarifa23.com/public_html \
+      /home/maarifazone/public_html \
+      /var/www/maarifa23; do
+      if [[ -n "${docroot}" ]] && [[ "${docroot}" != "/public_html" ]] && [[ -d "${docroot}" ]]; then
         APP_DIR="${docroot}"
         break
       fi
@@ -349,8 +359,8 @@ EXISTING_WEBHOOK_SEC="$(read_env_key "${APP_DIR}/.env" MEDIA_WEBHOOK_SECRET)"
 APP_URL="${APP_URL:-${EXISTING_APP_URL:-https://maarifa23.com}}"
 DB_HOST="${DB_HOST:-${EXISTING_DB_HOST:-127.0.0.1}}"
 DB_PORT="${DB_PORT:-${EXISTING_DB_PORT:-3306}}"
-DB_NAME="${DB_NAME:-${EXISTING_DB_NAME:-maarifazone_db}}"
-DB_USER="${DB_USER:-${EXISTING_DB_USER:-maarifazone_ak}}"
+DB_NAME="${DB_NAME:-${EXISTING_DB_NAME:-maarifa23_db}}"
+DB_USER="${DB_USER:-${EXISTING_DB_USER:-maarifa23_ak}}"
 DB_PASS="${DB_PASS:-${EXISTING_DB_PASS:-}}"
 
 if [[ "${NON_INTERACTIVE}" != "true" ]] && [[ -t 0 ]] && [[ -z "${DB_PASS}" || "${DB_PASS}" == "CHANGE_ME_STRONG_PASSWORD" ]]; then
@@ -469,14 +479,14 @@ foreach ([
 
 foreach ($updates as $key => $val) {
     $str = (string) $val;
-    $needsQuotes = $str !== '' && (preg_match('/[\s#"\'\\\$!=^]/', $str) === 1);
+    $needsQuotes = $str !== '' && (preg_match('/[\s#"\'\\\\$!=^%]/', $str) === 1);
     $formatted = $needsQuotes
         ? '"' . str_replace(['\\', '"', '$'], ['\\\\', '\"', '\$'], $str) . '"'
         : $str;
     $pattern = '/^' . preg_quote($key, '/') . '=.*$/m';
     $line = $key . '=' . $formatted;
     if (preg_match($pattern, $content)) {
-        $content = preg_replace($pattern, str_replace(['\\', '$'], ['\\\\', '\$'], $line), $content, 1);
+        $content = preg_replace_callback($pattern, static fn () => $line, $content, 1);
     } else {
         $content = rtrim($content) . PHP_EOL . $line . PHP_EOL;
     }
@@ -568,13 +578,23 @@ CLOUDFLARE_R2_BUCKET=$(read_env_key "${APP_DIR}/.env" CLOUDFLARE_R2_BUCKET || ec
 EOF
   chmod 600 "${MEDIA_ENV}"
 
-  if [[ -n "${GHCR_TOKEN}" ]]; then
-    echo "Logging in to ghcr.io as ${GHCR_USER}..."
-    printf '%s' "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+  if [[ -n "${DOCKER_TAR}" ]]; then
+    if [[ ! -f "${DOCKER_TAR}" ]]; then
+      echo "ERROR: Pre-built Docker image archive not found: ${DOCKER_TAR}" >&2
+      exit 1
+    fi
+    echo "Loading pre-built Docker images from ${DOCKER_TAR} (zero server-side build)..."
+    docker load -i "${DOCKER_TAR}"
+    docker compose -f "${COMPOSE_FILE}" --env-file "${MEDIA_ENV}" up -d --no-build --pull never
+  else
+    if [[ -n "${GHCR_TOKEN}" ]]; then
+      echo "Logging in to ghcr.io as ${GHCR_USER}..."
+      printf '%s' "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+    fi
+    echo "Pulling pre-built GHCR images (zero server-side build)..."
+    docker compose -f "${COMPOSE_FILE}" --env-file "${MEDIA_ENV}" pull
+    docker compose -f "${COMPOSE_FILE}" --env-file "${MEDIA_ENV}" up -d --no-build
   fi
-
-  docker compose -f "${COMPOSE_FILE}" --env-file "${MEDIA_ENV}" pull
-  docker compose -f "${COMPOSE_FILE}" --env-file "${MEDIA_ENV}" up -d
 
   echo "Waiting for RustFS S3 (:${RUSTFS_S3_PORT}) and FFmpeg Worker (:${FFMPEG_WORKER_PORT}) to become ready..."
   MEDIA_READY="false"

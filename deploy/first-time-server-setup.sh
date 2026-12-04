@@ -15,8 +15,8 @@ BRANCH="${DEPLOY_BRANCH:-main}"
 APP_URL="${APP_URL:-https://maarifa23.com}"
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-3306}"
-DB_NAME="${DB_DATABASE:-${DB_NAME:-maarifazone_db}}"
-DB_USER="${DB_USERNAME:-${DB_USER:-maarifazone_ak}}"
+DB_NAME="${DB_DATABASE:-${DB_NAME:-maarifa23_db}}"
+DB_USER="${DB_USERNAME:-${DB_USER:-maarifa23_ak}}"
 DB_PASS="${DB_PASSWORD:-${DB_PASS:-}}"
 PESAPAL_KEY="${PESAPAL_CONSUMER_KEY:-}"
 PESAPAL_SECRET="${PESAPAL_CONSUMER_SECRET:-}"
@@ -237,14 +237,14 @@ if (getenv('W_PSP_IPN') !== false && getenv('W_PSP_IPN') !== '') {
 }
 foreach ($updates as $key => $val) {
     $str = (string) $val;
-    $needsQuotes = $str !== '' && (preg_match('/[\s#"\'\\\$!=^]/', $str) === 1);
+    $needsQuotes = $str !== '' && (preg_match('/[\s#"\'\\\\$!=^%]/', $str) === 1);
     $formatted = $needsQuotes
         ? '"' . str_replace(['\\', '"', '$'], ['\\\\', '\"', '\$'], $str) . '"'
         : $str;
     $pattern = '/^' . preg_quote($key, '/') . '=.*$/m';
     $line = $key . '=' . $formatted;
     if (preg_match($pattern, $content)) {
-        $content = preg_replace($pattern, str_replace(['\\', '$'], ['\\\\', '\$'], $line), $content, 1);
+        $content = preg_replace_callback($pattern, static fn () => $line, $content, 1);
     } else {
         $content = rtrim($content) . PHP_EOL . $line . PHP_EOL;
     }

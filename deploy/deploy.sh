@@ -139,14 +139,14 @@ $keys = [
 foreach ($keys as $key) {
     $val = getenv($key);
     if ($val === false || $val === '') continue;
-    $needsQuotes = preg_match('/[\s#"\'\\\$!=^]/', $val) === 1;
+    $needsQuotes = preg_match('/[\s#"\'\\\\$!=^%]/', $val) === 1;
     $formatted = $needsQuotes
         ? '"' . str_replace(['\\', '"', '$'], ['\\\\', '\"', '\$'], $val) . '"'
         : $val;
     $pattern = '/^' . preg_quote($key, '/') . '=.*$/m';
     $line = $key . '=' . $formatted;
     if (preg_match($pattern, $content)) {
-        $content = preg_replace($pattern, str_replace(['\\', '$'], ['\\\\', '\$'], $line), $content, 1);
+        $content = preg_replace_callback($pattern, static fn () => $line, $content, 1);
     } else {
         $content = rtrim($content) . PHP_EOL . $line . PHP_EOL;
     }
