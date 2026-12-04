@@ -1,4 +1,4 @@
-vb <?php
+<?php
 
 namespace Tests\Feature;
 
