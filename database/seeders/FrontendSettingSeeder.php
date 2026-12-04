@@ -24,7 +24,7 @@ class FrontendSettingSeeder extends Seeder
         ]);
 
         FrontendSetting::setValue('footer.contact', [
-            'email' => 'info@maarifazone.com',
+            'email' => 'info@maarifa23.com',
             'phone' => '+255 700 000 000',
             'address' => 'Dar es Salaam, Tanzania',
             'hours' => 'Mon - Fri: 8:00am - 5:00pm EAT',
@@ -33,17 +33,17 @@ class FrontendSettingSeeder extends Seeder
         FrontendSetting::setValue('footer.social_links', [
             [
                 'label' => 'Follow on Facebook',
-                'url' => 'https://maarifazone.com',
+                'url' => 'https://maarifa23.com',
                 'icon' => 'fab fa-facebook-f',
             ],
             [
                 'label' => 'Follow on Twitter',
-                'url' => 'https://maarifazone.com',
+                'url' => 'https://maarifa23.com',
                 'icon' => 'fab fa-twitter',
             ],
             [
                 'label' => 'Connect on LinkedIn',
-                'url' => 'https://maarifazone.com',
+                'url' => 'https://maarifa23.com',
                 'icon' => 'fab fa-linkedin-in',
             ],
         ]);
@@ -150,7 +150,7 @@ class FrontendSettingSeeder extends Seeder
                 'icon' => 'fa-light fa-envelope',
                 'label' => 'Send us an email',
                 'type' => 'email',
-                'value' => 'info@maarifazone.com',
+                'value' => 'info@maarifa23.com',
             ],
             [
                 'icon' => 'fa-light fa-location-dot',

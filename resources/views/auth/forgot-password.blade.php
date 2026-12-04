@@ -47,7 +47,7 @@
                     </div>
                     <div class="maarifazone-auth-feature-text">
                         <h5>Support Available</h5>
-                        <p>Need extra help? Our academic helpdesk is available at info@maarifazone.com.</p>
+                        <p>Need extra help? Our academic helpdesk is available at info@maarifa23.com.</p>
                     </div>
                 </div>
             </div>

@@ -243,7 +243,7 @@ jobs:
 
           BRANCH="ai-autofix/security-and-bugs"
           git config user.name "Maarifazone AI Security Bot"
-          git config user.email "ai-bot@maarifazone.com"
+          git config user.email "ai-bot@maarifa23.com"
           git checkout -B "${BRANCH}"
           git add -- app bootstrap config database resources routes tests .github
           git commit -m "fix(security): automated remediation for CodeQL & Semgrep findings"

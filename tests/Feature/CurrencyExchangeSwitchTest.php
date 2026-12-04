@@ -35,7 +35,7 @@ class CurrencyExchangeSwitchTest extends TestCase
 
         $this->admin = User::create([
             'name'                => 'Currency Test Admin',
-            'email'               => 'curr-admin-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'curr-admin-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'admin',
             'is_approved'         => true,
@@ -44,7 +44,7 @@ class CurrencyExchangeSwitchTest extends TestCase
 
         $this->student = User::create([
             'name'                => 'Currency Test Student',
-            'email'               => 'curr-student-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'curr-student-' . Str::random(6) . '@maarifa23.com',
             'phone'               => '+255712345678',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'student',

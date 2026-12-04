@@ -120,7 +120,7 @@
                             name="email"
                             id="email"
                             value="{{ old('email') }}"
-                            placeholder="name@maarifazone.com"
+                            placeholder="name@maarifa23.com"
                             class="maarifazone-form-input @error('email') is-invalid @enderror"
                             required
                             autocomplete="email"
@@ -227,7 +227,7 @@
                                 <span class="out-demo-scope out-demo-scope--admin" id="inspectorScopeBadge">Instant Sign-In Ready</span>
                             </div>
                             <div class="out-demo-inspector__meta">
-                                <div><strong>Selected Account:</strong> <code id="inspectorEmail">admin@maarifazone.com</code> &bull; Password: <code>{{ config('demo_accounts.default_password', 'password') }}</code></div>
+                                <div><strong>Selected Account:</strong> <code id="inspectorEmail">admin@maarifa23.com</code> &bull; Password: <code>{{ config('demo_accounts.default_password', 'password') }}</code></div>
                                 <div><strong>Access Scope:</strong> <span id="inspectorAllowed">Course Authoring &amp; Assignment, Instructors, Scholars, Financials, Platform Settings</span></div>
                                 <div><strong>Role Isolation:</strong> <span id="inspectorRestricted">Admins manage the entire system; Instructors manage assigned courses; Scholars stream online lessons.</span></div>
                             </div>

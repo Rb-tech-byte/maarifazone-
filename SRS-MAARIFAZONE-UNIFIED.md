@@ -10,7 +10,7 @@
 | :--- | :--- |
 | **Project Title** | Maarifazone Digital Learning Management & Modular Pay-Per-Topic System (`Maarifazone`) |
 | **Document ID** | `MZ-SRS-001` |
-| **Organization / Maintainer** | **WOLINET TECHNOLOGY**, By **Renatus Bernardo** (`wolinet/maarifazone` — `https://maarifazone.com`) |
+| **Organization / Maintainer** | **WOLINET TECHNOLOGY**, By **Renatus Bernardo** (`wolinet/maarifazone` — `https://maarifa23.com`) |
 | **Reference Standards** | IEEE Std 830 / ISO/IEC/IEEE 29148 |
 | **System Version** | `3.0.0` (`VersionUpdateSeeder`) |
 | **Technology Stack** | PHP `8.3+` (`8.3 / 8.4 / 8.5`), Laravel `13.x`, MySQL `8.0+` / MariaDB `10.6+`, Vite `7` / Tailwind CSS `4` / Bootstrap `5`, Laravel Sanctum `4.3` REST API, Laravel Fortify `1.31`, Spatie Permission `6.22`, Spatie Activitylog, Google Gemini AI, Zoom / Google Meet Live Classes |
@@ -66,7 +66,7 @@
 ## 1. Introduction
 
 ### 1.1 Purpose
-The purpose of this Software Requirements Specification (SRS) is to define the complete functional, architectural, security, integration, and operational requirements for **Maarifazone** (`https://maarifazone.com`) — a **100% online digital learning management and modular pay-per-topic platform**. This document reflects the actual production architecture of `wolinet/maarifazone` (`v3.0.0`), serving as the authoritative blueprint for engineering, quality assurance, cybersecurity validation, and platform operations.
+The purpose of this Software Requirements Specification (SRS) is to define the complete functional, architectural, security, integration, and operational requirements for **Maarifazone** (`https://maarifa23.com`) — a **100% online digital learning management and modular pay-per-topic platform**. This document reflects the actual production architecture of `wolinet/maarifazone` (`v3.0.0`), serving as the authoritative blueprint for engineering, quality assurance, cybersecurity validation, and platform operations.
 
 ### 1.2 Intended Audience and Reading Suggestions
 This specification is intended for:
@@ -91,7 +91,7 @@ Specifically, the system encompasses:
 
 | Term / Acronym | Meaning |
 | :--- | :--- |
-| **Maarifazone** | Maarifazone Digital Learning Management & Modular Pay-Per-Topic System (`maarifazone.com`) |
+| **Maarifazone** | Maarifazone Digital Learning Management & Modular Pay-Per-Topic System (`maarifa23.com`) |
 | **Scholar** | Platform terminology for an enrolled learner (`student` role) |
 | **Instructor** | Approved subject-matter educator assigned by Admin to teach courses (`instructor` role) |
 | **Modular / Pay-Per-Topic** | Enrollment and payment model allowing scholars to access free modules and unlock individual paid course topics (`course_topics`) or upgrade to the full course |
@@ -158,7 +158,7 @@ Maarifazone enforces a clean **three-role architecture** (`admin`, `instructor`,
 
 ### 2.4 Operating Environment
 - **Application Runtime**: PHP `8.3+` (`^8.3 || ^8.4 || ^8.5`; production cPanel EasyApache 4 `ea-php83` CLI/FPM) running Laravel Framework `^13.0` with extensions `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `tokenizer`, `xml`, and `zip`.
-- **Web Server & Hosting**: Linux cPanel/WHM (Apache `2.4` / LiteSpeed / Nginx with PHP-FPM) deployed in `/home/maarifazone/public_html` serving `https://maarifazone.com` over HTTPS/TLS (`SESSION_SECURE_COOKIE=true`).
+- **Web Server & Hosting**: Linux cPanel/WHM (Apache `2.4` / LiteSpeed / Nginx with PHP-FPM) deployed in `/home/maarifa23/public_html` serving `https://maarifa23.com` over HTTPS/TLS (`SESSION_SECURE_COOKIE=true`).
 - **Database Engine**: MySQL `8.0+` or MariaDB `10.6+` (`utf8mb4_unicode_ci` collation; production database `maarifazone_db`).
 - **Timezone & Localization**: Default timezone `Africa/Dar_es_Salaam` (EAT / UTC+3); primary currency `TZS` with configurable `USD` display switching; default language `en` with admin-managed translations.
 - **Frontend Asset Pipeline**: Vite `^7.0.7`, Tailwind CSS `^4.0.0`, Axios `^1.11.0`, Bootstrap `5`, Font Awesome icons, and prebuilt static assets under `public/assets/`, `public/themes/`, and `storage/app/public/`.
@@ -207,7 +207,7 @@ The platform provides built-in role-scoped Online Help via `HelpController` (`/a
 | **Security & Observability** | `Laravel Fortify`, `Laravel Sanctum`, `Spatie Permission`, `Spatie Activitylog`, `RecaptchaService`, `Opcodes Log Viewer` | MFA/2FA, Bearer API tokens, RBAC, immutable audit trail (`activity_log`), bot protection, and log inspection |
 
 ### 3.4 Communications Interfaces
-- All production web and REST API traffic shall use **HTTPS/TLS** (`https://maarifazone.com`) with `SESSION_SECURE_COOKIE=true`.
+- All production web and REST API traffic shall use **HTTPS/TLS** (`https://maarifa23.com`) with `SESSION_SECURE_COOKIE=true`.
 - Mobile clients authenticate via **Laravel Sanctum** Bearer tokens over JSON HTTPS endpoints subject to rate limiting (`throttle:api`).
 - In-portal notification bells, dashboard summaries, and payment status indicators update via lightweight JSON endpoints (`/student/notifications/feed`, `/student/dashboard/live-summary`, `/student/payments/live-status`, `/instructor/notifications/feed`).
 

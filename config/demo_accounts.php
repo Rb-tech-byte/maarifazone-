@@ -8,7 +8,7 @@
  */
 
 return [
-    'domain' => 'maarifazone.com',
+    'domain' => 'maarifa23.com',
     'default_password' => 'password',
 
     /*
@@ -25,7 +25,7 @@ return [
             'label' => 'Administrator',
             'badge' => 'System Admin',
             'name' => 'Maarifazone Admin',
-            'email' => 'admin@maarifazone.com',
+            'email' => 'admin@maarifa23.com',
             'password' => 'password',
             'icon' => 'fa-solid fa-shield-halved',
             'scope_type' => 'admin',
@@ -42,7 +42,7 @@ return [
             'label' => 'Instructor',
             'badge' => 'Instructor Portal',
             'name' => 'Prof. Daniel Carter',
-            'email' => 'instructor@maarifazone.com',
+            'email' => 'instructor@maarifa23.com',
             'password' => 'password',
             'icon' => 'fa-solid fa-chalkboard-user',
             'scope_type' => 'instructor',
@@ -59,7 +59,7 @@ return [
             'label' => 'Scholar',
             'badge' => 'Scholar Portal',
             'name' => 'Alex Rivera',
-            'email' => 'scholar@maarifazone.com',
+            'email' => 'scholar@maarifa23.com',
             'password' => 'password',
             'icon' => 'fa-solid fa-graduation-cap',
             'scope_type' => 'scholar',

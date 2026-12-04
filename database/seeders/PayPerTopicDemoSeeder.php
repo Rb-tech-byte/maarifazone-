@@ -18,7 +18,7 @@ use Illuminate\Database\Seeder;
  *  - Module 2: PAID topic  TSH 950,000
  *  - Module 3: PAID topic  TSH 650,000
  *
- * scholar@maarifazone.com is switched to a topic-only (Module 1) enrollment so
+ * scholar@maarifa23.com is switched to a topic-only (Module 1) enrollment so
  * the locked / pay-per-topic flow can be tested in the Scholar Portal.
  *
  * Run: php artisan db:seed --class=PayPerTopicDemoSeeder
@@ -96,7 +96,7 @@ class PayPerTopicDemoSeeder extends Seeder
         }
 
         // Demo scholar: topic-only enrollment (Module 1) to exercise the paywall
-        $scholar = User::where('email', 'scholar@maarifazone.com')->first();
+        $scholar = User::whereIn('email', ['scholar@maarifa23.com', 'scholar@maarifazone.com'])->first();
         if ($scholar && $first) {
             $enrollment = Enrollment::where('user_id', $scholar->id)->where('course_id', $course->id)->first();
             if ($enrollment) {

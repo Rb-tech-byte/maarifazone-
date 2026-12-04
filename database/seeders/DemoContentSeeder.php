@@ -93,7 +93,7 @@ class DemoContentSeeder extends Seeder
         // 2. Instructors (4 approved expert instructors)
         $instructorsData = [
             [
-                'email' => 'instructor@maarifazone.com',
+                'email' => 'instructor@maarifa23.com',
                 'legacy_emails' => ['instructor@maarifazone.com', 'instructor@edux.com', 'instructor@eduex.com'],
                 'name' => 'Prof. Daniel Carter',
                 'specialization' => 'Principal Full-Stack & Cloud Architect',
@@ -102,7 +102,7 @@ class DemoContentSeeder extends Seeder
                 'years_experience' => 15,
             ],
             [
-                'email' => 'sarah.jenkins@maarifazone.com',
+                'email' => 'sarah.jenkins@maarifa23.com',
                 'legacy_emails' => ['sarah.jenkins@maarifazone.com'],
                 'name' => 'Dr. Sarah Jenkins',
                 'specialization' => 'Lead AI Scientist & ML Researcher',
@@ -111,7 +111,7 @@ class DemoContentSeeder extends Seeder
                 'years_experience' => 12,
             ],
             [
-                'email' => 'marcus.vance@maarifazone.com',
+                'email' => 'marcus.vance@maarifa23.com',
                 'legacy_emails' => ['marcus.vance@maarifazone.com'],
                 'name' => 'Marcus Vance',
                 'specialization' => 'Staff Product Designer & UX Director',
@@ -120,7 +120,7 @@ class DemoContentSeeder extends Seeder
                 'years_experience' => 10,
             ],
             [
-                'email' => 'elena.rostova@maarifazone.com',
+                'email' => 'elena.rostova@maarifa23.com',
                 'legacy_emails' => ['elena.rostova@maarifazone.com'],
                 'name' => 'Elena Rostova',
                 'specialization' => 'VP of Growth & Product Strategy',
@@ -161,34 +161,34 @@ class DemoContentSeeder extends Seeder
             $instructors[] = $user;
         }
 
-        // 3. Students (5 active learners including scholar@maarifazone.com)
+        // 3. Students (5 active learners including scholar@maarifa23.com)
         $studentsData = [
             [
-                'email' => 'scholar@maarifazone.com',
+                'email' => 'scholar@maarifa23.com',
                 'legacy_emails' => ['scholar@maarifazone.com', 'scholar@edux.com'],
                 'name' => 'Alex Rivera',
                 'profile_photo' => 'assets/front/img/home-1/courses/client-01.png',
             ],
             [
-                'email' => 'student@maarifazone.com',
+                'email' => 'student@maarifa23.com',
                 'legacy_emails' => ['student@maarifazone.com', 'student@edux.com', 'student@eduex.com'],
                 'name' => 'Alex Rivera',
                 'profile_photo' => 'assets/front/img/home-1/courses/client-01.png',
             ],
             [
-                'email' => 'priya.patel@maarifazone.com',
+                'email' => 'priya.patel@maarifa23.com',
                 'legacy_emails' => ['priya.patel@maarifazone.com'],
                 'name' => 'Priya Patel',
                 'profile_photo' => 'assets/front/img/home-1/courses/client-02.png',
             ],
             [
-                'email' => 'liam.oconnor@maarifazone.com',
+                'email' => 'liam.oconnor@maarifa23.com',
                 'legacy_emails' => ['liam.oconnor@maarifazone.com'],
                 'name' => 'Liam O\'Connor',
                 'profile_photo' => 'assets/front/img/home-1/courses/client-03.png',
             ],
             [
-                'email' => 'sofia.chen@maarifazone.com',
+                'email' => 'sofia.chen@maarifa23.com',
                 'legacy_emails' => ['sofia.chen@maarifazone.com'],
                 'name' => 'Sofia Chen',
                 'profile_photo' => 'assets/front/img/home-1/courses/client-04.png',

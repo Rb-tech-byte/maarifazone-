@@ -20,7 +20,7 @@ class CourseBuilderModularPricingTest extends TestCase
     {
         $instructor = User::create([
             'name' => 'Instructor ' . Str::random(5),
-            'email' => 'inst-' . Str::random(6) . '@maarifazone.com',
+            'email' => 'inst-' . Str::random(6) . '@maarifa23.com',
             'password' => Hash::make('Secret@123'),
             'role' => 'instructor',
             'is_approved' => true,
@@ -88,7 +88,7 @@ class CourseBuilderModularPricingTest extends TestCase
     {
         $student = User::create([
             'name' => 'Student ' . Str::random(5),
-            'email' => 'stud-' . Str::random(6) . '@maarifazone.com',
+            'email' => 'stud-' . Str::random(6) . '@maarifa23.com',
             'password' => Hash::make('Secret@123'),
             'role' => 'student',
             'is_approved' => true,
@@ -96,7 +96,7 @@ class CourseBuilderModularPricingTest extends TestCase
 
         $instructor = User::create([
             'name' => 'Instructor ' . Str::random(5),
-            'email' => 'inst2-' . Str::random(6) . '@maarifazone.com',
+            'email' => 'inst2-' . Str::random(6) . '@maarifa23.com',
             'password' => Hash::make('Secret@123'),
             'role' => 'instructor',
             'is_approved' => true,

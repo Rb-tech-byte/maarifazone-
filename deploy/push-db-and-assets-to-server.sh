@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Private Mac-to-Server Database & Assets Transfer Helper
-# Target Live Server: https://maarifazone.com/
+# Target Live Server: https://maarifa23.com/
 #
 # Use this from your local machine when you want an EXACT copy of your local
 # MySQL database + local uploaded assets synced privately over SSH/SCP to the
@@ -9,7 +9,7 @@
 #
 # Usage:
 #   bash deploy/push-db-and-assets-to-server.sh \
-#     --ssh="user@maarifazone.com" \
+#     --ssh="user@maarifa23.com" \
 #     --port="22" \
 #     --deploy-path="/home/user/maarifazone"
 # ==============================================================================
@@ -44,7 +44,7 @@ for arg in "$@"; do
 done
 
 if [[ -z "${SSH_TARGET}" ]] && [[ -t 0 ]]; then
-  read -r -p "SSH target (e.g. user@maarifazone.com): " SSH_TARGET
+  read -r -p "SSH target (e.g. user@maarifa23.com): " SSH_TARGET
 fi
 if [[ -z "${DEPLOY_PATH}" ]] && [[ -t 0 ]]; then
   read -r -p "Remote project path (e.g. /home/user/public_html): " DEPLOY_PATH

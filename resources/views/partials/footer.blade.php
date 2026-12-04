@@ -5,7 +5,7 @@
     $quickLinks = $frontendMenus['quick-links'] ?? [];
     $aboutText = $footerBranding['about_text'] ?? 'Maarifazone connects learners with expert instructors through engaging online and blended learning experiences.';
     $copyrightText = $footerBranding['copyright'] ?? ('© ' . date('Y') . ' ' . $siteName . '. All rights reserved.');
-    $contactEmail = $footerContact['email'] ?? 'info@maarifazone.com';
+    $contactEmail = $footerContact['email'] ?? 'info@maarifa23.com';
     $contactPhone = $footerContact['phone'] ?? '+255 700 000 000';
     $contactAddress = $footerContact['address'] ?? 'Dar es Salaam, Tanzania';
     $contactHours = $footerContact['hours'] ?? 'Mon - Fri: 8:00am - 5:00pm EAT';

@@ -57,7 +57,7 @@
                                 </span>
                                 <div>
                                     <div class="fw-bold" style="font-size: 13px; color: #0f172a;">Official Email</div>
-                                    <a href="mailto:info@maarifazone.com" class="small text-decoration-none" style="color: var(--theme); font-weight: 600;">info@maarifazone.com</a>
+                                    <a href="mailto:info@maarifa23.com" class="small text-decoration-none" style="color: var(--theme); font-weight: 600;">info@maarifa23.com</a>
                                 </div>
                             </div>
                         </div>

@@ -223,7 +223,7 @@ class PesapalService
             'callback_url'    => (string) ($orderParams['callback_url'] ?? route('payment.pesapal.callback')),
             'notification_id' => $notificationId,
             'billing_address' => [
-                'email_address' => trim((string) ($orderParams['customer_email'] ?? '')) ?: 'student@maarifazone.com',
+                'email_address' => trim((string) ($orderParams['customer_email'] ?? '')) ?: 'student@maarifa23.com',
                 'phone_number'  => $phone,
                 'country_code'  => strtoupper((string) ($orderParams['country_code'] ?? 'TZ')),
                 'first_name'    => $firstName,

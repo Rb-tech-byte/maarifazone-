@@ -21,8 +21,8 @@ class AdminSeeder extends Seeder
     {
         $accounts = config('demo_accounts.roles', []);
 
-        // Also ensure student@maarifazone.com exists alongside scholar@maarifazone.com
-        $hasStudentAccount = collect($accounts)->contains(fn ($acc) => ($acc['email'] ?? '') === 'student@maarifazone.com');
+        // Also ensure student@maarifa23.com exists alongside scholar@maarifa23.com
+        $hasStudentAccount = collect($accounts)->contains(fn ($acc) => ($acc['email'] ?? '') === 'student@maarifa23.com');
         if (! $hasStudentAccount) {
             $accounts[] = [
                 'spatie_role' => 'student',
@@ -30,17 +30,17 @@ class AdminSeeder extends Seeder
                 'group'       => 'scholar',
                 'label'       => 'Scholar',
                 'name'        => 'Alex Rivera',
-                'email'       => 'student@maarifazone.com',
+                'email'       => 'student@maarifa23.com',
                 'password'    => 'password',
             ];
         }
 
-        // Legacy email map
+        // Legacy email map (seamless migration from maarifazone.com and earlier domains)
         $legacyDomainMap = [
-            'admin@maarifazone.com'      => ['admin@lsmout.ac.tz', 'admin@out.ac.tz', 'admin@edux.com', 'admin@eduex.com', 'superadmin@maarifazone.com'],
-            'instructor@maarifazone.com' => ['instructor@lsmout.ac.tz', 'instructor@out.ac.tz', 'instructor@edux.com', 'instructor@eduex.com'],
-            'scholar@maarifazone.com'    => ['scholar@lsmout.ac.tz', 'scholar@edux.com', 'scholar@eduex.com'],
-            'student@maarifazone.com'    => ['student@lsmout.ac.tz', 'student@out.ac.tz', 'student@edux.com', 'student@eduex.com'],
+            'admin@maarifa23.com'      => ['admin@maarifazone.com', 'admin@lsmout.ac.tz', 'admin@out.ac.tz', 'admin@edux.com', 'admin@eduex.com', 'superadmin@maarifazone.com'],
+            'instructor@maarifa23.com' => ['instructor@maarifazone.com', 'instructor@lsmout.ac.tz', 'instructor@out.ac.tz', 'instructor@edux.com', 'instructor@eduex.com'],
+            'scholar@maarifa23.com'    => ['scholar@maarifazone.com', 'scholar@lsmout.ac.tz', 'scholar@edux.com', 'scholar@eduex.com'],
+            'student@maarifa23.com'    => ['student@maarifazone.com', 'student@lsmout.ac.tz', 'student@out.ac.tz', 'student@edux.com', 'student@eduex.com'],
         ];
 
         foreach ($accounts as $account) {

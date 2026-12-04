@@ -108,7 +108,7 @@ class PlatformSettingSeeder extends Seeder
                 'group' => 'contact',
                 'type' => 'array',
                 'value' => [
-                    'support_email' => config('mail.from.address', 'info@maarifazone.com'),
+                    'support_email' => config('mail.from.address', 'info@maarifa23.com'),
                     'support_phone' => '+255 700 000 000',
                     'address_line_1' => 'Dar es Salaam',
                     'address_line_2' => 'Tanzania',

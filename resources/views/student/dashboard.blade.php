@@ -393,8 +393,8 @@
                         <a href="{{ route('student.tickets.create') }}" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-2">
                             <i class="fa-solid fa-headset me-1"></i> Submit Support Ticket
                         </a>
-                        <a href="mailto:info@maarifazone.com" class="btn btn-light btn-sm rounded-pill text-muted border py-2" style="font-size: 12.5px;">
-                            <i class="fa-solid fa-envelope me-1"></i> info@maarifazone.com
+                        <a href="mailto:info@maarifa23.com" class="btn btn-light btn-sm rounded-pill text-muted border py-2" style="font-size: 12.5px;">
+                            <i class="fa-solid fa-envelope me-1"></i> info@maarifa23.com
                         </a>
                     </div>
                 </div>

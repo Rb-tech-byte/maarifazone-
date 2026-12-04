@@ -45,7 +45,7 @@ class PesapalIntegrationTest extends TestCase
 
         $this->admin = User::create([
             'name'                => 'Pesapal Admin',
-            'email'               => 'psp-admin-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'psp-admin-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'admin',
             'is_approved'         => true,
@@ -54,7 +54,7 @@ class PesapalIntegrationTest extends TestCase
 
         $this->instructor = User::create([
             'name'                => 'Pesapal Instructor',
-            'email'               => 'psp-inst-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'psp-inst-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'instructor',
             'is_approved'         => true,
@@ -64,7 +64,7 @@ class PesapalIntegrationTest extends TestCase
 
         $this->student = User::create([
             'name'                => 'Pesapal Student',
-            'email'               => 'psp-stud-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'psp-stud-' . Str::random(6) . '@maarifa23.com',
             'phone'               => '+255712345678',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'student',
@@ -365,7 +365,7 @@ class PesapalIntegrationTest extends TestCase
                 'status'     => '200',
             ], 200),
             '*/api/URLSetup/RegisterIPN' => Http::response([
-                'url'        => 'https://lms.maarifazone.com/payment/pesapal/ipn',
+                'url'        => 'https://maarifa23.com/payment/pesapal/ipn',
                 'ipn_id'     => 'public-ipn-uuid-777',
                 'ipn_status' => 1,
                 'status'     => '200',
@@ -385,10 +385,10 @@ class PesapalIntegrationTest extends TestCase
             'currency'           => 'TZS',
             'amount'             => 50000,
             'description'        => 'Public IPN + Billing Address Sanitization',
-            'callback_url'       => 'https://lms.maarifazone.com/payment/pesapal/callback',
-            'ipn_url'            => 'https://lms.maarifazone.com/payment/pesapal/ipn',
+            'callback_url'       => 'https://maarifa23.com/payment/pesapal/callback',
+            'ipn_url'            => 'https://maarifa23.com/payment/pesapal/ipn',
             'customer_name'      => 'Amina / Ally',
-            'customer_email'     => 'amina@maarifazone.com',
+            'customer_email'     => 'amina@maarifa23.com',
             'customer_phone'     => '',
         ]);
 

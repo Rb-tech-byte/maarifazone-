@@ -4,7 +4,7 @@
 
 | Attribute | Details |
 | :--- | :--- |
-| **Platform** | **Maarifazone** (`https://maarifazone.com`) |
+| **Platform** | **Maarifazone** (`https://maarifa23.com`) |
 | **Developed & Maintained By** | **WOLINET TECHNOLOGY**, By **Renatus Bernardo** (`wolinet/maarifazone`) |
 | **Version** | `3.0.0` (`VersionUpdateSeeder`) |
 | **Stack** | PHP `8.3+` (`8.3 / 8.4 / 8.5`), Laravel `13.x`, MySQL `8.0+` / MariaDB `10.6+`, Vite `7`, Tailwind CSS `4`, Bootstrap `5` |
@@ -73,10 +73,10 @@ All seeded demo accounts use password `password`:
 
 | Role | Email | Notes |
 | :--- | :--- | :--- |
-| **Admin** | `admin@maarifazone.com` | Full Admin Control Center (`/admin/dashboard`) |
-| **Instructor** | `instructor@maarifazone.com` | Approved Instructor Studio (`/instructor/dashboard`) |
-| **Scholar (Demo Paywall)** | `scholar@maarifazone.com` | Pre-enrolled in Course 45 Module 1 (`PayPerTopicDemoSeeder`) to demonstrate free vs. locked paid topics |
-| **Scholar** | `student@maarifazone.com` | Standard Scholar account (`/student/dashboard`) |
+| **Admin** | `admin@maarifa23.com` | Full Admin Control Center (`/admin/dashboard`) |
+| **Instructor** | `instructor@maarifa23.com` | Approved Instructor Studio (`/instructor/dashboard`) |
+| **Scholar (Demo Paywall)** | `scholar@maarifa23.com` | Pre-enrolled in Course 45 Module 1 (`PayPerTopicDemoSeeder`) to demonstrate free vs. locked paid topics |
+| **Scholar** | `student@maarifa23.com` | Standard Scholar account (`/student/dashboard`) |
 
 ---
 

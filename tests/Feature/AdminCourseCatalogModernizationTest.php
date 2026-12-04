@@ -30,7 +30,7 @@ class AdminCourseCatalogModernizationTest extends TestCase
 
         $this->admin = User::create([
             'name'                => 'System Administrator',
-            'email'               => 'admin-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'admin-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'admin',
             'is_approved'         => true,
@@ -40,7 +40,7 @@ class AdminCourseCatalogModernizationTest extends TestCase
 
         $this->instructor = User::create([
             'name'                => 'Prof. Daniel Carter',
-            'email'               => 'inst-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'inst-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'instructor',
             'is_approved'         => true,

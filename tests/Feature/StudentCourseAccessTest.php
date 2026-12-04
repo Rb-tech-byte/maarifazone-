@@ -46,7 +46,7 @@ class StudentCourseAccessTest extends TestCase
 
         $this->instructor = User::create([
             'name'                => 'Course Access Instructor',
-            'email'               => 'ca-inst-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'ca-inst-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'instructor',
             'is_approved'         => true,
@@ -55,7 +55,7 @@ class StudentCourseAccessTest extends TestCase
 
         $this->student = User::create([
             'name'                => 'Course Access Scholar',
-            'email'               => 'ca-stud-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'ca-stud-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'student',
             'is_approved'         => true,

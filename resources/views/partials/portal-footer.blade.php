@@ -1,5 +1,5 @@
 @php
-    $portalFooterEmail = frontend_setting('footer.contact.email') ?: 'info@maarifazone.com';
+    $portalFooterEmail = frontend_setting('footer.contact.email') ?: 'info@maarifa23.com';
     $portalFooterVersion = platform_settings('system_version', '3.0.0');
 @endphp
 <footer class="maarifazone-portal-footer">

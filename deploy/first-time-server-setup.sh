@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Maarifazone First-Time Live Server Provisioning & Automated Deployment Script
-# Target Live URL: https://maarifazone.com/
+# Target Live URL: https://maarifa23.com/
 #
 # PUBLIC REPO SAFE: Never commit real passwords or keys to Git.
 # ==============================================================================
@@ -12,7 +12,7 @@ APP_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 GIT_REPO="${GIT_REPO:-https://github.com/Rb-tech-byte/maarifazone-.git}"
 BRANCH="${DEPLOY_BRANCH:-main}"
-APP_URL="${APP_URL:-https://maarifazone.com}"
+APP_URL="${APP_URL:-https://maarifa23.com}"
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-3306}"
 DB_NAME="${DB_DATABASE:-${DB_NAME:-maarifazone_db}}"
@@ -71,7 +71,7 @@ fi
 if [[ -n "${TARGET_DIR}" ]]; then
   APP_DIR="${TARGET_DIR}"
 elif [[ "${APP_DIR}" == "/root" ]] || [[ "${APP_DIR}" == "/root/"* ]]; then
-  for cpanel_docroot in /home/maarifazone/public_html /home/maarifazone.com/public_html; do
+  for cpanel_docroot in /home/maarifa23/public_html /home/maarifa23.com/public_html /home/maarifazone/public_html /home/maarifazone.com/public_html; do
     if [[ -d "$(dirname "${cpanel_docroot}")" ]]; then
       mkdir -p "${cpanel_docroot}"
       APP_DIR="${cpanel_docroot}"
@@ -346,8 +346,8 @@ echo " Maarifazone Live Deployment & Seeding Complete!"
 echo " Deployed Directory : ${APP_DIR}"
 echo " Live URL           : ${APP_URL}"
 echo " Database           : ${DB_NAME} (User: ${DB_USER})"
-echo " Seeded Admin       : admin@maarifazone.com / password"
-echo " Seeded Instructor  : instructor@maarifazone.com / password"
-echo " Seeded Scholar     : scholar@maarifazone.com / password"
+echo " Seeded Admin       : admin@maarifa23.com / password"
+echo " Seeded Instructor  : instructor@maarifa23.com / password"
+echo " Seeded Scholar     : scholar@maarifa23.com / password"
 echo " Lipa Namba / TANQR : 61237100 (KOMANYA LUCAS NGONZELA)"
 echo "======================================================================"

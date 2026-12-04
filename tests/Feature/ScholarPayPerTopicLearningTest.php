@@ -64,7 +64,7 @@ class ScholarPayPerTopicLearningTest extends TestCase
     {
         $user = User::create([
             'name'                => ucfirst($role) . ' ' . Str::random(4),
-            'email'               => $role . '-' . Str::random(8) . '@maarifazone.com',
+            'email'               => $role . '-' . Str::random(8) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => $role,
             'is_approved'         => true,

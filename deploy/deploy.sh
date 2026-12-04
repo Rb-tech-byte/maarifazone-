@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Maarifazone Automated Production Deployment Script
-# Target Live URL: https://maarifazone.com/
+# Target Live URL: https://maarifa23.com/
 #
 # PUBLIC REPO SAFE: Reads server credentials from existing .env or CI/shell env.
 # Usage:
@@ -73,7 +73,7 @@ NO_GIT="false"
 SKIP_BUILD="true"
 SKIP_HEALTH="false"
 SQL_DUMP=""
-APP_URL_DEFAULT="https://maarifazone.com"
+APP_URL_DEFAULT="https://maarifa23.com"
 
 for arg in "$@"; do
   case "${arg}" in

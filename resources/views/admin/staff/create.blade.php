@@ -31,7 +31,7 @@
                     <div class="form-group col-md-4">
                         <label>Email Address <span class="text-danger">*</span></label>
                         <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                            value="{{ old('email') }}" required placeholder="staff@maarifazone.com">
+                            value="{{ old('email') }}" required placeholder="staff@maarifa23.com">
                         @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                     </div>
                     <div class="form-group col-md-4">

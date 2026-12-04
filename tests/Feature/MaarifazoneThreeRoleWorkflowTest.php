@@ -46,7 +46,7 @@ class MaarifazoneThreeRoleWorkflowTest extends TestCase
 
         $this->admin = User::create([
             'name'                => 'System Administrator',
-            'email'               => 'admin-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'admin-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'admin',
             'is_approved'         => true,
@@ -56,7 +56,7 @@ class MaarifazoneThreeRoleWorkflowTest extends TestCase
 
         $this->instructor = User::create([
             'name'                => 'Mwalimu Instructor',
-            'email'               => 'inst-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'inst-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'instructor',
             'is_approved'         => true,
@@ -66,7 +66,7 @@ class MaarifazoneThreeRoleWorkflowTest extends TestCase
 
         $this->scholar = User::create([
             'name'                => 'Maarifa Scholar',
-            'email'               => 'scholar-' . Str::random(6) . '@maarifazone.com',
+            'email'               => 'scholar-' . Str::random(6) . '@maarifa23.com',
             'password'            => Hash::make('Secret@123'),
             'role'                => 'student',
             'is_approved'         => true,
@@ -170,45 +170,45 @@ class MaarifazoneThreeRoleWorkflowTest extends TestCase
         $loginPage = $this->get(route('login'));
         $loginPage->assertStatus(200);
         $loginPage->assertSee('One-Click Demo Access', false);
-        $loginPage->assertSee('admin@maarifazone.com', false);
-        $loginPage->assertSee('instructor@maarifazone.com', false);
-        $loginPage->assertSee('scholar@maarifazone.com', false);
+        $loginPage->assertSee('admin@maarifa23.com', false);
+        $loginPage->assertSee('instructor@maarifa23.com', false);
+        $loginPage->assertSee('scholar@maarifa23.com', false);
         $loginPage->assertSee('100% Online Maarifa &amp; Knowledge', false);
 
         // 2. Admin demo sign-in redirects to admin dashboard
         $adminLogin = $this->post(route('login'), [
-            'email'    => 'admin@maarifazone.com',
+            'email'    => 'admin@maarifa23.com',
             'password' => 'password',
         ]);
         $adminLogin->assertRedirect(route('admin.dashboard'));
-        $this->assertAuthenticatedAs(User::where('email', 'admin@maarifazone.com')->first());
+        $this->assertAuthenticatedAs(User::where('email', 'admin@maarifa23.com')->first());
         auth()->logout();
 
         // 3. Instructor demo sign-in redirects to instructor dashboard
         $instructorLogin = $this->post(route('login'), [
-            'email'    => 'instructor@maarifazone.com',
+            'email'    => 'instructor@maarifa23.com',
             'password' => 'password',
         ]);
         $instructorLogin->assertRedirect(route('instructor.dashboard'));
-        $this->assertAuthenticatedAs(User::where('email', 'instructor@maarifazone.com')->first());
+        $this->assertAuthenticatedAs(User::where('email', 'instructor@maarifa23.com')->first());
         auth()->logout();
 
         // 4. Scholar demo sign-in redirects to scholar (student) dashboard
         $scholarLogin = $this->post(route('login'), [
-            'email'    => 'scholar@maarifazone.com',
+            'email'    => 'scholar@maarifa23.com',
             'password' => 'password',
         ]);
         $scholarLogin->assertRedirect(route('student.dashboard'));
-        $this->assertAuthenticatedAs(User::where('email', 'scholar@maarifazone.com')->first());
+        $this->assertAuthenticatedAs(User::where('email', 'scholar@maarifa23.com')->first());
         auth()->logout();
 
         // 5. Student alias demo sign-in also redirects to scholar (student) dashboard
         $studentLogin = $this->post(route('login'), [
-            'email'    => 'student@maarifazone.com',
+            'email'    => 'student@maarifa23.com',
             'password' => 'password',
         ]);
         $studentLogin->assertRedirect(route('student.dashboard'));
-        $this->assertAuthenticatedAs(User::where('email', 'student@maarifazone.com')->first());
+        $this->assertAuthenticatedAs(User::where('email', 'student@maarifa23.com')->first());
         auth()->logout();
     }
 
