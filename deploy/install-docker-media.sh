@@ -89,10 +89,13 @@ if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>
     if command -v dnf >/dev/null 2>&1; then
       dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo 2>/dev/null \
         || dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+      # Replace AlmaLinux/RHEL default podman-docker shim cleanly with Docker CE
+      dnf install -y --allowerasing docker-ce docker-ce-cli containerd.io docker-compose-plugin
     else
       yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+      yum remove -y podman-docker 2>/dev/null || true
+      yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
     fi
-    "${PKG_MGR}" install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
   else
     echo "ERROR: Unsupported OS '${OS_ID}'. Install Docker Engine manually and re-run deploy/deploy-all.sh --with-media." >&2
     exit 1

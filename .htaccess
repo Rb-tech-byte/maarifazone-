@@ -1,14 +1,33 @@
 DirectoryIndex public/index.php
 
+<IfModule mod_negotiation.c>
+    Options -MultiViews -Indexes
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Block direct HTTP access to hidden files/dirs (.env, .git, etc.) while allowing ACME .well-known
+    # Preserve Authorization & CSRF headers (Sanctum API & AJAX)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Allow ACME / cPanel AutoSSL validation files directly without Laravel interception
+    RewriteRule ^\.well-known(?:/|$) - [L,NC]
+
+    # Block direct HTTP access to hidden files/dirs (.env, .git, etc.)
     RewriteCond %{REQUEST_URI} (^|/)\. [NC]
-    RewriteCond %{REQUEST_URI} !^/\.well-known/ [NC]
     RewriteRule ^ - [F,L]
 
-    # Dynamically detect the base URI prefix ("/" on vHost root, or "/<subdir>/" in any subfolder)
+    # Block direct HTTP access to sensitive Laravel & deployment internals when docroot is repo root
+    # (Leave /storage/* open so public/storage symlink serves uploaded course thumbnails & logos)
+    RewriteRule ^(?:app|bootstrap|config|database|deploy|docker|resources|routes|tests|vendor)(?:/|$) - [F,L,NC]
+    RewriteRule ^storage/(?:app/private|framework|logs)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:artisan|composer\.(?:json|lock)|package(?:-lock)?\.json|phpunit\.xml|vite\.config\.js|README\.md|SRS-.*\.md)$ - [F,L,NC]
+
+    # Dynamically detect the base URI prefix ("/" on vHost root, or "/<subdir>/" on local WAMP)
     RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
     RewriteRule ^(.*)$ - [E=APP_BASE:%1]
 
@@ -18,13 +37,13 @@ DirectoryIndex public/index.php
     RewriteCond %{ENV:APP_BASE}public::%{REQUEST_URI} ^([^:]+)::\1(?:/(.*))?$ [NC]
     RewriteRule ^ %{ENV:APP_BASE}%2 [R=301,L,NE]
 
-    # Serve existing static/storage/build/package files from public/ silently (vHost root & any subdirectory)
+    # Serve existing static/storage/build/package files from public/ silently
     RewriteCond %{REQUEST_URI} !/public/ [NC]
     RewriteCond %{DOCUMENT_ROOT}%{ENV:APP_BASE}public/$1 -f [OR]
     RewriteCond %{DOCUMENT_ROOT}%{ENV:APP_BASE}public/$1 -l
     RewriteRule ^(.*)$ public/$1 [L]
 
-    # Route all application paths (including "/") straight to Laravel front controller
+    # Route default homepage ("/") and all Laravel application paths smoothly to front controller
     RewriteCond %{REQUEST_URI} !/public/index\.php$ [NC]
     RewriteRule ^ public/index.php [L]
 </IfModule>
