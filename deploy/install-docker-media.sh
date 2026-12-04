@@ -119,6 +119,11 @@ if [[ ! -f /etc/docker/daemon.json ]]; then
 EOF
 fi
 
+# Guard against leftover AlmaLinux/RHEL podman DOCKER_HOST pointing at podman.sock
+if [[ "${DOCKER_HOST:-}" == *podman* ]]; then
+  unset DOCKER_HOST
+fi
+
 systemctl enable --now docker
 docker info >/dev/null
 echo "Docker daemon is running: $(docker --version)"

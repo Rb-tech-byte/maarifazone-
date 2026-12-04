@@ -315,6 +315,11 @@ gen_secret() {
   fi
 }
 
+# Guard against leftover AlmaLinux/RHEL podman DOCKER_HOST pointing at podman.sock
+if [[ "${DOCKER_HOST:-}" == *podman* ]] && [[ -S /var/run/docker.sock ]]; then
+  unset DOCKER_HOST
+fi
+
 # Detect whether Docker Media Platform should run
 DOCKER_AVAILABLE="false"
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
