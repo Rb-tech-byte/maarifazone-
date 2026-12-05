@@ -345,5 +345,14 @@ class SovereignMediaVaultTest extends TestCase
             ->assertHeader('Content-Security-Policy', 'frame-ancestors *')
             ->assertSee('mzEmbedVideo', false)
             ->assertSee($course->title, false);
+
+        // Catalog course cards dynamically render inline player & Share/Embed for any course
+        $catalogRes = $this->get(route('courses.index'));
+        $catalogRes->assertOk()
+            ->assertSee('data-mz-card-player="1"', false)
+            ->assertSee('data-mz-card-play', false)
+            ->assertSee('data-mz-card-share="link"', false)
+            ->assertSee('course-card-player.js', false)
+            ->assertSee("/media/{$introAsset->uuid}/player-config", false);
     }
 }

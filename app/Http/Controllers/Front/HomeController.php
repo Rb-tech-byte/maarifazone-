@@ -100,7 +100,8 @@ class HomeController extends Controller
             ->with([
                 'instructor:id,name,profile_photo',
                 'categoryRelation:id,name,slug',
-                'topics.lessons',
+                'introMediaAsset',
+                'topics.lessons.videoMediaAsset',
             ])
             ->withAvg('reviews as average_rating', 'rating')
             ->withCount([
@@ -120,7 +121,8 @@ class HomeController extends Controller
             ->with([
                 'instructor:id,name,profile_photo',
                 'categoryRelation:id,name,slug',
-                'topics.lessons',
+                'introMediaAsset',
+                'topics.lessons.videoMediaAsset',
             ])
             ->withAvg('reviews as average_rating', 'rating')
             ->withCount([

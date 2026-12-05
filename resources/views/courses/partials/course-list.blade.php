@@ -23,40 +23,143 @@
                 : 0;
 
             $instructorName = $course->instructor->name ?? __('frontend.unknown_instructor');
-            $instructorAvatar = $course->instructor->profile_photo_url ?? null;
             $initials = collect(explode(' ', trim($instructorName)))
                 ->filter()
                 ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
                 ->take(2)
                 ->implode('');
+
+            $previewAsset = $course->resolvePreviewMediaAsset();
+            $previewUuid = $previewAsset?->uuid ?? '';
+            $previewConfigUrl = $previewUuid ? route('media.player.config', ['uuid' => $previewUuid]) : '';
+            $previewHlsUrl = ($previewAsset && $previewAsset->isHlsReady()) ? route('media.hls.playlist', ['uuid' => $previewUuid]) : '';
+            $previewStreamUrl = $previewUuid ? route('media.stream', ['uuid' => $previewUuid]) : '';
+            $courseShowUrl = route('courses.show', $course->id);
         @endphp
         <div class="{{ $colClass ?? 'col-xl-4 col-md-6' }}">
-            <div class="maarifazone-catalog-card">
-                <div class="maarifazone-catalog-card__thumb">
-                    <a href="{{ route('courses.show', $course->id) }}" class="maarifazone-catalog-card__thumb-link">
-                        <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" loading="lazy">
-                    </a>
+            <div class="maarifazone-catalog-card mz-course-card-player"
+                 data-mz-card-player="1"
+                 data-course-id="{{ $course->id }}"
+                 data-course-url="{{ $courseShowUrl }}"
+                 data-course-title="{{ $course->title }}"
+                 data-poster="{{ $course->thumbnail }}"
+                 data-asset-uuid="{{ $previewUuid }}"
+                 data-config-url="{{ $previewConfigUrl }}"
+                 data-hls-url="{{ $previewHlsUrl }}"
+                 data-stream-url="{{ $previewStreamUrl }}">
 
-                    <div class="maarifazone-catalog-card__badges-tl">
-                        @if($course->category)
-                            <span class="maarifazone-catalog-card__badge-cat">{{ $course->category }}</span>
+                <div class="maarifazone-catalog-card__thumb mz-card-thumb-stage">
+                    <div class="mz-card-poster-view">
+                        <a href="{{ $courseShowUrl }}" class="maarifazone-catalog-card__thumb-link">
+                            <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" loading="lazy">
+                        </a>
+
+                        <div class="maarifazone-catalog-card__badges-tl">
+                            @if($course->category)
+                                <span class="maarifazone-catalog-card__badge-cat">{{ $course->category }}</span>
+                            @endif
+                            <span class="maarifazone-catalog-card__badge-cat" style="background:#f99f1e;color:#fff;">Online</span>
+                        </div>
+
+                        <div class="maarifazone-catalog-card__badges-tr">
+                            @if($isFree)
+                                <span class="maarifazone-catalog-card__badge-free">{{ __('frontend.free') }}</span>
+                            @elseif($hasDiscount)
+                                <span class="maarifazone-catalog-card__badge-discount">-{{ $discountPercent }}%</span>
+                            @elseif($course->is_live_course)
+                                <span class="maarifazone-catalog-card__badge-discount">Live</span>
+                            @endif
+                        </div>
+
+                        @if($previewUuid)
+                            <button type="button"
+                                    class="mz-card-play-btn"
+                                    data-mz-card-play
+                                    title="Preview {{ $course->title }}"
+                                    aria-label="Preview {{ $course->title }}">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M7.5 4.86C7.5 3.74 8.72 3.05 9.68 3.63L20.14 9.77C21.08 10.32 21.08 11.68 20.14 12.23L9.68 18.37C8.72 18.95 7.5 18.26 7.5 17.14V4.86Z"/>
+                                </svg>
+                            </button>
                         @endif
-                        <span class="maarifazone-catalog-card__badge-cat" style="background:#f99f1e;color:#fff;">Online</span>
+
+                        <button type="button"
+                                class="maarifazone-catalog-card__wish-btn mz-card-share-trigger"
+                                data-mz-card-share="link"
+                                title="Share or embed {{ $course->title }}"
+                                aria-label="Share {{ $course->title }}">
+                            <i class="fa-solid fa-share-nodes"></i>
+                        </button>
                     </div>
 
-                    <div class="maarifazone-catalog-card__badges-tr">
-                        @if($isFree)
-                            <span class="maarifazone-catalog-card__badge-free">{{ __('frontend.free') }}</span>
-                        @elseif($hasDiscount)
-                            <span class="maarifazone-catalog-card__badge-discount">-{{ $discountPercent }}%</span>
-                        @elseif($course->is_live_course)
-                            <span class="maarifazone-catalog-card__badge-discount">Live</span>
+                    <!-- Inline Video Stage (replaces card thumbnail in-place, zero floating modal) -->
+                    <div class="mz-card-player-stage d-none" data-mz-card-stage></div>
+                </div>
+
+                <!-- Slim Integrated Card Control Bar (visible only while playing inside this card) -->
+                <div class="mz-card-cinema-bar d-none" data-mz-card-bar>
+                    <div class="mz-card-cinema-bar__left">
+                        <span class="mz-card-cinema-bar__dot" aria-hidden="true"></span>
+                        <select class="mz-card-mini-select" data-mz-card-speed title="Playback speed" aria-label="Playback speed">
+                            <option value="0.75">0.75&times;</option>
+                            <option value="1" selected>1&times;</option>
+                            <option value="1.25">1.25&times;</option>
+                            <option value="1.5">1.5&times;</option>
+                            <option value="2">2&times;</option>
+                        </select>
+                        <select class="mz-card-mini-select d-none" data-mz-card-quality title="Video quality" aria-label="Video quality">
+                            <option value="auto" selected>Auto &middot; HD</option>
+                        </select>
+                    </div>
+                    <div class="mz-card-cinema-bar__right">
+                        <button type="button" class="mz-card-mini-btn" data-mz-card-share="link" title="Share link" aria-label="Share link">
+                            <i class="fa-solid fa-share-nodes"></i>
+                        </button>
+                        @if($previewUuid)
+                            <button type="button" class="mz-card-mini-btn" data-mz-card-share="embed" title="Embed code" aria-label="Embed code">
+                                <i class="fa-solid fa-code"></i>
+                            </button>
                         @endif
+                        <button type="button" class="mz-card-mini-btn" data-mz-card-close title="Close preview" aria-label="Close preview">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Compact Inline Share & Embed Tray (opens cleanly inside the card — zero floating modal) -->
+                <div class="mz-card-share-tray d-none" data-mz-card-share-tray>
+                    <div class="mz-card-share-tray__head">
+                        <div class="mz-card-share-tabs">
+                            <button type="button" class="mz-card-share-tab is-active" data-mz-card-tab="link">
+                                <i class="fa-solid fa-link me-1"></i> Share
+                            </button>
+                            @if($previewUuid)
+                                <button type="button" class="mz-card-share-tab" data-mz-card-tab="embed">
+                                    <i class="fa-solid fa-code me-1"></i> Embed
+                                </button>
+                            @endif
+                        </div>
+                        <button type="button" class="mz-card-mini-btn" data-mz-card-share-close aria-label="Close share options">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
                     </div>
 
-                    <a href="{{ route('courses.show', $course->id) }}" class="maarifazone-catalog-card__wish-btn" title="{{ $course->title }}">
-                        <i class="fa-solid fa-heart"></i>
-                    </a>
+                    <div data-mz-card-pane="link">
+                        <div class="mz-card-share-row">
+                            <input type="text" class="mz-card-share-input" data-mz-card-share-input readonly value="{{ $courseShowUrl }}">
+                            <button type="button" class="mz-card-copy-btn" data-mz-card-copy="link">Copy</button>
+                        </div>
+                        <div class="mz-card-share-socials" data-mz-card-socials></div>
+                    </div>
+
+                    @if($previewUuid)
+                        <div class="d-none" data-mz-card-pane="embed">
+                            <div class="mz-card-share-row">
+                                <textarea class="mz-card-embed-input" data-mz-card-embed-input readonly rows="2"></textarea>
+                                <button type="button" class="mz-card-copy-btn" data-mz-card-copy="embed">Copy</button>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="maarifazone-catalog-card__body">
@@ -73,7 +176,7 @@
                     </div>
 
                     <h4 class="maarifazone-catalog-card__title">
-                        <a href="{{ route('courses.show', $course->id) }}">{{ $course->title }}</a>
+                        <a href="{{ $courseShowUrl }}">{{ $course->title }}</a>
                     </h4>
 
                     <div class="maarifazone-catalog-card__instructor">
@@ -114,7 +217,7 @@
                                 Apply
                             </a>
                         @else
-                            <a href="{{ route('courses.show', $course->id) }}" class="maarifazone-catalog-card__view-btn">
+                            <a href="{{ $courseShowUrl }}" class="maarifazone-catalog-card__view-btn">
                                 View
                             </a>
                         @endif

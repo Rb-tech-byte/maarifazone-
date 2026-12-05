@@ -346,6 +346,44 @@ class Course extends Model
     }
 
     /**
+     * Dynamically resolve the best playable preview MediaAsset for any course card or hero stage.
+     * Priority: course intro video -> first free/preview video lesson (works automatically for new courses).
+     */
+    public function resolvePreviewMediaAsset(): ?MediaAsset
+    {
+        if ($this->intro_media_asset_id) {
+            $intro = $this->relationLoaded('introMediaAsset')
+                ? $this->introMediaAsset
+                : $this->introMediaAsset()->first();
+            if ($intro) {
+                return $intro;
+            }
+        }
+
+        if ($this->relationLoaded('topics')) {
+            foreach ($this->topics as $topic) {
+                if (! $topic->relationLoaded('lessons')) {
+                    continue;
+                }
+                foreach ($topic->lessons as $lesson) {
+                    $isOpenPreview = (bool) ($lesson->is_preview || $lesson->is_free || $topic->is_free || (float) ($topic->price ?? 0) <= 0);
+                    if (! $isOpenPreview || ! $lesson->video_media_asset_id) {
+                        continue;
+                    }
+                    $asset = $lesson->relationLoaded('videoMediaAsset')
+                        ? $lesson->videoMediaAsset
+                        : $lesson->videoMediaAsset()->first();
+                    if ($asset) {
+                        return $asset;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Accessor for computed Intro video url attribute.
      */
     public function getIntroVideoUrlAttribute()

@@ -2072,6 +2072,7 @@
                     if (posterState) posterState.classList.remove('d-none');
                     if (controlBar) controlBar.classList.add('d-none');
                 }
+                window.mzStopHeroPreviewPlayer = disposeInlinePlayer;
 
                 function populateQualityMenu(resolutions) {
                     if (!qualitySelect) return;
@@ -2176,6 +2177,9 @@
                     }
 
                     disposeInlinePlayer();
+                    if (typeof window.mzStopAllCardPlayers === 'function') {
+                        window.mzStopAllCardPlayers(null);
+                    }
 
                     if (posterState) posterState.classList.add('d-none');
                     playerWrap.classList.remove('d-none');
@@ -2344,6 +2348,9 @@
                 });
                 $('#mzInlineCloseBtn').on('click', function() {
                     disposeInlinePlayer();
+                    if (typeof window.mzStopAllCardPlayers === 'function') {
+                        window.mzStopAllCardPlayers(null);
+                    }
                     if (shareTray) shareTray.classList.add('d-none');
                 });
                 $(document).on('click', '.mz-share-tab', function() {

@@ -50,6 +50,7 @@
     {!! ToastMagic::styles() !!}
 
     @stack('styles')
+    @include('partials.course-card-player-assets')
     @include('partials.dynamic-styles')
 
     @if($customCss = custom_scripts('custom_css'))
@@ -118,6 +119,11 @@
     @endif
 
     @stack('scripts')
+    <script src="{{ asset('assets/front/js/course-card-player.js') }}" defer
+            data-mz-card-engine="1"
+            data-vjs-css="{{ asset('assets/front/css/video-js.css') }}"
+            data-vjs-js="{{ asset('assets/front/js/video.min.js') }}"
+            data-vhs-js="{{ asset('assets/front/js/videojs-http-streaming.min.js') }}"></script>
 </body>
 
 </html>

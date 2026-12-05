@@ -27,7 +27,7 @@ class CoursesController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Course::with(['instructor', 'topics.lessons'])
+        $query = Course::with(['instructor', 'introMediaAsset', 'topics.lessons.videoMediaAsset'])
             ->where('status', 'published')
             ->where('visibility', 'public');
 
@@ -259,7 +259,7 @@ class CoursesController extends Controller
             1 => $reviews->where('rating', 1)->count(),
         ];
 
-        $relatedCourses = Course::with(['instructor', 'topics.lessons', 'reviews'])
+        $relatedCourses = Course::with(['instructor', 'introMediaAsset', 'topics.lessons.videoMediaAsset', 'reviews'])
             ->where('status', 'published')
             ->where('visibility', 'public')
             ->where('id', '!=', $course->id)
