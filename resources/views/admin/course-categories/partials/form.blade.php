@@ -12,6 +12,33 @@
                 </div>
                 <div class="card-body">
                     <div class="form-group">
+                        <label for="parent_id">Parent Category <small class="text-muted">(leave blank for a Main Category)</small></label>
+                        <select id="parent_id" name="parent_id"
+                            class="form-control @error('parent_id') is-invalid @enderror"
+                            {{ !empty($hasChildren) ? 'disabled' : '' }}>
+                            <option value="">— None (Main / Top-Level Category) —</option>
+                            @foreach (($parentOptions ?? []) as $parentOpt)
+                                <option value="{{ $parentOpt->id }}"
+                                    {{ (string) ($formDefaults['parent_id'] ?? '') === (string) $parentOpt->id ? 'selected' : '' }}>
+                                    {{ $parentOpt->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if (!empty($hasChildren))
+                            <small class="form-text text-warning">
+                                <i class="fas fa-info-circle"></i> This category already has subcategories, so it must remain a main category.
+                            </small>
+                        @else
+                            <small class="form-text text-muted">
+                                Select a parent category to create a subcategory (e.g., <strong>Development &rsaquo; Web &amp; Laravel</strong>).
+                            </small>
+                        @endif
+                        @error('parent_id')
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="form-group">
                         <label for="name">Name <span class="text-danger">*</span></label>
                         <input type="text" id="name" name="name"
                             class="form-control @error('name') is-invalid @enderror"
@@ -36,7 +63,7 @@
                             <label for="icon">Icon</label>
                             <input type="text" id="icon" name="icon"
                                 class="form-control @error('icon') is-invalid @enderror"
-                                value="{{ old('icon', $category->icon) }}" placeholder="Optional icon class or URL">
+                                value="{{ old('icon', $category->icon) }}" placeholder="e.g. fas fa-code">
                             @error('icon')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror

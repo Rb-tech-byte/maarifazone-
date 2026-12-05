@@ -912,7 +912,10 @@ class CourseBuilderController extends Controller
     private function builderFormData(?Course $course = null): array
     {
         $categoryOptions = CourseCategory::query()
+            ->with('parent:id,name')
             ->where('is_active', true)
+            ->orderByRaw('COALESCE(parent_id, id) ASC')
+            ->orderByRaw('CASE WHEN parent_id IS NULL THEN 0 ELSE 1 END ASC')
             ->orderBy('display_order')
             ->orderBy('name')
             ->get();

@@ -825,7 +825,11 @@
                                         @foreach ($categoryOptions as $option)
                                             <option value="{{ $option->id }}"
                                                 {{ (string) $selectedCategoryId === (string) $option->id ? 'selected' : '' }}>
-                                                {{ $option->name }}
+                                                @if ($option->parent)
+                                                    &nbsp;&nbsp;&rdsh; {{ $option->parent->name }} &rsaquo; {{ $option->name }}
+                                                @else
+                                                    {{ $option->name }}
+                                                @endif
                                             </option>
                                         @endforeach
                                     </select>

@@ -32,7 +32,29 @@ class CoursesController extends Controller
             ->where('visibility', 'public');
 
         if ($request->has('category') && $request->category) {
-            $query->where('category', $request->category);
+            $selectedCat = trim((string) $request->category);
+            $matchedCategory = \App\Models\CourseCategory::with('children')
+                ->where('name', $selectedCat)
+                ->orWhere('slug', $selectedCat)
+                ->first();
+
+            if ($matchedCategory) {
+                $matchingIds = collect([$matchedCategory->id])
+                    ->merge($matchedCategory->children->pluck('id'))
+                    ->unique()
+                    ->all();
+                $matchingNames = collect([$selectedCat, $matchedCategory->name])
+                    ->merge($matchedCategory->children->pluck('name'))
+                    ->unique()
+                    ->all();
+
+                $query->where(function ($catQ) use ($matchingIds, $matchingNames) {
+                    $catQ->whereIn('course_category_id', $matchingIds)
+                        ->orWhereIn('category', $matchingNames);
+                });
+            } else {
+                $query->where('category', $selectedCat);
+            }
         }
 
         if ($request->has('language') && $request->language) {
