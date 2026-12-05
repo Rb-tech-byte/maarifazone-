@@ -492,6 +492,8 @@ class SyncCoursesToRustFs extends Command
             }
             $targetBucket = $cfg['r2']['bucket_hls'] ?: 'maarifa23';
             $docsBucket = $cfg['rustfs']['bucket_docs'] ?: 'maarifazone-docs';
+            $mirrored = 0;
+            $lastErr = null;
             foreach (['catalog/courses.json', 'catalog/courses.ndjson', 'catalog/lessons.json', 'catalog/media_assets.json'] as $key) {
                 try {
                     $obj = $rustfs->getObject(['Bucket' => $docsBucket, 'Key' => $key]);
@@ -502,11 +504,16 @@ class SyncCoursesToRustFs extends Command
                         'ContentType' => str_ends_with($key, '.json') ? 'application/json' : 'application/x-ndjson',
                         'CacheControl' => 'public, max-age=300',
                     ]);
-                } catch (Throwable) {
-                    // skip missing catalog file
+                    $mirrored++;
+                } catch (Throwable $ex) {
+                    $lastErr = $ex->getMessage();
                 }
             }
-            $this->line("  + Mirrored course & media catalog manifests to Cloudflare R2 ({$targetBucket}/catalog/*).");
+            if ($mirrored > 0) {
+                $this->line("  + Mirrored {$mirrored} course & media catalog manifest(s) to Cloudflare R2 ({$targetBucket}/catalog/*).");
+            } elseif ($lastErr) {
+                $this->warn('  ! Catalog manifest R2 mirror error: ' . $lastErr);
+            }
         } catch (Throwable $e) {
             $this->warn('  ! Catalog manifest R2 mirror warning: ' . $e->getMessage());
         }

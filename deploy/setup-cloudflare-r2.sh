@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Maarifazone Hybrid RustFS + Cloudflare R2 Zero-Latency Edge Cluster Setup
+# Maarifazone All-in-One Cloudflare Edge + DNS + R2 Custom Domain + RustFS Setup
 #
 # PUBLIC REPO SAFE: Never commit R2 keys or Cloudflare API tokens to Git.
-# Configures Laravel .env + Docker FFmpeg Worker .env, verifies Cloudflare token,
-# pulls pre-built GHCR worker (--no-build), applies R2 HLS CORS policy, and
-# mirrors all courses, AES-128 HLS streams, PDFs & catalog manifests to R2.
+# Automates end-to-end via Cloudflare API v4:
+#   1. Verifies API token & inspects R2 bucket `maarifa23`
+#   2. Resolves Cloudflare Zone ID for `maarifa23.com`
+#   3. Upserts DNS A records -> server IP (maarifa23.com, www, media-console, media-api, media-mcp)
+#   4. Attaches R2 Custom Edge Domain (`cdn.maarifa23.com`) to bucket `maarifa23`
+#   5. Applies R2 browser HLS CORS policy (allows maarifa23.com & media-console)
+#   6. Tunes Cloudflare Zone SSL (`full`), Always-HTTPS, HTTP/3 (QUIC), 0-RTT, Brotli, Early Hints
+#   7. Syncs Laravel .env + Docker FFmpeg Worker .env & mirrors all RustFS media -> R2
 #
 # Usage:
 #   bash /home/maarifa23/public_html/deploy/setup-cloudflare-r2.sh \
+#     --domain="maarifa23.com" \
+#     --server-ip="161.97.131.194" \
 #     --account-id="<CF_ACCOUNT_ID>" \
 #     --access-key="<R2_ACCESS_KEY_ID>" \
 #     --secret-key="<R2_SECRET_ACCESS_KEY>" \
 #     --bucket="maarifa23" \
+#     --cdn-domain="cdn.maarifa23.com" \
 #     --public-url="https://pub-xxxx.r2.dev" \
 #     --api-token="<CF_API_TOKEN>"
 # ==============================================================================
@@ -22,6 +30,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${APP_DIR}"
 
+DOMAIN="${DOMAIN:-maarifa23.com}"
+SERVER_IP="${SERVER_IP:-161.97.131.194}"
+CDN_DOMAIN="${CDN_DOMAIN:-cdn.maarifa23.com}"
 CF_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-}"
 R2_ACCESS_KEY="${CLOUDFLARE_R2_ACCESS_KEY_ID:-}"
 R2_SECRET_KEY="${CLOUDFLARE_R2_SECRET_ACCESS_KEY:-}"
@@ -33,9 +44,13 @@ R2_WAREHOUSE="${CLOUDFLARE_R2_WAREHOUSE:-}"
 CF_API_TOKEN="${CLOUDFLARE_API_TOKEN:-}"
 CPANEL_USER="${CPANEL_USER:-maarifa23}"
 SKIP_PULL="false"
+SKIP_DNS="false"
 
 for arg in "$@"; do
   case "${arg}" in
+    --domain=*) DOMAIN="${arg#*=}" ;;
+    --server-ip=*) SERVER_IP="${arg#*=}" ;;
+    --cdn-domain=*) CDN_DOMAIN="${arg#*=}" ;;
     --account-id=*) CF_ACCOUNT_ID="${arg#*=}" ;;
     --access-key=*) R2_ACCESS_KEY="${arg#*=}" ;;
     --secret-key=*) R2_SECRET_KEY="${arg#*=}" ;;
@@ -47,8 +62,9 @@ for arg in "$@"; do
     --api-token=*) CF_API_TOKEN="${arg#*=}" ;;
     --cpanel-user=*) CPANEL_USER="${arg#*=}" ;;
     --skip-pull) SKIP_PULL="true" ;;
+    --skip-dns) SKIP_DNS="true" ;;
     -h|--help)
-      sed -n '2,20p' "$0"
+      sed -n '2,25p' "$0"
       exit 0
       ;;
     *)
@@ -79,28 +95,194 @@ fi
 PHP_BIN="/opt/cpanel/ea-php83/root/usr/bin/php"
 [[ -x "${PHP_BIN}" ]] || PHP_BIN="$(command -v ea-php83 || command -v php)"
 
-# 1. Verify Cloudflare API token & configure R2 bucket CORS via Cloudflare REST API if supplied
-if [[ -n "${CF_API_TOKEN}" ]] && command -v curl >/dev/null 2>&1; then
-  log "Step 1/5: Verifying Cloudflare API token & setting R2 CORS policy..."
-  VERIFY_OUT="$(curl -s "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/tokens/verify" \
-    -H "Authorization: Bearer ${CF_API_TOKEN}" || true)"
-  if printf '%s' "${VERIFY_OUT}" | grep -q '"success":true'; then
-    echo "  [OK] Cloudflare API token verified active."
-    CORS_OUT="$(curl -s -X PUT "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/r2/buckets/${R2_BUCKET}/cors" \
-      -H "Authorization: Bearer ${CF_API_TOKEN}" \
-      -H "Content-Type: application/json" \
-      --data '{"rules":[{"allowed":{"origins":["https://maarifa23.com","https://www.maarifa23.com","https://media-console.maarifa23.com","http://localhost"],"methods":["GET","HEAD","PUT"],"headers":["*"]},"exposeHeaders":["ETag","Content-Length","Content-Range","Accept-Ranges"],"maxAgeSeconds":86400}]}' || true)"
-    if printf '%s' "${CORS_OUT}" | grep -q '"success":true'; then
-      echo "  [OK] Cloudflare R2 CORS policy applied via REST API."
-    else
-      echo "  [INFO] R2 CORS API note (set in Cloudflare Dashboard -> R2 -> ${R2_BUCKET} -> Settings -> CORS if needed)."
-    fi
-  else
-    echo "  [WARN] Cloudflare token verify response: ${VERIFY_OUT}"
+# ------------------------------------------------------------------------------
+# STEP 1: Full Cloudflare API v4 Provisioning (DNS + R2 Custom Domain + CORS + HTTP/3)
+# ------------------------------------------------------------------------------
+if [[ -n "${CF_API_TOKEN}" ]] && [[ -x "${PHP_BIN}" ]]; then
+  log "Step 1/5: Configuring Cloudflare DNS, R2 Custom Domain (${CDN_DOMAIN}), CORS & Edge Speed via API v4"
+  CF_OUT="$(CF_TOKEN="${CF_API_TOKEN}" \
+    CF_ACC="${CF_ACCOUNT_ID}" \
+    CF_DOMAIN="${DOMAIN}" \
+    CF_IP="${SERVER_IP}" \
+    CF_BUCKET="${R2_BUCKET}" \
+    CF_CDN="${CDN_DOMAIN}" \
+    CF_SKIP_DNS="${SKIP_DNS}" \
+    "${PHP_BIN}" <<'EOPHP'
+<?php
+$token = getenv('CF_TOKEN');
+$acc = getenv('CF_ACC');
+$domain = getenv('CF_DOMAIN');
+$ip = getenv('CF_IP');
+$bucket = getenv('CF_BUCKET');
+$cdnDomain = getenv('CF_CDN');
+$skipDns = getenv('CF_SKIP_DNS') === 'true';
+
+function cfReq(string $method, string $path, ?array $payload = null): array {
+    global $token;
+    $ch = curl_init('https://api.cloudflare.com/client/v4' . $path);
+    $headers = [
+        'Authorization: Bearer ' . $token,
+        'Content-Type: application/json',
+    ];
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_TIMEOUT => 20,
+    ]);
+    if ($payload !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
+    }
+    $raw = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    $decoded = json_decode((string) $raw, true) ?: [];
+    $decoded['_http'] = $code;
+    return $decoded;
+}
+
+// 1. Verify token
+$verify = cfReq('GET', "/accounts/{$acc}/tokens/verify");
+if (!empty($verify['success'])) {
+    echo "  [OK] Cloudflare API token verified active.\n";
+} else {
+    echo "  [WARN] Token verify: " . json_encode($verify['errors'] ?? $verify) . "\n";
+}
+
+// 2. Inspect R2 bucket via Cloudflare API
+$bkt = cfReq('GET', "/accounts/{$acc}/r2/buckets/{$bucket}");
+if (!empty($bkt['success'])) {
+    $loc = $bkt['result']['location'] ?? 'auto';
+    echo "  [OK] Cloudflare R2 bucket '{$bucket}' verified via API (location: {$loc}).\n";
+} else {
+    echo "  [WARN] R2 bucket lookup: " . json_encode($bkt['errors'] ?? []) . "\n";
+}
+
+// 3. Apply R2 CORS Policy via Cloudflare REST API v4
+$corsPayload = [
+    'rules' => [[
+        'allowed' => [
+            'origins' => [
+                "https://{$domain}",
+                "https://www.{$domain}",
+                "https://media-console.{$domain}",
+                "https://{$cdnDomain}",
+                'http://localhost',
+            ],
+            'methods' => ['GET', 'HEAD', 'PUT'],
+            'headers' => ['*'],
+        ],
+        'exposeHeaders' => ['ETag', 'Content-Length', 'Content-Range', 'Accept-Ranges'],
+        'maxAgeSeconds' => 86400,
+    ]],
+];
+$corsRes = cfReq('PUT', "/accounts/{$acc}/r2/buckets/{$bucket}/cors", $corsPayload);
+if (!empty($corsRes['success'])) {
+    echo "  [OK] R2 CORS policy applied to bucket '{$bucket}'.\n";
+} else {
+    echo "  [WARN] R2 CORS API response (HTTP {$corsRes['_http']}): " . json_encode($corsRes['errors'] ?? []) . "\n";
+}
+
+// 4. Resolve Zone ID for domain
+$zones = cfReq('GET', "/zones?name=" . urlencode($domain));
+$zoneId = $zones['result'][0]['id'] ?? '';
+if ($zoneId === '') {
+    echo "  [WARN] Could not resolve Cloudflare Zone ID for '{$domain}': " . json_encode($zones['errors'] ?? []) . "\n";
+    exit(0);
+}
+echo "  [OK] Resolved Cloudflare Zone ID for {$domain}: {$zoneId}\n";
+
+// 5. Upsert all DNS A records -> server IP
+if (!$skipDns && $ip !== '') {
+    $records = [
+        ['name' => $domain, 'proxied' => true],
+        ['name' => "www.{$domain}", 'proxied' => true],
+        ['name' => "media-console.{$domain}", 'proxied' => true],
+        ['name' => "media-api.{$domain}", 'proxied' => true],
+        ['name' => "media-mcp.{$domain}", 'proxied' => true],
+    ];
+    foreach ($records as $rec) {
+        $existing = cfReq('GET', "/zones/{$zoneId}/dns_records?type=A&name=" . urlencode($rec['name']));
+        $existingId = $existing['result'][0]['id'] ?? '';
+        $body = [
+            'type' => 'A',
+            'name' => $rec['name'],
+            'content' => $ip,
+            'ttl' => 1,
+            'proxied' => $rec['proxied'],
+        ];
+        if ($existingId !== '') {
+            $res = cfReq('PUT', "/zones/{$zoneId}/dns_records/{$existingId}", $body);
+            $verb = 'Updated';
+        } else {
+            $res = cfReq('POST', "/zones/{$zoneId}/dns_records", $body);
+            $verb = 'Created';
+        }
+        if (!empty($res['success'])) {
+            echo "  [OK] DNS A {$verb}: {$rec['name']} -> {$ip} (proxied)\n";
+        } else {
+            echo "  [WARN] DNS A failed for {$rec['name']}: " . json_encode($res['errors'] ?? []) . "\n";
+        }
+    }
+}
+
+// 6. Attach Custom Edge Domain (cdn.maarifa23.com) directly to R2 bucket
+if ($cdnDomain !== '') {
+    $customList = cfReq('GET', "/accounts/{$acc}/r2/buckets/{$bucket}/domains/custom");
+    $alreadyAttached = false;
+    foreach (($customList['result']['domains'] ?? []) as $d) {
+        if (strtolower((string) ($d['domain'] ?? '')) === strtolower($cdnDomain)) {
+            $alreadyAttached = true;
+            break;
+        }
+    }
+    if ($alreadyAttached) {
+        echo "  [OK] R2 Custom Edge Domain already attached: https://{$cdnDomain}\n";
+        echo "CF_PROMOTED_CDN=https://{$cdnDomain}\n";
+    } else {
+        $attach = cfReq('POST', "/accounts/{$acc}/r2/buckets/{$bucket}/domains/custom", [
+            'domain' => $cdnDomain,
+            'enabled' => true,
+            'zoneId' => $zoneId,
+            'minTLS' => '1.2',
+        ]);
+        if (!empty($attach['success'])) {
+            echo "  [OK] Attached R2 Custom Edge Domain: https://{$cdnDomain} -> bucket '{$bucket}'\n";
+            echo "CF_PROMOTED_CDN=https://{$cdnDomain}\n";
+        } else {
+            echo "  [WARN] R2 Custom Domain attach (HTTP {$attach['_http']}): " . json_encode($attach['errors'] ?? []) . "\n";
+        }
+    }
+}
+
+// 7. Tune Cloudflare Zone SSL & Low-Latency Edge Performance
+$settings = [
+    'ssl' => 'full',
+    'always_use_https' => 'on',
+    'http3' => 'on',
+    '0rtt' => 'on',
+    'brotli' => 'on',
+    'early_hints' => 'on',
+];
+foreach ($settings as $key => $val) {
+    $r = cfReq('PATCH', "/zones/{$zoneId}/settings/{$key}", ['value' => $val]);
+    if (!empty($r['success'])) {
+        echo "  [OK] Cloudflare Edge setting '{$key}' = {$val}\n";
+    }
+}
+EOPHP
+)"
+  printf '%s\n' "${CF_OUT}" | grep -v '^CF_PROMOTED_CDN=' || true
+  PROMOTED_CDN="$(printf '%s\n' "${CF_OUT}" | sed -n 's/^CF_PROMOTED_CDN=//p' | tail -n 1 || true)"
+  if [[ -n "${PROMOTED_CDN}" ]]; then
+    echo "  [OK] Upgrading active R2 Edge CDN URL -> ${PROMOTED_CDN}"
+    R2_PUBLIC_URL="${PROMOTED_CDN}"
   fi
 fi
 
-# 2. Write synchronized Cloudflare R2 + Basin Catalog settings into Laravel .env
+# ------------------------------------------------------------------------------
+# STEP 2: Write Synchronized Settings to Laravel .env (chmod 600)
+# ------------------------------------------------------------------------------
 log "Step 2/5: Writing Hybrid RustFS + Cloudflare R2 settings to ${APP_DIR}/.env"
 ENV_FILE="${APP_DIR}/.env" \
 W_ACC="${CF_ACCOUNT_ID}" \
@@ -155,7 +337,9 @@ EOPHP
 chmod 600 "${APP_DIR}/.env"
 chown "${CPANEL_USER}:${CPANEL_USER}" "${APP_DIR}/.env" 2>/dev/null || true
 
-# 3. Sync Docker Media Platform .env & refresh pre-built FFmpeg Worker (--no-build)
+# ------------------------------------------------------------------------------
+# STEP 3: Sync Docker Media Platform .env & Refresh Pre-Built FFmpeg Worker
+# ------------------------------------------------------------------------------
 MEDIA_DIR="${APP_DIR}/docker/media-platform"
 MEDIA_ENV="${MEDIA_DIR}/.env"
 COMPOSE_FILE="${MEDIA_DIR}/docker-compose.prod.yml"
@@ -198,14 +382,22 @@ EOPHP
   docker compose -f "${COMPOSE_FILE}" --env-file "${MEDIA_ENV}" up -d --no-build --force-recreate ffmpeg-worker
 fi
 
-# 4. Refresh Laravel caches & sync CORS + all RustFS HLS streams/PDFs/catalog to Cloudflare R2
+# ------------------------------------------------------------------------------
+# STEP 4: Cache Laravel Config & Mirror All RustFS Media -> Cloudflare R2
+# ------------------------------------------------------------------------------
 log "Step 4/5: Caching Laravel config & mirroring RustFS Vault -> Cloudflare R2 (${R2_BUCKET})"
 "${PHP_BIN}" artisan config:cache --no-interaction
 "${PHP_BIN}" artisan view:clear --no-interaction
 CACHE_STORE=array "${PHP_BIN}" artisan media:sync-rustfs-catalog --no-interaction
 
-# 5. Live Cluster Health Verification
+# ------------------------------------------------------------------------------
+# STEP 5: Live End-to-End Cluster Health Check (PHP S3 + Worker + R2 Edge)
+# ------------------------------------------------------------------------------
 log "Step 5/5: Running Hybrid RustFS + Cloudflare R2 Cluster Health Check"
+if command -v curl >/dev/null 2>&1; then
+  echo "Worker /health : $(curl -s http://127.0.0.1:9005/health || echo unreachable)"
+fi
+
 "${PHP_BIN}" <<'EOPHP'
 <?php
 require 'vendor/autoload.php';
@@ -223,11 +415,12 @@ EOPHP
 
 echo ""
 echo "======================================================================"
-echo " Maarifazone Hybrid RustFS + Cloudflare R2 Edge Cluster is LIVE!"
+echo " Maarifazone Hybrid RustFS + Cloudflare Edge Cluster Complete!"
 echo "----------------------------------------------------------------------"
-echo " R2 Bucket         : ${R2_BUCKET} (WEUR)"
-echo " R2 Edge CDN URL   : ${R2_PUBLIC_URL:-'(presigned URLs)'}"
+echo " Main Platform     : https://${DOMAIN}/"
+echo " R2 Edge Video CDN : ${R2_PUBLIC_URL:-'(presigned URLs)'}"
+echo " Branded Console   : https://media-console.${DOMAIN}/rustfs/console/auth/login/"
+echo " RustFS S3 API     : https://media-api.${DOMAIN}"
+echo " RustFS AI MCP     : https://media-mcp.${DOMAIN}"
 echo " Basin Catalog URI : ${R2_CATALOG_URI}"
-echo " Warehouse Name    : ${R2_WAREHOUSE}"
 echo "======================================================================"
-

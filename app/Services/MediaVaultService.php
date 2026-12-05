@@ -126,6 +126,8 @@ class MediaVaultService
                 'bucket' => $bucket,
                 'endpoint' => $cfg['r2']['endpoint'],
                 'use_path_style_endpoint' => true,
+                'request_checksum_calculation' => 'when_required',
+                'response_checksum_validation' => 'when_required',
                 'visibility' => 'private',
                 'throw' => true,
             ]);
@@ -139,6 +141,8 @@ class MediaVaultService
             'bucket' => $bucket,
             'endpoint' => $cfg['rustfs']['endpoint'],
             'use_path_style_endpoint' => true,
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
             'visibility' => 'private',
             'throw' => true,
         ];
@@ -169,6 +173,8 @@ class MediaVaultService
                 'region' => 'auto',
                 'endpoint' => $cfg['r2']['endpoint'],
                 'use_path_style_endpoint' => true,
+                'request_checksum_calculation' => 'when_required',
+                'response_checksum_validation' => 'when_required',
                 'credentials' => [
                     'key' => $cfg['r2']['access_key'],
                     'secret' => $cfg['r2']['secret_key'],
@@ -192,6 +198,8 @@ class MediaVaultService
             'region' => $cfg['rustfs']['region'] ?: 'us-east-1',
             'endpoint' => $endpoint,
             'use_path_style_endpoint' => true,
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
             'credentials' => [
                 'key' => $cfg['rustfs']['access_key'],
                 'secret' => $cfg['rustfs']['secret_key'],
@@ -515,11 +523,44 @@ class MediaVaultService
 
         try {
             if ($asset->storage_disk === 'rustfs' && ! empty($asset->raw_path)) {
+                $sourceBucket = $asset->raw_bucket ?: $cfg['rustfs']['bucket_docs'];
+                $targetBucket = $cfg['r2']['bucket_docs'] ?: ($cfg['r2']['bucket_hls'] ?: 'maarifa23');
+
+                // 1) Try FFmpeg/R2 worker direct S3-to-S3 copy first (consistent Node AWS SDK v3 R2 path)
+                if (! empty($cfg['worker']['url'])) {
+                    try {
+                        $secretHeader = ($cfg['worker']['webhook_secret'] ?? '') ?: ($cfg['worker']['token'] ?? '');
+                        $http = Http::timeout(30)->withHeaders([
+                            'Authorization' => 'Bearer ' . $secretHeader,
+                            'X-Media-Worker-Secret' => $secretHeader,
+                            'Accept' => 'application/json',
+                        ]);
+                        if ($this->isLoopbackUrl($cfg['worker']['url'])) {
+                            $http = $http->withOptions(['proxy' => '']);
+                        }
+                        $resp = $http->post($cfg['worker']['url'] . '/sync-r2', [
+                            'source_bucket' => $sourceBucket,
+                            'source_key' => $asset->raw_path,
+                            'target_bucket' => $targetBucket,
+                            'target_key' => $asset->raw_path,
+                        ]);
+                        if ($resp->successful() && ! empty($resp->json('synced'))) {
+                            $asset->r2_synced = true;
+                            $asset->r2_bucket = $targetBucket;
+                            $asset->r2_path = $asset->raw_path;
+                            $asset->r2_synced_at = now();
+                            $asset->save();
+                            return true;
+                        }
+                    } catch (Throwable) {
+                        // fall back to direct PHP S3 client below
+                    }
+                }
+
+                // 2) Direct PHP S3 fallback (with R2-compatible when_required checksum config)
                 $rustfs = $this->buildS3Client('rustfs');
                 $r2 = $this->buildS3Client('r2');
                 if ($rustfs && $r2) {
-                    $sourceBucket = $asset->raw_bucket ?: $cfg['rustfs']['bucket_docs'];
-                    $targetBucket = $cfg['r2']['bucket_docs'] ?: ($cfg['r2']['bucket_hls'] ?: 'maarifa23');
                     $obj = $rustfs->getObject([
                         'Bucket' => $sourceBucket,
                         'Key' => $asset->raw_path,
