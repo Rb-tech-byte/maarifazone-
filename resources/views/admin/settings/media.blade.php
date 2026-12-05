@@ -230,7 +230,17 @@
                                             </div>
                                             <div class="form-group col-md-6">
                                                 <label>R2 Bucket Name</label>
-                                                <input type="text" name="r2_bucket_hls" class="form-control" value="{{ old('r2_bucket_hls', $config['r2']['bucket_hls']) }}" placeholder="maarifazone-hls">
+                                                <input type="text" name="r2_bucket_hls" class="form-control" value="{{ old('r2_bucket_hls', $config['r2']['bucket_hls']) }}" placeholder="maarifa23">
+                                            </div>
+                                        </div>
+                                        <div class="form-row">
+                                            <div class="form-group col-md-6">
+                                                <label>R2 Edge Custom Domain / Public URL <small class="text-muted">(0-latency CDN)</small></label>
+                                                <input type="url" name="r2_public_domain" class="form-control" value="{{ old('r2_public_domain', $config['r2']['public_domain']) }}" placeholder="https://cdn.maarifa23.com">
+                                            </div>
+                                            <div class="form-group col-md-6">
+                                                <label>Basin Iceberg Catalog URI <small class="text-muted">(optional)</small></label>
+                                                <input type="url" name="r2_catalog_uri" class="form-control" value="{{ old('r2_catalog_uri', $config['r2']['catalog_uri'] ?? '') }}" placeholder="https://catalog.cloudflarestorage.com/<account>/<bucket>">
                                             </div>
                                         </div>
                                         <div class="form-row mb-0">

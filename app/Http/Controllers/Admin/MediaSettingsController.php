@@ -66,6 +66,8 @@ class MediaSettingsController extends Controller
             'r2_secret_key' => 'nullable|string|max:255',
             'r2_bucket_hls' => 'nullable|string|max:100',
             'r2_bucket_docs' => 'nullable|string|max:100',
+            'r2_catalog_uri' => 'nullable|url|max:255',
+            'r2_warehouse' => 'nullable|string|max:120',
         ]);
 
         $payload = [
@@ -89,8 +91,10 @@ class MediaSettingsController extends Controller
             'r2_endpoint' => ['value' => rtrim((string) ($validated['r2_endpoint'] ?? ''), '/'), 'type' => 'string'],
             'r2_public_domain' => ['value' => rtrim((string) ($validated['r2_public_domain'] ?? ''), '/'), 'type' => 'string'],
             'r2_access_key' => ['value' => $validated['r2_access_key'] ?? '', 'type' => 'string'],
-            'r2_bucket_hls' => ['value' => $validated['r2_bucket_hls'] ?? 'maarifazone-hls', 'type' => 'string'],
-            'r2_bucket_docs' => ['value' => $validated['r2_bucket_docs'] ?? 'maarifazone-docs', 'type' => 'string'],
+            'r2_bucket_hls' => ['value' => $validated['r2_bucket_hls'] ?? 'maarifa23', 'type' => 'string'],
+            'r2_bucket_docs' => ['value' => ($validated['r2_bucket_docs'] ?? '') ?: ($validated['r2_bucket_hls'] ?? 'maarifa23'), 'type' => 'string'],
+            'r2_catalog_uri' => ['value' => rtrim((string) ($validated['r2_catalog_uri'] ?? ''), '/'), 'type' => 'string'],
+            'r2_warehouse' => ['value' => $validated['r2_warehouse'] ?? '', 'type' => 'string'],
         ];
 
         // Only overwrite encrypted secrets when a new non-empty secret is entered

@@ -1,6 +1,20 @@
 @extends('layouts.student')
 
 @push('styles')
+    @php
+        $mzR2PublicDomain = '';
+        try {
+            $mzR2Cfg = app(\App\Services\MediaVaultService::class)->getRuntimeConfig()['r2'] ?? [];
+            if (!empty($mzR2Cfg['enabled']) && !empty($mzR2Cfg['public_domain'])) {
+                $mzR2PublicDomain = rtrim((string) $mzR2Cfg['public_domain'], '/');
+            }
+        } catch (\Throwable $e) {
+        }
+    @endphp
+    @if ($mzR2PublicDomain)
+        <link rel="preconnect" href="{{ $mzR2PublicDomain }}" crossorigin />
+        <link rel="dns-prefetch" href="{{ $mzR2PublicDomain }}" />
+    @endif
     <link href="{{ asset('assets/front/css/video-js.css') }}" rel="stylesheet" />
     <style>
         header, .header-top, .main-header, footer, .footer-section, #back-top, .mouseCursor, .header-2, .mean__menu-wrapper {

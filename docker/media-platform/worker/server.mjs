@@ -12,6 +12,7 @@ import {
   GetObjectCommand,
   PutObjectCommand,
   HeadBucketCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 
 const execFileAsync = promisify(execFile);
@@ -25,12 +26,13 @@ const BUCKET_RAW = process.env.BUCKET_RAW || 'maarifazone-raw';
 const BUCKET_HLS = process.env.BUCKET_HLS || 'maarifazone-hls';
 const BUCKET_DOCS = process.env.BUCKET_DOCS || 'maarifazone-docs';
 
-const R2_ENABLED = String(process.env.CLOUDFLARE_R2_ENABLED || 'false').toLowerCase() === 'true';
-const R2_ENDPOINT = process.env.CLOUDFLARE_R2_ENDPOINT || '';
-const R2_ACCESS_KEY = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || '';
-const R2_SECRET_KEY = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || '';
-const R2_BUCKET = process.env.CLOUDFLARE_R2_BUCKET || 'maarifazone-edge';
+const R2_ENABLED = String(process.env.CLOUDFLARE_R2_ENABLED || process.env.R2_ENABLED || 'false').toLowerCase() === 'true';
+const R2_ENDPOINT = (process.env.CLOUDFLARE_R2_ENDPOINT || process.env.R2_ENDPOINT || '').replace(/\/+$/, '');
+const R2_ACCESS_KEY = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || '';
+const R2_SECRET_KEY = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || '';
+const R2_BUCKET = process.env.CLOUDFLARE_R2_BUCKET || process.env.R2_BUCKET_HLS || 'maarifa23';
 const R2_REGION = process.env.CLOUDFLARE_R2_REGION || 'auto';
+const HLS_SEGMENT_SECONDS = Math.max(2, Math.min(6, Number(process.env.HLS_SEGMENT_SECONDS || 2)));
 
 const DEFAULT_WEBHOOK_URL = process.env.LARAVEL_WEBHOOK_URL || '';
 const WEBHOOK_SECRET = process.env.MEDIA_WEBHOOK_SECRET || '';
@@ -49,7 +51,7 @@ const r2Client = (R2_ENABLED && R2_ENDPOINT && R2_ACCESS_KEY && R2_SECRET_KEY)
   ? new S3Client({
       region: R2_REGION,
       endpoint: R2_ENDPOINT,
-      forcePathStyle: false,
+      forcePathStyle: true,
       credentials: {
         accessKeyId: R2_ACCESS_KEY,
         secretAccessKey: R2_SECRET_KEY,
@@ -108,7 +110,7 @@ async function probeVideo(filePath) {
   const { stdout } = await execFileAsync('ffprobe', [
     '-v', 'error',
     '-select_streams', 'v:0',
-    '-show_entries', 'stream=width,height:format=duration',
+    '-show_entries', 'stream=width,height,r_frame_rate:format=duration',
     '-of', 'json',
     filePath,
   ]);
@@ -116,28 +118,47 @@ async function probeVideo(filePath) {
   const stream = (info.streams && info.streams[0]) || {};
   const duration = Math.round(parseFloat(info.format?.duration || '0')) || 0;
   const height = Number(stream.height || 720);
-  return { duration, height };
+  const fpsRaw = String(stream.r_frame_rate || '24/1');
+  const [num, den] = fpsRaw.split('/').map(Number);
+  const fps = (num && den) ? Math.max(24, Math.min(60, Math.round(num / den))) : 24;
+  return { duration, height, fps };
 }
 
-async function uploadDirectoryToS3(client, bucket, localDir, s3Prefix) {
+async function collectFiles(localDir, s3Prefix) {
+  const files = [];
   const entries = await fsp.readdir(localDir, { withFileTypes: true });
   for (const entry of entries) {
     const full = path.join(localDir, entry.name);
     const key = `${s3Prefix.replace(/\/+$/, '')}/${entry.name}`;
     if (entry.isDirectory()) {
-      await uploadDirectoryToS3(client, bucket, full, key);
+      files.push(...(await collectFiles(full, key)));
     } else if (entry.name.endsWith('.m3u8') || entry.name.endsWith('.ts')) {
-      const contentType = entry.name.endsWith('.m3u8')
-        ? 'application/vnd.apple.mpegurl'
-        : 'video/MP2T';
+      files.push({ full, key, name: entry.name });
+    }
+  }
+  return files;
+}
+
+async function uploadDirectoryToS3(client, bucket, localDir, s3Prefix, isEdgeCdn = false) {
+  const files = await collectFiles(localDir, s3Prefix);
+  const concurrency = 6;
+  for (let i = 0; i < files.length; i += concurrency) {
+    const batch = files.slice(i, i + concurrency);
+    await Promise.all(batch.map(async ({ full, key, name }) => {
+      const isSegment = name.endsWith('.ts');
+      const contentType = isSegment ? 'video/MP2T' : 'application/vnd.apple.mpegurl';
+      const cacheControl = isSegment
+        ? 'public, max-age=31536000, immutable'
+        : (isEdgeCdn ? 'public, max-age=60' : 'private, max-age=60');
       const body = await fsp.readFile(full);
       await client.send(new PutObjectCommand({
         Bucket: bucket,
         Key: key,
         Body: body,
         ContentType: contentType,
+        CacheControl: cacheControl,
       }));
-    }
+    }));
   }
 }
 
@@ -148,6 +169,7 @@ async function processTranscodeJob(job) {
     raw_key,
     hls_bucket = BUCKET_HLS,
     hls_prefix = `hls/${asset_uuid}`,
+    r2_bucket = R2_BUCKET,
     webhook_url = DEFAULT_WEBHOOK_URL,
   } = job;
 
@@ -157,11 +179,12 @@ async function processTranscodeJob(job) {
   await fsp.mkdir(outDir, { recursive: true });
 
   try {
-    console.log(`[worker] Starting HLS job for ${asset_uuid} (${raw_bucket}/${raw_key})`);
+    console.log(`[worker] Starting low-latency HLS job for ${asset_uuid} (${raw_bucket}/${raw_key})`);
     const obj = await rustfsClient.send(new GetObjectCommand({ Bucket: raw_bucket, Key: raw_key }));
     await pipeline(obj.Body, fs.createWriteStream(inputPath));
 
-    const { duration, height } = await probeVideo(inputPath);
+    const { duration, height, fps } = await probeVideo(inputPath);
+    const gopSize = Math.max(24, Math.round(fps * HLS_SEGMENT_SECONDS));
 
     // Build AES-128 key + keyinfo for FFmpeg encryption
     const keyBytes = crypto.randomBytes(16);
@@ -172,14 +195,15 @@ async function processTranscodeJob(job) {
     // Placeholder key URI rewritten dynamically per scholar by Laravel MediaStreamController
     await fsp.writeFile(keyInfoPath, `KEY_URI_PLACEHOLDER\n${keyFilePath}\n${ivHex}\n`, 'utf8');
 
-    // Select ladder without upscaling
+    // Broadcast-grade ABR ladder (360p -> 1080p Full HD, zero upscaling)
     const ladder = [
-      { name: '360p', height: 360, bitrate: '800k', maxrate: '900k', bufsize: '1600k', bandwidth: 928000 },
-      { name: '480p', height: 480, bitrate: '1400k', maxrate: '1600k', bufsize: '2800k', bandwidth: 1528000 },
-      { name: '720p', height: 720, bitrate: '2800k', maxrate: '3100k', bufsize: '5600k', bandwidth: 2928000 },
+      { name: '360p', height: 360, profile: 'main', bitrate: '800k', maxrate: '900k', bufsize: '1600k', audio: '96k', bandwidth: 928000 },
+      { name: '480p', height: 480, profile: 'main', bitrate: '1400k', maxrate: '1600k', bufsize: '2800k', audio: '128k', bandwidth: 1528000 },
+      { name: '720p', height: 720, profile: 'high', bitrate: '2800k', maxrate: '3200k', bufsize: '5600k', audio: '128k', bandwidth: 2928000 },
+      { name: '1080p', height: 1080, profile: 'high', bitrate: '5000k', maxrate: '5600k', bufsize: '10000k', audio: '192k', bandwidth: 5200000 },
     ].filter((r, idx) => idx === 0 || height >= r.height);
 
-    const masterLines = ['#EXTM3U', '#EXT-X-VERSION:3'];
+    const masterLines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-INDEPENDENT-SEGMENTS'];
     const builtResolutions = [];
 
     for (const rung of ladder) {
@@ -191,26 +215,33 @@ async function processTranscodeJob(job) {
       await execFileAsync('ffmpeg', [
         '-y',
         '-i', inputPath,
-        '-vf', `scale=-2:${rung.height}`,
+        '-vf', `scale=-2:${rung.height}:flags=lanczos`,
         '-c:v', 'libx264',
         '-preset', 'veryfast',
-        '-profile:v', 'main',
-        '-crf', '22',
+        '-tune', 'zerolatency',
+        '-profile:v', rung.profile,
+        '-pix_fmt', 'yuv420p',
+        '-crf', '21',
         '-b:v', rung.bitrate,
         '-maxrate', rung.maxrate,
         '-bufsize', rung.bufsize,
+        '-g', String(gopSize),
+        '-keyint_min', String(gopSize),
+        '-sc_threshold', '0',
         '-c:a', 'aac',
-        '-b:a', '128k',
+        '-b:a', rung.audio,
         '-ac', '2',
+        '-ar', '48000',
         '-f', 'hls',
-        '-hls_time', '6',
+        '-hls_time', String(HLS_SEGMENT_SECONDS),
         '-hls_playlist_type', 'vod',
+        '-hls_flags', 'independent_segments',
         '-hls_key_info_file', keyInfoPath,
         '-hls_segment_filename', segPattern,
         variantPlaylist,
       ], { maxBuffer: 20 * 1024 * 1024 });
 
-      masterLines.push(`#EXT-X-STREAM-INF:BANDWIDTH=${rung.bandwidth},RESOLUTION=${Math.round((rung.height * 16) / 9)}x${rung.height}`);
+      masterLines.push(`#EXT-X-STREAM-INF:BANDWIDTH=${rung.bandwidth},RESOLUTION=${Math.round((rung.height * 16) / 9)}x${rung.height},FRAME-RATE=${fps}.000`);
       masterLines.push(`${rung.name}/index.m3u8`);
       builtResolutions.push(rung.name);
     }
@@ -218,14 +249,15 @@ async function processTranscodeJob(job) {
     await fsp.writeFile(path.join(outDir, 'master.m3u8'), masterLines.join('\n') + '\n', 'utf8');
 
     // Upload encrypted HLS tree to RustFS sovereign vault
-    await uploadDirectoryToS3(rustfsClient, hls_bucket, outDir, hls_prefix);
+    await uploadDirectoryToS3(rustfsClient, hls_bucket, outDir, hls_prefix, false);
 
-    // Mirror encrypted HLS tree to Cloudflare R2 if enabled
+    // Mirror encrypted HLS tree to Cloudflare R2 global edge if enabled
     let r2Synced = false;
-    if (r2Client) {
-      await uploadDirectoryToS3(r2Client, R2_BUCKET, outDir, hls_prefix);
+    const effectiveR2Bucket = r2_bucket || R2_BUCKET;
+    if (r2Client && effectiveR2Bucket) {
+      await uploadDirectoryToS3(r2Client, effectiveR2Bucket, outDir, hls_prefix, true);
       r2Synced = true;
-      console.log(`[worker] Mirrored ${asset_uuid} HLS chunks to Cloudflare R2 (${R2_BUCKET}/${hls_prefix})`);
+      console.log(`[worker] Mirrored ${asset_uuid} low-latency HLS (${HLS_SEGMENT_SECONDS}s) to Cloudflare R2 (${effectiveR2Bucket}/${hls_prefix})`);
     }
 
     await postWebhook(webhook_url, {
@@ -239,11 +271,11 @@ async function processTranscodeJob(job) {
       duration_seconds: duration,
       resolutions: builtResolutions,
       r2_synced: r2Synced,
-      r2_bucket: r2Synced ? R2_BUCKET : null,
+      r2_bucket: r2Synced ? effectiveR2Bucket : null,
       r2_path: r2Synced ? `${hls_prefix.replace(/\/+$/, '')}/master.m3u8` : null,
     });
 
-    console.log(`[worker] Completed HLS transcode for ${asset_uuid} (${builtResolutions.join(', ')})`);
+    console.log(`[worker] Completed low-latency HLS transcode for ${asset_uuid} (${builtResolutions.join(', ')})`);
   } catch (err) {
     console.error(`[worker] Transcode failed for ${asset_uuid}:`, err);
     await postWebhook(webhook_url, {
@@ -256,21 +288,61 @@ async function processTranscodeJob(job) {
   }
 }
 
-async function syncObjectToR2({ source_bucket = BUCKET_DOCS, source_key, target_key }) {
-  if (!r2Client) {
-    return { synced: false, reason: 'r2_disabled' };
-  }
-  const obj = await rustfsClient.send(new GetObjectCommand({ Bucket: source_bucket, Key: source_key }));
+async function copySingleObjectToR2(sourceBucket, sourceKey, targetBucket, targetKey) {
+  const obj = await rustfsClient.send(new GetObjectCommand({ Bucket: sourceBucket, Key: sourceKey }));
   const chunks = [];
   for await (const c of obj.Body) chunks.push(c);
   const body = Buffer.concat(chunks);
+  const isSegment = sourceKey.endsWith('.ts');
+  const isPlaylist = sourceKey.endsWith('.m3u8');
+  const contentType = isSegment
+    ? 'video/MP2T'
+    : (isPlaylist ? 'application/vnd.apple.mpegurl' : (obj.ContentType || 'application/octet-stream'));
+  const cacheControl = isSegment
+    ? 'public, max-age=31536000, immutable'
+    : 'public, max-age=300';
+
   await r2Client.send(new PutObjectCommand({
-    Bucket: R2_BUCKET,
-    Key: target_key || source_key,
+    Bucket: targetBucket,
+    Key: targetKey || sourceKey,
     Body: body,
-    ContentType: obj.ContentType || 'application/octet-stream',
+    ContentType: contentType,
+    CacheControl: cacheControl,
   }));
-  return { synced: true, bucket: R2_BUCKET, key: target_key || source_key };
+}
+
+async function syncToR2({ source_bucket = BUCKET_DOCS, source_key = '', prefix = '', target_bucket = R2_BUCKET, target_key = '' }) {
+  if (!r2Client) {
+    return { synced: false, reason: 'r2_disabled' };
+  }
+  const destBucket = target_bucket || R2_BUCKET;
+
+  if (prefix) {
+    const cleanPrefix = `${prefix.replace(/\/+$/, '')}/`;
+    let token;
+    const keys = [];
+    do {
+      const listed = await rustfsClient.send(new ListObjectsV2Command({
+        Bucket: source_bucket,
+        Prefix: cleanPrefix,
+        ContinuationToken: token,
+      }));
+      for (const item of (listed.Contents || [])) {
+        if (item.Key) keys.push(item.Key);
+      }
+      token = listed.IsTruncated ? listed.NextContinuationToken : undefined;
+    } while (token);
+
+    const concurrency = 6;
+    for (let i = 0; i < keys.length; i += concurrency) {
+      const batch = keys.slice(i, i + concurrency);
+      await Promise.all(batch.map((k) => copySingleObjectToR2(source_bucket, k, destBucket, k)));
+    }
+    return { synced: true, bucket: destBucket, prefix: cleanPrefix, objects_copied: keys.length };
+  }
+
+  await copySingleObjectToR2(source_bucket, source_key, destBucket, target_key || source_key);
+  return { synced: true, bucket: destBucket, key: target_key || source_key, objects_copied: 1 };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -283,11 +355,24 @@ const server = http.createServer(async (req, res) => {
       } catch {
         rustfsOk = false;
       }
+      let r2Connected = false;
+      if (r2Client && R2_BUCKET) {
+        try {
+          await r2Client.send(new HeadBucketCommand({ Bucket: R2_BUCKET }));
+          r2Connected = true;
+        } catch {
+          r2Connected = false;
+        }
+      }
       return jsonResponse(res, 200, {
         ok: true,
         service: 'maarifazone-ffmpeg-hls-worker',
+        hls_segment_seconds: HLS_SEGMENT_SECONDS,
+        max_resolution: '1080p',
         rustfs_connected: rustfsOk,
         r2_enabled: Boolean(r2Client),
+        r2_connected: r2Connected,
+        r2_bucket: r2Client ? R2_BUCKET : null,
       });
     }
 
@@ -304,8 +389,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/sync-r2') {
       if (!verifySecret(req)) return jsonResponse(res, 401, { error: 'Unauthorized' });
       const body = await readJsonBody(req);
-      if (!body.source_key) return jsonResponse(res, 422, { error: 'source_key is required' });
-      const result = await syncObjectToR2(body);
+      if (!body.source_key && !body.prefix) {
+        return jsonResponse(res, 422, { error: 'source_key or prefix is required' });
+      }
+      const result = await syncToR2(body);
       return jsonResponse(res, 200, result);
     }
 
@@ -317,5 +404,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[worker] Maarifazone FFmpeg HLS + R2 Worker listening on :${PORT} (R2: ${r2Client ? 'ENABLED' : 'disabled'})`);
+  console.log(`[worker] Maarifazone FFmpeg Low-Latency HLS (${HLS_SEGMENT_SECONDS}s, up to 1080p) + R2 Worker listening on :${PORT} (R2: ${r2Client ? `ENABLED -> ${R2_BUCKET}` : 'disabled'})`);
 });

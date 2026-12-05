@@ -255,12 +255,27 @@ $(document).ready(function() {
                 controls: true,
                 responsive: true,
                 fluid: true,
+                liveui: true,
                 playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
                 html5: {
                     vhs: {
                         overrideNative: true,
-                        withCredentials: true,
                         enableLowInitialPlaylist: true,
+                        smoothQualityChange: true,
+                        fastQualityChange: true,
+                        experimentalBufferBasedABR: true,
+                        maxPlaylistRetries: 4,
+                        xhr: {
+                            beforeRequest: function(options) {
+                                try {
+                                    const reqUrl = new URL(options.uri, window.location.origin);
+                                    options.withCredentials = (reqUrl.origin === window.location.origin);
+                                } catch (e) {
+                                    options.withCredentials = false;
+                                }
+                                return options;
+                            },
+                        },
                     },
                     nativeAudioTracks: false,
                     nativeVideoTracks: false,
@@ -271,7 +286,6 @@ $(document).ready(function() {
                 videoPlayer.src({
                     src: hlsUrl,
                     type: 'application/x-mpegURL',
-                    withCredentials: true,
                 });
             }
 

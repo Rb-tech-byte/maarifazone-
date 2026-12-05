@@ -94,8 +94,10 @@ class MediaVaultService
                 'public_domain' => rtrim((string) $pick('r2_public_domain', $base['r2']['public_domain'] ?? ''), '/'),
                 'access_key' => (string) $pick('r2_access_key', $base['r2']['access_key'] ?? ''),
                 'secret_key' => (string) $pick('r2_secret_key', $base['r2']['secret_key'] ?? ''),
-                'bucket_hls' => (string) $pick('r2_bucket_hls', $base['r2']['bucket_hls'] ?? 'maarifazone-hls'),
-                'bucket_docs' => (string) $pick('r2_bucket_docs', $base['r2']['bucket_docs'] ?? 'maarifazone-docs'),
+                'bucket_hls' => (string) $pick('r2_bucket_hls', $base['r2']['bucket_hls'] ?? 'maarifa23'),
+                'bucket_docs' => (string) $pick('r2_bucket_docs', $base['r2']['bucket_docs'] ?? 'maarifa23'),
+                'catalog_uri' => rtrim((string) $pick('r2_catalog_uri', $base['r2']['catalog_uri'] ?? ''), '/'),
+                'warehouse' => (string) $pick('r2_warehouse', $base['r2']['warehouse'] ?? ''),
             ],
         ];
     }
@@ -478,6 +480,7 @@ class MediaVaultService
                     'raw_key' => $asset->raw_path,
                     'hls_bucket' => $cfg['rustfs']['bucket_hls'],
                     'hls_prefix' => 'hls/' . $asset->uuid,
+                    'r2_bucket' => $cfg['r2']['bucket_hls'] ?: 'maarifa23',
                     'webhook_url' => $cfg['worker']['webhook_url'],
                 ]);
 
@@ -592,7 +595,9 @@ class MediaVaultService
         $raw = str_replace('KEY_URI_PLACEHOLDER', $keyUrl, $raw);
 
         $cfg = $this->getRuntimeConfig();
-        $useDirectR2Presign = $asset->r2_synced && ! empty($cfg['r2']['enabled']) && ! empty($cfg['r2']['endpoint']);
+        $r2Active = $asset->r2_synced && ! empty($cfg['r2']['enabled']);
+        $r2PublicDomain = $r2Active ? rtrim((string) ($cfg['r2']['public_domain'] ?? ''), '/') : '';
+        $useDirectR2Presign = $r2Active && $r2PublicDomain === '' && ! empty($cfg['r2']['endpoint']);
         $r2Client = $useDirectR2Presign ? $this->buildS3Client('r2', true) : null;
         $ttlMinutes = max(15, (int) ($cfg['hls_segment_ttl_minutes'] ?? 120));
 
@@ -603,8 +608,12 @@ class MediaVaultService
             $trimmed = trim($line);
             if ($trimmed !== '' && ! str_starts_with($trimmed, '#') && str_ends_with($trimmed, '.ts')) {
                 $segmentName = basename($trimmed);
-                if ($r2Client && ! empty($asset->r2_bucket)) {
-                    $segmentObjectKey = $baseDir . '/' . $safeQuality . '/' . $segmentName;
+                $segmentObjectKey = $baseDir . '/' . $safeQuality . '/' . $segmentName;
+                if ($r2PublicDomain !== '') {
+                    // Encrypted AES-128 .ts chunks served from Cloudflare global edge (100% CDN Cache HIT, $0 egress).
+                    // Unplayable without enrollment-gated /media/{uuid}/key decryption endpoint.
+                    $rewritten[] = $r2PublicDomain . '/' . ltrim($segmentObjectKey, '/');
+                } elseif ($r2Client && ! empty($asset->r2_bucket)) {
                     $cmd = $r2Client->getCommand('GetObject', [
                         'Bucket' => $asset->r2_bucket,
                         'Key' => $segmentObjectKey,
@@ -957,6 +966,9 @@ class MediaVaultService
                 'enabled' => (bool) $cfg['r2']['enabled'],
                 'ok' => $r2Ok,
                 'endpoint' => $cfg['r2']['endpoint'],
+                'bucket' => $cfg['r2']['bucket_hls'],
+                'public_domain' => $cfg['r2']['public_domain'],
+                'catalog_uri' => $cfg['r2']['catalog_uri'],
                 'error' => $r2Error,
             ],
             'mcp' => [
@@ -969,8 +981,9 @@ class MediaVaultService
 
     /**
      * Trigger R2 replication on all eligible ready assets not yet synced.
+     * Supports worker-accelerated prefix copy with automatic PHP S3 fallback.
      */
-    public function syncPendingToR2(): array
+    public function syncPendingToR2(int $limit = 100): array
     {
         $cfg = $this->getRuntimeConfig();
         if (empty($cfg['r2']['enabled'])) {
@@ -980,37 +993,60 @@ class MediaVaultService
         $assets = MediaAsset::where('status', MediaAsset::STATUS_READY)
             ->where('storage_disk', 'rustfs')
             ->where('r2_synced', false)
-            ->limit(50)
+            ->limit($limit)
             ->get();
 
         $synced = 0;
         $failed = 0;
+        $secretHeader = ($cfg['worker']['webhook_secret'] ?? '') ?: ($cfg['worker']['token'] ?? '');
 
         foreach ($assets as $asset) {
-            if ($asset->isVideo() && $asset->hls_manifest_path && ! empty($cfg['worker']['url'])) {
-                try {
-                    $prefix = trim(dirname($asset->hls_manifest_path), './');
-                    $resp = Http::timeout(30)
-                        ->withHeaders(['Authorization' => 'Bearer ' . ($cfg['worker']['token'] ?? '')])
-                        ->post($cfg['worker']['url'] . '/sync-r2', [
-                            'source_bucket' => $asset->hls_bucket ?: $cfg['rustfs']['bucket_hls'],
+            if ($asset->isVideo() && $asset->hls_manifest_path) {
+                $sourceBucket = $asset->hls_bucket ?: $cfg['rustfs']['bucket_hls'];
+                $targetBucket = $cfg['r2']['bucket_hls'] ?: 'maarifa23';
+                $prefix = trim(dirname($asset->hls_manifest_path), './');
+                $copied = false;
+
+                // 1) Try FFmpeg worker fast concurrent prefix copy
+                if (! empty($cfg['worker']['url'])) {
+                    try {
+                        $http = Http::timeout(60)->withHeaders([
+                            'Authorization' => 'Bearer ' . $secretHeader,
+                            'X-Media-Worker-Secret' => $secretHeader,
+                            'Accept' => 'application/json',
+                        ]);
+                        if ($this->isLoopbackUrl($cfg['worker']['url'])) {
+                            $http = $http->withOptions(['proxy' => '']);
+                        }
+                        $resp = $http->post($cfg['worker']['url'] . '/sync-r2', [
+                            'source_bucket' => $sourceBucket,
                             'prefix' => $prefix,
-                            'target_bucket' => $cfg['r2']['bucket_hls'],
+                            'target_bucket' => $targetBucket,
                         ]);
-                    if ($resp->successful()) {
-                        $asset->update([
-                            'r2_synced' => true,
-                            'r2_bucket' => $cfg['r2']['bucket_hls'],
-                            'r2_path' => $asset->hls_manifest_path,
-                            'r2_synced_at' => now(),
-                        ]);
-                        $synced++;
-                        continue;
+                        if ($resp->successful() && ! empty($resp->json('synced'))) {
+                            $copied = true;
+                        }
+                    } catch (Throwable) {
+                        $copied = false;
                     }
-                } catch (Throwable) {
-                    // fall through to failed
                 }
-                $failed++;
+
+                // 2) Direct PHP S3 prefix mirror fallback (works even if worker image is older)
+                if (! $copied) {
+                    $copied = $this->mirrorHlsPrefixDirectlyToR2($sourceBucket, $prefix, $targetBucket);
+                }
+
+                if ($copied) {
+                    $asset->update([
+                        'r2_synced' => true,
+                        'r2_bucket' => $targetBucket,
+                        'r2_path' => $asset->hls_manifest_path,
+                        'r2_synced_at' => now(),
+                    ]);
+                    $synced++;
+                } else {
+                    $failed++;
+                }
             } else {
                 if ($this->mirrorDocumentToR2($asset, $cfg)) {
                     $synced++;
@@ -1025,6 +1061,107 @@ class MediaVaultService
             'failed' => $failed,
             'message' => "Synced {$synced} asset(s) to Cloudflare R2" . ($failed > 0 ? " ({$failed} failed)." : '.'),
         ];
+    }
+
+    /**
+     * Directly mirror an entire RustFS HLS directory prefix to Cloudflare R2 with immutable CDN headers.
+     */
+    public function mirrorHlsPrefixDirectlyToR2(string $sourceBucket, string $prefix, string $targetBucket): bool
+    {
+        try {
+            $rustfs = $this->buildS3Client('rustfs');
+            $r2 = $this->buildS3Client('r2');
+            if (! $rustfs || ! $r2) {
+                return false;
+            }
+
+            $cleanPrefix = rtrim($prefix, '/') . '/';
+            $token = null;
+            $count = 0;
+
+            do {
+                $params = ['Bucket' => $sourceBucket, 'Prefix' => $cleanPrefix];
+                if ($token) {
+                    $params['ContinuationToken'] = $token;
+                }
+                $listed = $rustfs->listObjectsV2($params);
+                foreach ($listed['Contents'] ?? [] as $item) {
+                    $key = (string) ($item['Key'] ?? '');
+                    if ($key === '') {
+                        continue;
+                    }
+                    $obj = $rustfs->getObject(['Bucket' => $sourceBucket, 'Key' => $key]);
+                    $isTs = str_ends_with($key, '.ts');
+                    $isM3u8 = str_ends_with($key, '.m3u8');
+                    $r2->putObject([
+                        'Bucket' => $targetBucket,
+                        'Key' => $key,
+                        'Body' => (string) $obj['Body'],
+                        'ContentType' => $isTs ? 'video/MP2T' : ($isM3u8 ? 'application/vnd.apple.mpegurl' : ($obj['ContentType'] ?? 'application/octet-stream')),
+                        'CacheControl' => $isTs ? 'public, max-age=31536000, immutable' : 'public, max-age=60',
+                    ]);
+                    $count++;
+                }
+                $token = ! empty($listed['IsTruncated']) ? ($listed['NextContinuationToken'] ?? null) : null;
+            } while ($token);
+
+            return $count > 0;
+        } catch (Throwable $e) {
+            Log::warning('MediaVault direct R2 HLS prefix mirror failed', [
+                'prefix' => $prefix,
+                'error' => $e->getMessage(),
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * Configure browser-safe CORS policy on the Cloudflare R2 bucket for zero-latency HLS playback.
+     */
+    public function configureR2Cors(array $allowedOrigins = []): bool
+    {
+        $cfg = $this->getRuntimeConfig();
+        if (empty($cfg['r2']['enabled'])) {
+            return false;
+        }
+        $r2 = $this->buildS3Client('r2');
+        if (! $r2) {
+            return false;
+        }
+
+        $appOrigin = rtrim((string) config('app.url', 'https://maarifa23.com'), '/');
+        $parsedApp = parse_url($appOrigin);
+        $baseOrigin = isset($parsedApp['scheme'], $parsedApp['host'])
+            ? $parsedApp['scheme'] . '://' . $parsedApp['host'] . (isset($parsedApp['port']) ? ':' . $parsedApp['port'] : '')
+            : 'https://maarifa23.com';
+
+        $origins = array_values(array_unique(array_filter(array_merge([
+            $baseOrigin,
+            'https://maarifa23.com',
+            'https://www.maarifa23.com',
+            'https://media-console.maarifa23.com',
+            'http://localhost',
+            'http://127.0.0.1',
+        ], $allowedOrigins))));
+
+        try {
+            $r2->putBucketCors([
+                'Bucket' => $cfg['r2']['bucket_hls'] ?: 'maarifa23',
+                'CORSConfiguration' => [
+                    'CORSRules' => [[
+                        'AllowedOrigins' => $origins,
+                        'AllowedMethods' => ['GET', 'HEAD', 'PUT'],
+                        'AllowedHeaders' => ['*'],
+                        'ExposeHeaders' => ['ETag', 'Content-Length', 'Content-Range', 'Accept-Ranges'],
+                        'MaxAgeSeconds' => 86400,
+                    ]],
+                ],
+            ]);
+            return true;
+        } catch (Throwable $e) {
+            Log::warning('MediaVault R2 CORS update failed', ['error' => $e->getMessage()]);
+            return false;
+        }
     }
 
     /**

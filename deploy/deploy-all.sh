@@ -582,7 +582,8 @@ CLOUDFLARE_R2_ENABLED=$(read_env_key "${APP_DIR}/.env" CLOUDFLARE_R2_ENABLED || 
 CLOUDFLARE_R2_ENDPOINT=$(read_env_key "${APP_DIR}/.env" CLOUDFLARE_R2_ENDPOINT || true)
 CLOUDFLARE_R2_ACCESS_KEY_ID=$(read_env_key "${APP_DIR}/.env" CLOUDFLARE_R2_ACCESS_KEY_ID || true)
 CLOUDFLARE_R2_SECRET_ACCESS_KEY=$(read_env_key "${APP_DIR}/.env" CLOUDFLARE_R2_SECRET_ACCESS_KEY || true)
-CLOUDFLARE_R2_BUCKET=$(read_env_key "${APP_DIR}/.env" CLOUDFLARE_R2_BUCKET || echo maarifazone-edge)
+CLOUDFLARE_R2_BUCKET=$(read_env_key "${APP_DIR}/.env" CLOUDFLARE_R2_BUCKET || echo maarifa23)
+HLS_SEGMENT_SECONDS=$(read_env_key "${APP_DIR}/.env" HLS_SEGMENT_SECONDS || echo 2)
 EOF
   chmod 600 "${MEDIA_ENV}"
 

@@ -77,18 +77,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Cloudflare R2 Zero-Egress Edge Mirror (Optional)
+    | Cloudflare R2 Zero-Egress Global Edge Storage & Basin Iceberg Catalog
     |--------------------------------------------------------------------------
     */
     'r2' => [
-        'enabled' => filter_var(env('R2_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
-        'account_id' => env('R2_ACCOUNT_ID', ''),
-        'endpoint' => rtrim((string) env('R2_ENDPOINT', ''), '/'),
-        'public_domain' => rtrim((string) env('R2_PUBLIC_DOMAIN', ''), '/'),
-        'access_key' => env('R2_ACCESS_KEY_ID', ''),
-        'secret_key' => env('R2_SECRET_ACCESS_KEY', ''),
-        'bucket_hls' => env('R2_BUCKET_HLS', 'maarifazone-hls'),
-        'bucket_docs' => env('R2_BUCKET_DOCS', 'maarifazone-docs'),
+        'enabled' => filter_var(env('CLOUDFLARE_R2_ENABLED', env('R2_ENABLED', false)), FILTER_VALIDATE_BOOLEAN),
+        'account_id' => env('CLOUDFLARE_ACCOUNT_ID', env('R2_ACCOUNT_ID', '')),
+        'endpoint' => rtrim((string) env('CLOUDFLARE_R2_ENDPOINT', env('R2_ENDPOINT', '')), '/'),
+        'public_domain' => rtrim((string) env('CLOUDFLARE_R2_PUBLIC_URL', env('R2_PUBLIC_DOMAIN', '')), '/'),
+        'access_key' => env('CLOUDFLARE_R2_ACCESS_KEY_ID', env('R2_ACCESS_KEY_ID', '')),
+        'secret_key' => env('CLOUDFLARE_R2_SECRET_ACCESS_KEY', env('R2_SECRET_ACCESS_KEY', '')),
+        'bucket_hls' => env('CLOUDFLARE_R2_BUCKET', env('R2_BUCKET_HLS', 'maarifa23')),
+        'bucket_docs' => env('CLOUDFLARE_R2_BUCKET', env('R2_BUCKET_DOCS', 'maarifa23')),
+        'catalog_uri' => rtrim((string) env('CLOUDFLARE_R2_CATALOG_URI', env('R2_CATALOG_URI', '')), '/'),
+        'warehouse' => (string) env('CLOUDFLARE_R2_WAREHOUSE', env('R2_WAREHOUSE', '')),
     ],
 ];
 

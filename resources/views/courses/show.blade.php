@@ -1098,6 +1098,20 @@
         padding: 10px 16px;
     }
 </style>
+@php
+    $mzR2PublicDomain = '';
+    try {
+        $mzR2Cfg = app(\App\Services\MediaVaultService::class)->getRuntimeConfig()['r2'] ?? [];
+        if (!empty($mzR2Cfg['enabled']) && !empty($mzR2Cfg['public_domain'])) {
+            $mzR2PublicDomain = rtrim((string) $mzR2Cfg['public_domain'], '/');
+        }
+    } catch (\Throwable $e) {
+    }
+@endphp
+@if ($mzR2PublicDomain)
+<link rel="preconnect" href="{{ $mzR2PublicDomain }}" crossorigin />
+<link rel="dns-prefetch" href="{{ $mzR2PublicDomain }}" />
+@endif
 <link href="{{ asset('assets/front/css/video-js.css') }}" rel="stylesheet" />
 @endpush
 
@@ -1746,7 +1760,7 @@
 
                     const sources = [];
                     if (hlsUrl) {
-                        sources.push({ src: hlsUrl, type: 'application/x-mpegURL', withCredentials: true });
+                        sources.push({ src: hlsUrl, type: 'application/x-mpegURL' });
                     }
                     if (streamUrl) {
                         sources.push({ src: streamUrl, type: 'video/mp4' });
@@ -1757,12 +1771,27 @@
                         autoplay: true,
                         responsive: true,
                         fluid: true,
+                        liveui: true,
                         playbackRates: [0.75, 1, 1.25, 1.5, 2],
                         html5: {
                             vhs: {
                                 overrideNative: true,
-                                withCredentials: true,
                                 enableLowInitialPlaylist: true,
+                                smoothQualityChange: true,
+                                fastQualityChange: true,
+                                experimentalBufferBasedABR: true,
+                                maxPlaylistRetries: 4,
+                                xhr: {
+                                    beforeRequest: function(options) {
+                                        try {
+                                            const reqUrl = new URL(options.uri, window.location.origin);
+                                            options.withCredentials = (reqUrl.origin === window.location.origin);
+                                        } catch (e) {
+                                            options.withCredentials = false;
+                                        }
+                                        return options;
+                                    },
+                                },
                             },
                             nativeAudioTracks: false,
                             nativeVideoTracks: false,

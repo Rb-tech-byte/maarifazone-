@@ -211,9 +211,22 @@ class SyncCoursesToRustFs extends Command
         // Step 4: Register Table Bucket, Namespace & Iceberg Tables in RustFS Table Catalog (/rustfs/console/table-catalog/)
         $this->syncRustFsIcebergTableCatalog($vault);
 
+        // Step 5: Sync Hybrid Cluster with Cloudflare R2 Edge Storage (CORS + HLS + Docs + Catalog Manifests)
+        $cfg = $vault->getRuntimeConfig();
+        if (! empty($cfg['r2']['enabled']) && ! empty($cfg['r2']['endpoint'])) {
+            $this->info('Cloudflare R2 Edge Storage detected (' . ($cfg['r2']['bucket_hls'] ?: 'maarifa23') . ') — syncing hybrid cluster...');
+            if ($vault->configureR2Cors()) {
+                $this->line('  + Applied Cloudflare R2 browser HLS CORS policy.');
+            }
+            $r2Result = $vault->syncPendingToR2(250);
+            $this->info('  + ' . ($r2Result['message'] ?? 'R2 sync complete.'));
+            $this->mirrorCatalogManifestsToR2($vault);
+        }
+
         $readyHls = MediaAsset::whereNotNull('hls_manifest_path')->where('status', MediaAsset::STATUS_READY)->count();
+        $r2SyncedCount = MediaAsset::where('r2_synced', true)->count();
         $totalAssets = MediaAsset::count();
-        $this->info("Done! Total Sovereign MediaAssets: {$totalAssets} | Ready AES-128 HLS Streams: {$readyHls}");
+        $this->info("Done! Total Sovereign MediaAssets: {$totalAssets} | Ready AES-128 HLS Streams: {$readyHls} | Cloudflare R2 Mirrored: {$r2SyncedCount}");
 
         return self::SUCCESS;
     }
@@ -466,6 +479,37 @@ class SyncCoursesToRustFs extends Command
         }
 
         $this->info('Exported ' . count($courseRows) . ' courses, ' . count($lessonRows) . ' lessons, and ' . count($assetRows) . ' media assets to RustFS Browser.');
+    }
+
+    protected function mirrorCatalogManifestsToR2(MediaVaultService $vault): void
+    {
+        try {
+            $cfg = $vault->getRuntimeConfig();
+            $r2 = $vault->buildS3Client('r2');
+            $rustfs = $vault->buildS3Client('rustfs');
+            if (! $r2 || ! $rustfs) {
+                return;
+            }
+            $targetBucket = $cfg['r2']['bucket_hls'] ?: 'maarifa23';
+            $docsBucket = $cfg['rustfs']['bucket_docs'] ?: 'maarifazone-docs';
+            foreach (['catalog/courses.json', 'catalog/courses.ndjson', 'catalog/lessons.json', 'catalog/media_assets.json'] as $key) {
+                try {
+                    $obj = $rustfs->getObject(['Bucket' => $docsBucket, 'Key' => $key]);
+                    $r2->putObject([
+                        'Bucket' => $targetBucket,
+                        'Key' => $key,
+                        'Body' => (string) $obj['Body'],
+                        'ContentType' => str_ends_with($key, '.json') ? 'application/json' : 'application/x-ndjson',
+                        'CacheControl' => 'public, max-age=300',
+                    ]);
+                } catch (Throwable) {
+                    // skip missing catalog file
+                }
+            }
+            $this->line("  + Mirrored course & media catalog manifests to Cloudflare R2 ({$targetBucket}/catalog/*).");
+        } catch (Throwable $e) {
+            $this->warn('  ! Catalog manifest R2 mirror warning: ' . $e->getMessage());
+        }
     }
 
     /**
