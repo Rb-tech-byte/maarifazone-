@@ -319,12 +319,31 @@ class SovereignMediaVaultTest extends TestCase
 
         $res = $this->get(route('courses.show', $course->id));
         $res->assertOk()
-            ->assertSee('mz-sovereign-play-orb', false)
-            ->assertSee('maarifazonePreviewModal', false)
-            ->assertSee('MAARIFAZONE HLS', false)
+            ->assertSee('mzCourseHeroStage', false)
+            ->assertSee('mzInlinePlayerWrap', false)
+            ->assertSee('mzShareEmbedTray', false)
+            ->assertSee('Preview this course', false)
+            ->assertSee("/media/{$introAsset->uuid}/player-config", false)
             ->assertSee("/media/{$introAsset->uuid}/playlist.m3u8", false)
+            ->assertDontSee('maarifazonePreviewModal', false)
+            ->assertDontSee('MAARIFAZONE HLS', false)
+            ->assertDontSee('Adaptive Encrypted Stream', false)
             ->assertDontSee('youtube.com/embed', false)
             ->assertDontSee('lessonVideoIframe', false)
             ->assertDontSee('introVideoIframe', false);
+
+        // Backend Player Config API returns dynamic share + embed metadata (zero hardcoded URLs)
+        $cfgRes = $this->getJson(route('media.player.config', ['uuid' => $introAsset->uuid]));
+        $cfgRes->assertOk()
+            ->assertJsonPath('uuid', $introAsset->uuid)
+            ->assertJsonPath('can_embed', true)
+            ->assertJsonStructure(['uuid', 'title', 'hls_url', 'stream_url', 'share_url', 'embed_url', 'embed_code', 'resolutions']);
+
+        // Standalone YouTube-style embeddable preview player works & allows iframe embedding
+        $embedRes = $this->get(route('media.embed', ['uuid' => $introAsset->uuid]));
+        $embedRes->assertOk()
+            ->assertHeader('Content-Security-Policy', 'frame-ancestors *')
+            ->assertSee('mzEmbedVideo', false)
+            ->assertSee($course->title, false);
     }
 }

@@ -107,8 +107,9 @@ Route::middleware(['auth'])->group(function () {
     });
 });
 
-// Sovereign Media Vault — Enrollment-Protected HLS, AES-128 Key, Stream & Private Document Endpoints
+// Sovereign Media Vault — Enrollment-Protected HLS, AES-128 Key, Stream, Player API & Private Document Endpoints
 Route::prefix('media/{uuid}')->name('media.')->group(function () {
+    Route::get('/player-config', [\App\Http\Controllers\Student\MediaStreamController::class, 'playerConfig'])->name('player.config');
     Route::get('/playlist.m3u8', [\App\Http\Controllers\Student\MediaStreamController::class, 'playlist'])->name('hls.playlist');
     Route::get('/variant/{quality}/index.m3u8', [\App\Http\Controllers\Student\MediaStreamController::class, 'variant'])->name('hls.variant');
     Route::get('/segment/{quality}/{segment}', [\App\Http\Controllers\Student\MediaStreamController::class, 'segment'])->name('hls.segment');
@@ -116,6 +117,9 @@ Route::prefix('media/{uuid}')->name('media.')->group(function () {
     Route::get('/stream', [\App\Http\Controllers\Student\MediaStreamController::class, 'stream'])->name('stream');
     Route::get('/document', [\App\Http\Controllers\Student\MediaStreamController::class, 'document'])->name('document');
 });
+
+// Native Embeddable Preview Player (YouTube-style iframe embed powered by R2/HLS backend)
+Route::get('/embed/media/{uuid}', [\App\Http\Controllers\Student\MediaStreamController::class, 'embed'])->name('media.embed');
 
 // Cron runner route
 Route::get('/cron/run', [App\Http\Controllers\CronController::class, 'run'])->name('cron.run');

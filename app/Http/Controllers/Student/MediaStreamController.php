@@ -9,6 +9,7 @@ use App\Models\Lesson;
 use App\Models\MediaAsset;
 use App\Models\User;
 use App\Services\MediaVaultService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,107 @@ class MediaStreamController extends Controller
 {
     public function __construct(private MediaVaultService $vault)
     {
+    }
+
+    /**
+     * Dynamic JSON Player Configuration API (zero hardcoded URLs on frontend).
+     * Combines Cloudflare R2 edge delivery, adaptive HLS playlist endpoints, share URLs, and embed codes.
+     */
+    public function playerConfig(Request $request, string $uuid): JsonResponse
+    {
+        $asset = MediaAsset::where('uuid', $uuid)->firstOrFail();
+        $this->authorizeMediaAccess($request, $asset);
+
+        $data = $this->buildPlayerMetadata($asset);
+
+        return response()->json($data, 200, [
+            'Cache-Control' => 'private, max-age=60',
+        ]);
+    }
+
+    /**
+     * Standalone embeddable video player (YouTube-style iframe embed for public previews).
+     */
+    public function embed(Request $request, string $uuid): Response
+    {
+        $asset = MediaAsset::where('uuid', $uuid)->firstOrFail();
+        $this->authorizeMediaAccess($request, $asset);
+
+        $player = $this->buildPlayerMetadata($asset);
+        $startAt = max(0, (int) $request->query('t', 0));
+        $autoplay = $request->boolean('autoplay', false);
+
+        $response = response()->view('media.embed', [
+            'player' => $player,
+            'startAt' => $startAt,
+            'autoplay' => $autoplay,
+        ]);
+
+        // Allow external iframe embedding ONLY for public preview assets
+        if ($player['can_embed']) {
+            $response->headers->remove('X-Frame-Options');
+            $response->headers->set('Content-Security-Policy', 'frame-ancestors *');
+        }
+
+        return $response;
+    }
+
+    /**
+     * Assemble dynamic API-driven playback, share, and embed metadata for any authorized MediaAsset.
+     */
+    protected function buildPlayerMetadata(MediaAsset $asset): array
+    {
+        $lesson = $asset->lesson_id
+            ? Lesson::with('topic.course')->find($asset->lesson_id)
+            : Lesson::with('topic.course')->where('video_media_asset_id', $asset->id)->first();
+        $course = $lesson?->topic?->course ?? ($asset->course_id ? Course::find($asset->course_id) : null);
+
+        $isPublicPreview = $asset->kind === MediaAsset::KIND_INTRO_VIDEO
+            || ($lesson && ($lesson->is_preview || $lesson->is_free || ($lesson->topic && ($lesson->topic->is_free || (float) $lesson->topic->price <= 0))));
+
+        $courseUrl = $course ? route('courses.show', $course->id) : url('/');
+        $shareUrl = $course
+            ? route('courses.show', ['course' => $course->id, 'preview' => $asset->uuid])
+            : $courseUrl;
+        $embedUrl = route('media.embed', ['uuid' => $asset->uuid]);
+
+        $title = $lesson?->title
+            ?? ($course ? $course->title : pathinfo((string) $asset->original_filename, PATHINFO_FILENAME));
+        $subtitle = $lesson
+            ? ($course ? $course->title : 'Free Lesson Preview')
+            : 'Course Preview';
+
+        $resolutions = is_array($asset->resolutions) ? array_values($asset->resolutions) : [];
+        $r2Cfg = $this->vault->getRuntimeConfig()['r2'] ?? [];
+        $cdnOrigin = (! empty($r2Cfg['enabled']) && ! empty($r2Cfg['public_domain']))
+            ? rtrim((string) $r2Cfg['public_domain'], '/')
+            : '';
+
+        $safeIframeTitle = e($title . ' | ' . site_name());
+        $embedCode = sprintf(
+            '<iframe src="%s" title="%s" width="100%%" height="450" style="border:0;border-radius:12px;overflow:hidden;" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>',
+            e($embedUrl),
+            $safeIframeTitle
+        );
+
+        return [
+            'uuid' => $asset->uuid,
+            'title' => $title,
+            'subtitle' => $subtitle,
+            'brand' => site_name(),
+            'poster' => $course?->thumbnail ?: '',
+            'course_id' => $course?->id,
+            'course_url' => $courseUrl,
+            'hls_url' => $asset->isHlsReady() ? route('media.hls.playlist', ['uuid' => $asset->uuid]) : '',
+            'stream_url' => route('media.stream', ['uuid' => $asset->uuid]),
+            'cdn_origin' => $cdnOrigin,
+            'resolutions' => $resolutions,
+            'duration_seconds' => (int) ($asset->duration_seconds ?? 0),
+            'share_url' => $shareUrl,
+            'embed_url' => $embedUrl,
+            'embed_code' => $embedCode,
+            'can_embed' => $isPublicPreview,
+        ];
     }
 
     /**

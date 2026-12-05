@@ -1016,86 +1016,332 @@
         cursor: pointer;
     }
 
-    /* Maarifazone Sovereign Native Player & Innovated Play Emblem */
-    .mz-sovereign-play-orb {
+    /* Maarifa Inline Cinema Player, Sleek Icons & Share/Embed Drawer */
+    .mz-hero-card {
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0b1120;
+        box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
+        margin-bottom: 22px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .maarifazone-cd-video-card {
         position: relative;
-        width: 78px !important;
-        height: 78px !important;
+        border-radius: 0;
+        overflow: hidden;
+        background: #0b1120;
+        box-shadow: none;
+        margin-bottom: 0;
+        aspect-ratio: 16 / 9;
+        max-height: 450px;
+        width: 100%;
+    }
+    .mz-play-emblem {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 72px;
+        height: 72px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%) !important;
-        border: 2.5px solid #f99f1e !important;
-        box-shadow: 0 0 0 8px rgba(249, 159, 30, 0.22), 0 14px 32px rgba(15, 23, 42, 0.55) !important;
-        display: inline-flex !important;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.88);
+        color: #ffffff;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.45);
+        transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
-    .mz-sovereign-play-orb:hover {
-        transform: scale(1.09) !important;
-        box-shadow: 0 0 0 12px rgba(249, 159, 30, 0.32), 0 18px 40px rgba(15, 23, 42, 0.7) !important;
+    .mz-play-emblem:hover {
+        transform: translate(-50%, -50%) scale(1.07);
+        background: #f99f1e;
+        border-color: #f99f1e;
+        color: #0f172a;
+        box-shadow: 0 16px 40px rgba(249, 159, 30, 0.42);
     }
-    .mz-sovereign-play-orb::after {
-        content: "";
-        position: absolute;
-        inset: -10px;
-        border-radius: 50%;
-        border: 1.5px solid rgba(249, 159, 30, 0.5);
-        animation: mzPulseRing 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-        pointer-events: none;
+    .mz-play-emblem svg {
+        margin-left: 3px;
+        transition: transform 0.2s ease;
     }
-    @keyframes mzPulseRing {
-        0% { transform: scale(0.92); opacity: 0.9; }
-        70% { transform: scale(1.25); opacity: 0; }
-        100% { transform: scale(1.25); opacity: 0; }
+    .mz-poster-share-btn {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(8px);
+        color: #f8fafc;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
     }
-    .mz-sovereign-watch-pill {
+    .mz-poster-share-btn:hover {
+        background: rgba(249, 159, 30, 0.95);
+        border-color: #f99f1e;
+        color: #0f172a;
+    }
+    .mz-preview-cta-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: rgba(15, 23, 42, 0.88) !important;
+        background: rgba(15, 23, 42, 0.78);
         backdrop-filter: blur(8px);
         color: #ffffff !important;
-        border: 1px solid rgba(249, 159, 30, 0.55) !important;
-        padding: 7px 14px !important;
-        border-radius: 999px !important;
-        font-size: 13px !important;
-        font-weight: 600 !important;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 600;
         text-decoration: none !important;
         transition: all 0.2s ease;
     }
-    .mz-sovereign-watch-pill:hover {
-        background: #0f172a !important;
-        border-color: #f99f1e !important;
-        transform: translateY(-1px);
+    .mz-preview-cta-pill:hover {
+        background: #f99f1e;
+        border-color: #f99f1e;
+        color: #0f172a !important;
     }
-    .mz-hd-dot {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        background: rgba(249, 159, 30, 0.16);
+    .mz-preview-cta-pill .mz-quality-chip {
+        background: rgba(249, 159, 30, 0.2);
         color: #fbbf24;
         padding: 2px 8px;
         border-radius: 999px;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
-        letter-spacing: 0.4px;
+        letter-spacing: 0.3px;
     }
-    .mz-modal-player-frame {
+    .mz-preview-cta-pill:hover .mz-quality-chip {
+        background: rgba(15, 23, 42, 0.16);
+        color: #0f172a;
+    }
+    /* Inline Active Video Stage (zero floating popup) */
+    .mz-inline-player-wrap {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #000000;
+        z-index: 4;
+    }
+    .mz-inline-player-wrap .video-js {
+        width: 100% !important;
+        height: 100% !important;
+        font-family: inherit;
+    }
+    .mz-inline-player-wrap .vjs-play-progress,
+    .mz-inline-player-wrap .vjs-volume-level {
+        background-color: #f99f1e !important;
+    }
+    .mz-inline-player-wrap .vjs-slider-horizontal .vjs-volume-level:before,
+    .mz-inline-player-wrap .vjs-play-progress:before {
+        color: #f99f1e;
+    }
+    .mz-inline-player-wrap .vjs-control-bar {
+        background: linear-gradient(0deg, rgba(11, 17, 32, 0.94) 0%, rgba(11, 17, 32, 0.55) 70%, transparent 100%) !important;
+        height: 44px;
+    }
+    .mz-inline-player-wrap .vjs-big-play-button {
+        width: 64px;
+        height: 64px;
+        line-height: 60px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.8);
+        border: 2px solid #f99f1e;
+        color: #f99f1e;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        margin: 0;
+    }
+    /* Integrated Slim Cinema Bar (Attached directly below inline stage — NOT floating) */
+    .mz-cinema-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 16px;
         background: #0f172a;
-        border: 1px solid #1e293b;
-        border-radius: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+    }
+    .mz-cinema-bar__meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        flex: 1 1 200px;
+    }
+    .mz-cinema-bar__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #f99f1e;
+        flex-shrink: 0;
+        box-shadow: 0 0 0 3px rgba(249, 159, 30, 0.22);
+    }
+    .mz-cinema-bar__title {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #f8fafc;
+        white-space: nowrap;
         overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mz-cinema-bar__actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .mz-ctrl-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
+    .mz-ctrl-btn:hover,
+    .mz-ctrl-btn.is-active {
+        background: #f99f1e;
+        border-color: #f99f1e;
+        color: #0f172a;
+    }
+    .mz-ctrl-btn--icon {
+        width: 30px;
+        padding: 0;
+    }
+    .mz-ctrl-select {
+        height: 30px;
+        padding: 0 8px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #f8fafc;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+    }
+    .mz-ctrl-select option {
+        background: #0f172a;
         color: #f8fafc;
     }
-    .mz-modal-player-header {
-        background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
-        border-bottom: 1px solid rgba(255,255,255,0.08);
-        padding: 14px 20px;
+    /* Inline YouTube-Style Share & Embed Tray */
+    .mz-share-tray {
+        background: #111c32;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+        padding: 16px 18px;
+        color: #e2e8f0;
     }
-    .mz-modal-player-controls {
-        background: #0b1220;
-        border-top: 1px solid rgba(255,255,255,0.08);
-        padding: 10px 16px;
+    .mz-share-tray__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .mz-share-tabs {
+        display: inline-flex;
+        gap: 6px;
+        background: rgba(15, 23, 42, 0.65);
+        padding: 3px;
+        border-radius: 9px;
+    }
+    .mz-share-tab {
+        border: 0;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 12px;
+        border-radius: 7px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .mz-share-tab.is-active {
+        background: #f99f1e;
+        color: #0f172a;
+    }
+    .mz-share-input-group {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+    }
+    .mz-share-input,
+    .mz-embed-textarea {
+        flex: 1;
+        background: #0b1120;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 9px;
+        color: #f8fafc;
+        font-size: 12.5px;
+        padding: 8px 12px;
+        outline: none;
+    }
+    .mz-embed-textarea {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11.5px;
+        resize: none;
+        min-height: 68px;
+    }
+    .mz-share-copy-btn {
+        background: #f99f1e;
+        color: #0f172a;
+        border: 0;
+        border-radius: 9px;
+        padding: 0 16px;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.18s ease;
+    }
+    .mz-share-copy-btn:hover {
+        background: #fbbf24;
+    }
+    .mz-share-socials {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .mz-social-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.18s ease;
+    }
+    .mz-social-chip:hover {
+        background: rgba(249, 159, 30, 0.18);
+        border-color: #f99f1e;
+        color: #fbbf24;
     }
 </style>
 @php
@@ -1175,12 +1421,16 @@
             ? route('media.stream', ['uuid' => $firstPreviewAsset->uuid])
             : ($firstPreviewLesson && $firstPreviewLesson->video_path ? url('/api/video/stream?path=' . urlencode(ltrim($firstPreviewLesson->video_path, '/'))) : '');
 
+        $heroAsset = $introAsset ?: $firstPreviewAsset;
+        $heroAssetUuid = $heroAsset?->uuid ?: '';
+        $heroConfigUrl = $heroAssetUuid ? route('media.player.config', ['uuid' => $heroAssetUuid]) : '';
         $heroHasVideo = !empty($introHlsUrl) || !empty($introStreamUrl) || !empty($firstPreviewHlsUrl) || !empty($firstPreviewStreamUrl);
         $heroHlsUrl = $introHlsUrl ?: $firstPreviewHlsUrl;
         $heroStreamUrl = $introStreamUrl ?: $firstPreviewStreamUrl;
         $heroPreviewTitle = ($introHlsUrl || $introStreamUrl)
             ? ($course->title . ' — Course Overview')
             : ($firstPreviewLesson?->title ?: ($course->title . ' — Preview'));
+        $heroResolutions = is_array($heroAsset?->resolutions) ? $heroAsset->resolutions : [];
 
         $avatarPalette = ['#f99f1e', '#0d9488', '#7c3aed', '#e0860a', '#db2777', '#ea580c'];
     @endphp
@@ -1203,62 +1453,160 @@
                             @endif
                         </nav>
 
-                        <!-- Video / Thumbnail Preview Card (Top Media Hero) -->
-                        <div class="maarifazone-cd-video-card">
-                            <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" class="maarifazone-cd-video-card__img">
-                            <div class="maarifazone-cd-video-card__overlay">
-                                <div class="maarifazone-cd-video-card__topbar">
-                                    @if(!empty($course->instructor->avatar))
-                                        <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="maarifazone-cd-author-avatar">
-                                    @else
-                                        <span class="maarifazone-cd-author-initials">{{ $instructorInitials ?: 'IN' }}</span>
-                                    @endif
-                                    <span class="maarifazone-cd-video-card__topbar-title">{{ $course->title }} — Course Overview</span>
+                        <!-- Unified Inline Course Preview Player Card (No Floating Duplicate Modal) -->
+                        <div class="mz-hero-card" id="mzCourseHeroCard"
+                             data-course-url="{{ route('courses.show', $course->id) }}"
+                             data-course-title="{{ $course->title }}"
+                             data-default-asset-uuid="{{ $heroAssetUuid }}"
+                             data-default-config-url="{{ $heroConfigUrl }}">
+                            <div class="maarifazone-cd-video-card" id="mzCourseHeroStage">
+                                <!-- Initial Poster Cover (swaps seamlessly into inline video when clicked) -->
+                                <div id="mzHeroPosterState" class="w-100 h-100 position-relative">
+                                    <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" class="maarifazone-cd-video-card__img">
+                                    <div class="maarifazone-cd-video-card__overlay">
+                                        <div class="maarifazone-cd-video-card__topbar">
+                                            @if(!empty($course->instructor->avatar))
+                                                <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="maarifazone-cd-author-avatar">
+                                            @else
+                                                <span class="maarifazone-cd-author-initials">{{ $instructorInitials ?: 'IN' }}</span>
+                                            @endif
+                                            <span class="maarifazone-cd-video-card__topbar-title">{{ $course->title }}</span>
+                                            <button type="button" class="mz-poster-share-btn" id="mzPosterShareBtn" title="Share or embed this preview">
+                                                <i class="fa-solid fa-share-nodes"></i>
+                                                <span>Share</span>
+                                            </button>
+                                        </div>
+
+                                        @if($heroHasVideo)
+                                            <button type="button"
+                                                    class="mz-play-emblem mz-native-preview-trigger"
+                                                    data-asset-uuid="{{ $heroAssetUuid }}"
+                                                    data-config-url="{{ $heroConfigUrl }}"
+                                                    data-hls-url="{{ $heroHlsUrl }}"
+                                                    data-stream-url="{{ $heroStreamUrl }}"
+                                                    data-preview-title="{{ $heroPreviewTitle }}"
+                                                    aria-label="Play Course Preview">
+                                                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                                    <path d="M7.5 4.86C7.5 3.74 8.72 3.05 9.68 3.63L20.14 9.77C21.08 10.32 21.08 11.68 20.14 12.23L9.68 18.37C8.72 18.95 7.5 18.26 7.5 17.14V4.86Z"/>
+                                                </svg>
+                                            </button>
+                                        @else
+                                            <a href="#courseContentCard" class="mz-play-emblem" aria-label="Explore Course Curriculum">
+                                                <i class="fa-solid fa-book-open" style="font-size: 22px; margin-left: 0;"></i>
+                                            </a>
+                                        @endif
+
+                                        <div class="maarifazone-cd-video-card__bottombar">
+                                            @if($heroHasVideo)
+                                                <button type="button"
+                                                        class="mz-preview-cta-pill mz-native-preview-trigger"
+                                                        data-asset-uuid="{{ $heroAssetUuid }}"
+                                                        data-config-url="{{ $heroConfigUrl }}"
+                                                        data-hls-url="{{ $heroHlsUrl }}"
+                                                        data-stream-url="{{ $heroStreamUrl }}"
+                                                        data-preview-title="{{ $heroPreviewTitle }}">
+                                                    <i class="fa-solid fa-circle-play" style="color: #f99f1e;"></i>
+                                                    <span>Preview this course</span>
+                                                    <span class="mz-quality-chip">Free Preview</span>
+                                                </button>
+                                            @else
+                                                <a href="#courseContentCard" class="mz-preview-cta-pill">
+                                                    <i class="fa-solid fa-compass" style="color: #f99f1e;"></i>
+                                                    <span>Explore Curriculum</span>
+                                                </a>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
 
-                                @if($heroHasVideo)
-                                    <a href="javascript:void(0)"
-                                       class="maarifazone-cd-video-card__play-btn mz-sovereign-play-orb mz-native-preview-trigger"
-                                       data-hls-url="{{ $heroHlsUrl }}"
-                                       data-stream-url="{{ $heroStreamUrl }}"
-                                       data-preview-title="{{ $heroPreviewTitle }}"
-                                       aria-label="Play Maarifazone Course Preview">
-                                        <svg width="30" height="30" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                            <path d="M9.5 6.8C9.5 5.6 10.8 4.88 11.82 5.52L21.9 11.82C22.85 12.41 22.85 13.79 21.9 14.38L11.82 20.68C10.8 21.32 9.5 20.6 9.5 19.4V6.8Z" fill="#F99F1E"/>
-                                        </svg>
-                                    </a>
-                                @else
-                                    <a href="#courseContentCard" class="maarifazone-cd-video-card__play-btn mz-sovereign-play-orb" aria-label="Explore Course Curriculum">
-                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                            <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v14.5H6.5A2.5 2.5 0 0 0 4 21V6.5Z" stroke="#F99F1E" stroke-width="2" stroke-linejoin="round"/>
-                                            <path d="M9 9.5h6M9 13h4" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round"/>
-                                        </svg>
-                                    </a>
-                                @endif
+                                <!-- Inline Active Player Container (plays natively inside the exact hero frame) -->
+                                <div id="mzInlinePlayerWrap" class="mz-inline-player-wrap d-none"></div>
+                            </div>
 
-                                <div class="maarifazone-cd-video-card__bottombar">
-                                    @if($heroHasVideo)
-                                        <a href="javascript:void(0)"
-                                           class="maarifazone-cd-video-card__watch-pill mz-sovereign-watch-pill mz-native-preview-trigger"
-                                           data-hls-url="{{ $heroHlsUrl }}"
-                                           data-stream-url="{{ $heroStreamUrl }}"
-                                           data-preview-title="{{ $heroPreviewTitle }}">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                                <path d="M12 2L4 5.5V11.2C4 16.5 7.4 21.3 12 22.5C16.6 21.3 20 16.5 20 11.2V5.5L12 2Z" fill="#F99F1E" fill-opacity="0.22" stroke="#F99F1E" stroke-width="1.8"/>
-                                                <path d="M10 8.5L15.5 12L10 15.5V8.5Z" fill="#F99F1E"/>
-                                            </svg>
-                                            <span>Watch Course Preview</span>
-                                            <span class="mz-hd-dot">{{ !empty($heroHlsUrl) ? 'MAARIFAZONE HLS' : 'MAARIFAZONE HD' }}</span>
-                                        </a>
-                                    @else
-                                        <a href="#courseContentCard" class="maarifazone-cd-video-card__watch-pill mz-sovereign-watch-pill">
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                                <path d="M12 2L4 5.5V11.2C4 16.5 7.4 21.3 12 22.5C16.6 21.3 20 16.5 20 11.2V5.5L12 2Z" fill="#F99F1E" fill-opacity="0.22" stroke="#F99F1E" stroke-width="1.8"/>
-                                            </svg>
-                                            <span>Explore Curriculum</span>
-                                            <span class="mz-hd-dot">MAARIFAZONE</span>
-                                        </a>
-                                    @endif
+                            <!-- Integrated Slim Cinema Control Bar (visible while playing — never floating) -->
+                            <div id="mzInlineControlBar" class="mz-cinema-bar d-none">
+                                <div class="mz-cinema-bar__meta">
+                                    <span class="mz-cinema-bar__dot" aria-hidden="true"></span>
+                                    <span class="mz-cinema-bar__title" id="mzInlineNowPlaying">{{ $heroPreviewTitle }}</span>
+                                </div>
+                                <div class="mz-cinema-bar__actions">
+                                    <button type="button" class="mz-ctrl-btn mz-ctrl-btn--icon" id="mzPreviewRewind" title="Rewind 10 seconds" aria-label="Rewind 10 seconds">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                    </button>
+                                    <button type="button" class="mz-ctrl-btn mz-ctrl-btn--icon" id="mzPreviewForward" title="Forward 10 seconds" aria-label="Forward 10 seconds">
+                                        <i class="fa-solid fa-rotate-right"></i>
+                                    </button>
+                                    <select id="mzPreviewSpeed" class="mz-ctrl-select" title="Playback speed" aria-label="Playback speed">
+                                        <option value="0.75">0.75&times;</option>
+                                        <option value="1" selected>1&times;</option>
+                                        <option value="1.25">1.25&times;</option>
+                                        <option value="1.5">1.5&times;</option>
+                                        <option value="2">2&times;</option>
+                                    </select>
+                                    <select id="mzPreviewQuality" class="mz-ctrl-select d-none" title="Video quality" aria-label="Video quality">
+                                        <option value="auto" selected>Auto &middot; HD</option>
+                                    </select>
+                                    <button type="button" class="mz-ctrl-btn" id="mzInlineShareBtn" title="Share course preview">
+                                        <i class="fa-solid fa-share-nodes"></i>
+                                        <span>Share</span>
+                                    </button>
+                                    <button type="button" class="mz-ctrl-btn" id="mzInlineEmbedBtn" title="Get embed code">
+                                        <i class="fa-solid fa-code"></i>
+                                        <span>Embed</span>
+                                    </button>
+                                    <button type="button" class="mz-ctrl-btn mz-ctrl-btn--icon" id="mzInlineCloseBtn" title="Close preview" aria-label="Close preview">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Inline YouTube-Style Share & Embed Tray (API-driven, zero hardcoded URLs) -->
+                            <div id="mzShareEmbedTray" class="mz-share-tray d-none">
+                                <div class="mz-share-tray__head">
+                                    <div class="mz-share-tabs" role="tablist">
+                                        <button type="button" class="mz-share-tab is-active" data-share-tab="link">
+                                            <i class="fa-solid fa-link me-1"></i> Share Link
+                                        </button>
+                                        <button type="button" class="mz-share-tab" data-share-tab="embed" id="mzEmbedTabBtn">
+                                            <i class="fa-solid fa-code me-1"></i> Embed Video
+                                        </button>
+                                    </div>
+                                    <button type="button" class="mz-ctrl-btn mz-ctrl-btn--icon" id="mzCloseShareTray" aria-label="Close share options">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+
+                                <div id="mzSharePaneLink">
+                                    <div class="mz-share-input-group">
+                                        <input type="text" id="mzShareLinkInput" class="mz-share-input" readonly value="{{ route('courses.show', $course->id) }}">
+                                        <button type="button" class="mz-share-copy-btn" id="mzCopyShareLinkBtn">
+                                            <i class="fa-regular fa-copy me-1"></i> Copy Link
+                                        </button>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
+                                        <label class="d-inline-flex align-items-center gap-2 small text-white-50 mb-0" id="mzStartAtWrap" style="cursor:pointer;">
+                                            <input type="checkbox" id="mzShareStartAtCheck" class="form-check-input mt-0">
+                                            <span>Start at <strong class="text-white" id="mzStartAtLabel">0:00</strong></span>
+                                        </label>
+                                        <span class="small text-white-50">Share directly with friends or colleagues</span>
+                                    </div>
+                                    <div class="mz-share-socials" id="mzSocialShareLinks"></div>
+                                </div>
+
+                                <div id="mzSharePaneEmbed" class="d-none">
+                                    <div class="mz-share-input-group">
+                                        <textarea id="mzEmbedCodeTextarea" class="mz-embed-textarea" readonly></textarea>
+                                        <button type="button" class="mz-share-copy-btn" id="mzCopyEmbedCodeBtn">
+                                            <i class="fa-regular fa-copy me-1"></i> Copy Code
+                                        </button>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
+                                        <label class="d-inline-flex align-items-center gap-2 small text-white-50 mb-0" style="cursor:pointer;">
+                                            <input type="checkbox" id="mzEmbedStartAtCheck" class="form-check-input mt-0">
+                                            <span>Start embedded video at <strong class="text-white" id="mzEmbedStartAtLabel">0:00</strong></span>
+                                        </label>
+                                        <span class="small text-white-50">Paste into any website, blog, or learning portal</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1414,9 +1762,12 @@
                                                                 @if($canPlayPreview)
                                                                     <a href="javascript:void(0)"
                                                                        class="maarifazone-cd-lesson-item__name mz-native-preview-trigger"
+                                                                       data-asset-uuid="{{ $lVideoAsset?->uuid ?? '' }}"
+                                                                       data-config-url="{{ $lVideoAsset ? route('media.player.config', ['uuid' => $lVideoAsset->uuid]) : '' }}"
                                                                        data-hls-url="{{ $lHlsUrl }}"
                                                                        data-stream-url="{{ $lStreamUrl }}"
-                                                                       data-preview-title="{{ $lesson->title }}">
+                                                                       data-preview-title="{{ $lesson->title }}"
+                                                                       data-scroll-to-player="1">
                                                                         {{ $lesson->title }}
                                                                     </a>
                                                                 @elseif($canViewPreviewDoc)
@@ -1674,104 +2025,182 @@
         </section>
     </div>
 
-    <!-- Maarifazone Sovereign Native Adaptive Video Preview Modal -->
-    <div id="maarifazonePreviewModal" class="modal fade" tabindex="-1" aria-labelledby="mzPreviewModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content mz-modal-player-frame border-0 shadow-lg">
-                <div class="modal-header mz-modal-player-header border-0">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width:32px;height:32px;background:rgba(249,159,30,0.16);border:1px solid rgba(249,159,30,0.45);">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                <path d="M12 2L4 5.5V11.2C4 16.5 7.4 21.3 12 22.5C16.6 21.3 20 16.5 20 11.2V5.5L12 2Z" stroke="#F99F1E" stroke-width="1.8"/>
-                                <path d="M10 8.5L15.5 12L10 15.5V8.5Z" fill="#F99F1E"/>
-                            </svg>
-                        </span>
-                        <div>
-                            <h5 class="modal-title mb-0 text-white fw-bold" id="mzPreviewModalTitle" style="font-size: 16px;">Maarifazone Course Preview</h5>
-                            <small class="text-white-50" style="font-size: 11px;">Maarifazone Sovereign Player &bull; Adaptive Encrypted Stream</small>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body p-0 bg-black">
-                    <div id="mzPreviewPlayerWrap" style="width: 100%; background: #000;"></div>
-                </div>
-                <div class="mz-modal-player-controls d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div class="d-flex align-items-center gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" id="mzPreviewRewind"><i class="fa-solid fa-rotate-left me-1"></i> -10s</button>
-                        <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" id="mzPreviewForward"><i class="fa-solid fa-rotate-right me-1"></i> +10s</button>
-                        <select id="mzPreviewSpeed" class="form-select form-select-sm bg-dark text-white border-secondary py-0 px-2" style="width:auto;font-size:12px;height:28px;">
-                            <option value="0.75">0.75x</option>
-                            <option value="1" selected>1.0x</option>
-                            <option value="1.25">1.25x</option>
-                            <option value="1.5">1.5x</option>
-                            <option value="2">2.0x</option>
-                        </select>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="mz-hd-dot" id="mzPreviewStreamBadge">MAARIFAZONE STREAM</span>
-                        <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" id="mzPreviewPiP"><i class="fa-solid fa-clone me-1"></i> PiP</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     @push('scripts')
         <script src="{{ asset('assets/front/js/video.min.js') }}"></script>
         <script src="{{ asset('assets/front/js/videojs-http-streaming.min.js') }}"></script>
         <script>
             $(document).ready(function() {
-                const modalEl = document.getElementById('maarifazonePreviewModal');
-                const previewModal = modalEl ? new bootstrap.Modal(modalEl) : null;
-                const modalTitle = document.getElementById('mzPreviewModalTitle');
-                const playerWrap = document.getElementById('mzPreviewPlayerWrap');
-                const streamBadge = document.getElementById('mzPreviewStreamBadge');
-                let mzPreviewVjs = null;
+                const heroCard = document.getElementById('mzCourseHeroCard');
+                const posterState = document.getElementById('mzHeroPosterState');
+                const playerWrap = document.getElementById('mzInlinePlayerWrap');
+                const controlBar = document.getElementById('mzInlineControlBar');
+                const nowPlayingEl = document.getElementById('mzInlineNowPlaying');
+                const qualitySelect = document.getElementById('mzPreviewQuality');
+                const shareTray = document.getElementById('mzShareEmbedTray');
+                const shareLinkInput = document.getElementById('mzShareLinkInput');
+                const embedTextarea = document.getElementById('mzEmbedCodeTextarea');
+                const socialLinksWrap = document.getElementById('mzSocialShareLinks');
+                const embedTabBtn = document.getElementById('mzEmbedTabBtn');
 
-                function disposeMzPreviewPlayer() {
+                let mzPreviewVjs = null;
+                let activePlayerMeta = {
+                    uuid: heroCard?.dataset.defaultAssetUuid || '',
+                    title: heroCard?.dataset.courseTitle || 'Course Preview',
+                    share_url: heroCard?.dataset.courseUrl || window.location.href,
+                    embed_url: '',
+                    embed_code: '',
+                    can_embed: false,
+                    resolutions: [],
+                };
+
+                function formatSeconds(sec) {
+                    const s = Math.max(0, Math.floor(sec || 0));
+                    const m = Math.floor(s / 60);
+                    const r = s % 60;
+                    return m + ':' + String(r).padStart(2, '0');
+                }
+
+                function disposeInlinePlayer() {
                     if (mzPreviewVjs) {
                         try { mzPreviewVjs.dispose(); } catch (e) {}
                         mzPreviewVjs = null;
                     }
                     if (playerWrap) {
                         playerWrap.innerHTML = '';
+                        playerWrap.classList.add('d-none');
+                    }
+                    if (posterState) posterState.classList.remove('d-none');
+                    if (controlBar) controlBar.classList.add('d-none');
+                }
+
+                function populateQualityMenu(resolutions) {
+                    if (!qualitySelect) return;
+                    const list = Array.isArray(resolutions) ? resolutions : [];
+                    qualitySelect.innerHTML = '<option value="auto" selected>Auto &middot; HD</option>';
+                    if (list.length > 0) {
+                        [...list].reverse().forEach(function(label) {
+                            const h = parseInt(String(label).replace(/[^0-9]/g, ''), 10);
+                            if (h > 0) {
+                                const opt = document.createElement('option');
+                                opt.value = String(h);
+                                opt.textContent = label + (h >= 1080 ? ' Full HD' : (h >= 720 ? ' HD' : ''));
+                                qualitySelect.appendChild(opt);
+                            }
+                        });
+                        qualitySelect.classList.remove('d-none');
+                    } else {
+                        qualitySelect.classList.add('d-none');
                     }
                 }
 
-                function openMzNativePreview(hlsUrl, streamUrl, title) {
-                    if (!previewModal || !playerWrap) return;
-                    disposeMzPreviewPlayer();
+                function refreshShareAndEmbedUI() {
+                    const currentSec = mzPreviewVjs ? Math.floor(mzPreviewVjs.currentTime() || 0) : 0;
+                    const formatted = formatSeconds(currentSec);
+                    $('#mzStartAtLabel, #mzEmbedStartAtLabel').text(formatted);
 
-                    if (modalTitle) {
-                        modalTitle.textContent = title || 'Maarifazone Course Preview';
+                    const useShareTime = $('#mzShareStartAtCheck').is(':checked') && currentSec > 0;
+                    const useEmbedTime = $('#mzEmbedStartAtCheck').is(':checked') && currentSec > 0;
+
+                    let shareUrl = activePlayerMeta.share_url || window.location.href;
+                    if (useShareTime) {
+                        const u = new URL(shareUrl, window.location.origin);
+                        u.searchParams.set('t', String(currentSec));
+                        shareUrl = u.toString();
                     }
-                    if (streamBadge) {
-                        streamBadge.textContent = hlsUrl ? 'MAARIFAZONE HLS' : 'MAARIFAZONE HD';
+                    if (shareLinkInput) shareLinkInput.value = shareUrl;
+
+                    if (activePlayerMeta.can_embed && activePlayerMeta.embed_url) {
+                        if (embedTabBtn) embedTabBtn.classList.remove('d-none');
+                        let embedUrl = activePlayerMeta.embed_url;
+                        if (useEmbedTime) {
+                            const eu = new URL(embedUrl, window.location.origin);
+                            eu.searchParams.set('t', String(currentSec));
+                            embedUrl = eu.toString();
+                        }
+                        const safeTitle = String(activePlayerMeta.title || 'Course Preview').replace(/"/g, '&quot;');
+                        if (embedTextarea) {
+                            embedTextarea.value = '<iframe src="' + embedUrl + '" title="' + safeTitle + '" width="100%" height="450" style="border:0;border-radius:12px;overflow:hidden;" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+                        }
+                    } else if (embedTabBtn) {
+                        embedTabBtn.classList.add('d-none');
                     }
+
+                    if (socialLinksWrap) {
+                        const encUrl = encodeURIComponent(shareUrl);
+                        const encText = encodeURIComponent('Check out "' + (activePlayerMeta.title || 'this course') + '" on ' + (activePlayerMeta.brand || 'Maarifa'));
+                        socialLinksWrap.innerHTML =
+                            '<a class="mz-social-chip" target="_blank" rel="noopener" href="https://wa.me/?text=' + encText + '%20' + encUrl + '"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>' +
+                            '<a class="mz-social-chip" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=' + encText + '&url=' + encUrl + '"><i class="fa-brands fa-x-twitter"></i> X</a>' +
+                            '<a class="mz-social-chip" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=' + encUrl + '"><i class="fa-brands fa-linkedin-in"></i> LinkedIn</a>' +
+                            '<a class="mz-social-chip" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + encUrl + '"><i class="fa-brands fa-facebook-f"></i> Facebook</a>' +
+                            '<a class="mz-social-chip" href="mailto:?subject=' + encText + '&body=' + encUrl + '"><i class="fa-regular fa-envelope"></i> Email</a>';
+                    }
+                }
+
+                async function fetchPlayerMeta(configUrl, fallback) {
+                    if (!configUrl) return fallback;
+                    try {
+                        const resp = await fetch(configUrl, {
+                            credentials: 'same-origin',
+                            headers: { 'Accept': 'application/json' },
+                        });
+                        if (resp.ok) {
+                            const data = await resp.json();
+                            return Object.assign({}, fallback, data);
+                        }
+                    } catch (e) {}
+                    return fallback;
+                }
+
+                async function startInlinePreview(opts) {
+                    if (!playerWrap) return;
+
+                    const fallbackMeta = {
+                        uuid: opts.uuid || '',
+                        title: opts.title || heroCard?.dataset.courseTitle || 'Course Preview',
+                        hls_url: opts.hlsUrl || '',
+                        stream_url: opts.streamUrl || '',
+                        share_url: heroCard?.dataset.courseUrl || window.location.href,
+                        embed_url: '',
+                        can_embed: false,
+                        resolutions: [],
+                    };
+
+                    const meta = await fetchPlayerMeta(opts.configUrl, fallbackMeta);
+                    activePlayerMeta = meta;
+
+                    if (!meta.hls_url && !meta.stream_url) return;
+
+                    if (opts.scrollToPlayer && heroCard) {
+                        heroCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+
+                    disposeInlinePlayer();
+
+                    if (posterState) posterState.classList.add('d-none');
+                    playerWrap.classList.remove('d-none');
+                    if (controlBar) controlBar.classList.remove('d-none');
+                    if (nowPlayingEl) nowPlayingEl.textContent = meta.title || 'Course Preview';
+                    populateQualityMenu(meta.resolutions);
+                    refreshShareAndEmbedUI();
 
                     const videoEl = document.createElement('video');
-                    videoEl.id = 'mz-sovereign-preview-video';
+                    videoEl.id = 'mz-inline-preview-video';
                     videoEl.className = 'video-js vjs-default-skin vjs-big-play-centered';
                     videoEl.setAttribute('controls', 'true');
                     videoEl.setAttribute('preload', 'auto');
-                    videoEl.style.width = '100%';
+                    videoEl.setAttribute('playsinline', 'true');
+                    if (meta.poster) videoEl.setAttribute('poster', meta.poster);
                     playerWrap.appendChild(videoEl);
 
                     const sources = [];
-                    if (hlsUrl) {
-                        sources.push({ src: hlsUrl, type: 'application/x-mpegURL' });
-                    }
-                    if (streamUrl) {
-                        sources.push({ src: streamUrl, type: 'video/mp4' });
-                    }
+                    if (meta.hls_url) sources.push({ src: meta.hls_url, type: 'application/x-mpegURL' });
+                    if (meta.stream_url) sources.push({ src: meta.stream_url, type: 'video/mp4' });
 
                     mzPreviewVjs = videojs(videoEl, {
                         controls: true,
                         autoplay: true,
-                        responsive: true,
-                        fluid: true,
-                        liveui: true,
+                        preload: 'auto',
                         playbackRates: [0.75, 1, 1.25, 1.5, 2],
                         html5: {
                             vhs: {
@@ -1799,26 +2228,85 @@
                         sources: sources,
                     });
 
+                    if (opts.startAt && opts.startAt > 0) {
+                        mzPreviewVjs.one('loadedmetadata', function() {
+                            if (mzPreviewVjs && mzPreviewVjs.duration() > opts.startAt) {
+                                mzPreviewVjs.currentTime(opts.startAt);
+                            }
+                        });
+                    }
+
+                    mzPreviewVjs.on('timeupdate', function() {
+                        if (shareTray && !shareTray.classList.contains('d-none')) {
+                            refreshShareAndEmbedUI();
+                        }
+                    });
+
                     mzPreviewVjs.on('error', function() {
-                        if (hlsUrl && streamUrl && mzPreviewVjs.currentSrc() !== streamUrl) {
+                        if (meta.hls_url && meta.stream_url && mzPreviewVjs && mzPreviewVjs.currentSrc() !== meta.stream_url) {
                             mzPreviewVjs.error(null);
-                            mzPreviewVjs.src({ src: streamUrl, type: 'video/mp4' });
+                            mzPreviewVjs.src({ src: meta.stream_url, type: 'video/mp4' });
                             mzPreviewVjs.play().catch(function() {});
                         }
                     });
 
                     $('#mzPreviewSpeed').val('1');
-                    previewModal.show();
+                }
+
+                function openShareTray(tab) {
+                    const defaultConfigUrl = heroCard?.dataset.defaultConfigUrl || '';
+                    const ensureMeta = (!activePlayerMeta.embed_url && defaultConfigUrl)
+                        ? fetchPlayerMeta(defaultConfigUrl, activePlayerMeta).then(function(m) { activePlayerMeta = m; })
+                        : Promise.resolve();
+
+                    ensureMeta.then(function() {
+                        refreshShareAndEmbedUI();
+                        if (shareTray) shareTray.classList.remove('d-none');
+                        switchShareTab(tab || 'link');
+                    });
+                }
+
+                function switchShareTab(tab) {
+                    $('.mz-share-tab').removeClass('is-active');
+                    $('.mz-share-tab[data-share-tab="' + tab + '"]').addClass('is-active');
+                    if (tab === 'embed') {
+                        $('#mzSharePaneLink').addClass('d-none');
+                        $('#mzSharePaneEmbed').removeClass('d-none');
+                    } else {
+                        $('#mzSharePaneEmbed').addClass('d-none');
+                        $('#mzSharePaneLink').removeClass('d-none');
+                    }
+                }
+
+                function copyTextWithFeedback(text, btnEl, defaultHtml) {
+                    if (!text) return;
+                    const done = function() {
+                        btnEl.innerHTML = '<i class="fa-solid fa-check me-1"></i> Copied';
+                        setTimeout(function() { btnEl.innerHTML = defaultHtml; }, 1800);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        const tmp = document.createElement('textarea');
+                        tmp.value = text;
+                        document.body.appendChild(tmp);
+                        tmp.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(tmp);
+                        done();
+                    }
                 }
 
                 $(document).on('click', '.mz-native-preview-trigger', function(e) {
                     e.preventDefault();
-                    const hlsUrl = $(this).data('hls-url') || '';
-                    const streamUrl = $(this).data('stream-url') || '';
-                    const title = $(this).data('preview-title') || 'Maarifazone Course Preview';
-                    if (hlsUrl || streamUrl) {
-                        openMzNativePreview(hlsUrl, streamUrl, title);
-                    }
+                    startInlinePreview({
+                        uuid: $(this).data('asset-uuid') || '',
+                        configUrl: $(this).data('config-url') || '',
+                        hlsUrl: $(this).data('hls-url') || '',
+                        streamUrl: $(this).data('stream-url') || '',
+                        title: $(this).data('preview-title') || '',
+                        scrollToPlayer: Boolean($(this).data('scroll-to-player')),
+                    });
                 });
 
                 $('#mzPreviewRewind').on('click', function() {
@@ -1830,17 +2318,63 @@
                 $('#mzPreviewSpeed').on('change', function() {
                     if (mzPreviewVjs) mzPreviewVjs.playbackRate(parseFloat($(this).val()) || 1);
                 });
-                $('#mzPreviewPiP').on('click', function() {
-                    const v = document.querySelector('#mz-sovereign-preview-video_html5_api, #mz-sovereign-preview-video');
-                    if (v && document.pictureInPictureEnabled) {
-                        if (document.pictureInPictureElement) document.exitPictureInPicture();
-                        else v.requestPictureInPicture().catch(function() {});
-                    }
+                $('#mzPreviewQuality').on('change', function() {
+                    if (!mzPreviewVjs) return;
+                    const tech = mzPreviewVjs.tech && mzPreviewVjs.tech({ IWillNotUseThisInPlugins: true });
+                    const vhs = tech && tech.vhs;
+                    if (!vhs || !vhs.representations) return;
+                    const val = $(this).val();
+                    const isAuto = val === 'auto';
+                    const wanted = parseInt(val, 10);
+                    vhs.representations().forEach(function(rep) {
+                        rep.enabled(isAuto ? true : Number(rep.height) === wanted);
+                    });
                 });
 
-                $('#maarifazonePreviewModal').on('hidden.bs.modal', function() {
-                    disposeMzPreviewPlayer();
+                $('#mzPosterShareBtn, #mzInlineShareBtn').on('click', function(e) {
+                    e.stopPropagation();
+                    openShareTray('link');
                 });
+                $('#mzInlineEmbedBtn').on('click', function(e) {
+                    e.stopPropagation();
+                    openShareTray('embed');
+                });
+                $('#mzCloseShareTray').on('click', function() {
+                    if (shareTray) shareTray.classList.add('d-none');
+                });
+                $('#mzInlineCloseBtn').on('click', function() {
+                    disposeInlinePlayer();
+                    if (shareTray) shareTray.classList.add('d-none');
+                });
+                $(document).on('click', '.mz-share-tab', function() {
+                    switchShareTab($(this).data('share-tab'));
+                });
+                $('#mzShareStartAtCheck, #mzEmbedStartAtCheck').on('change', refreshShareAndEmbedUI);
+                $('#mzCopyShareLinkBtn').on('click', function() {
+                    copyTextWithFeedback(shareLinkInput?.value || '', this, '<i class="fa-regular fa-copy me-1"></i> Copy Link');
+                });
+                $('#mzCopyEmbedCodeBtn').on('click', function() {
+                    copyTextWithFeedback(embedTextarea?.value || '', this, '<i class="fa-regular fa-copy me-1"></i> Copy Code');
+                });
+
+                // Support deep-linked shared previews (?preview=<uuid>&t=<seconds>)
+                const params = new URLSearchParams(window.location.search);
+                const deepPreviewUuid = params.get('preview');
+                const deepStartAt = parseInt(params.get('t') || '0', 10) || 0;
+                if (deepPreviewUuid) {
+                    const matchTrigger = $('.mz-native-preview-trigger[data-asset-uuid="' + deepPreviewUuid + '"]').first();
+                    const deepConfigUrl = matchTrigger.length
+                        ? (matchTrigger.data('config-url') || '')
+                        : ('/media/' + encodeURIComponent(deepPreviewUuid) + '/player-config');
+                    startInlinePreview({
+                        uuid: deepPreviewUuid,
+                        configUrl: deepConfigUrl,
+                        hlsUrl: matchTrigger.data('hls-url') || '',
+                        streamUrl: matchTrigger.data('stream-url') || '',
+                        title: matchTrigger.data('preview-title') || '',
+                        startAt: deepStartAt,
+                    });
+                }
 
                 $('.rating-star').on('click', function() {
                     const rating = $(this).data('rating');

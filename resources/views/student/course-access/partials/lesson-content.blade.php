@@ -188,8 +188,8 @@
                             @endif
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneTogglePiP && window.maarifazoneTogglePiP()" title="Picture-in-Picture">
-                                <i class="fas fa-clone me-1"></i> PiP
+                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneTogglePiP && window.maarifazoneTogglePiP()" title="Mini Player">
+                                <i class="fas fa-clone me-1"></i> Mini Player
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.maarifazoneToggleTheater && window.maarifazoneToggleTheater()" title="Toggle Theater Mode (T)">
                                 <i class="fas fa-expand-alt me-1"></i> Theater Mode
