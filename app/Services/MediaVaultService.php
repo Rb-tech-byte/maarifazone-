@@ -128,6 +128,11 @@ class MediaVaultService
                 'use_path_style_endpoint' => true,
                 'request_checksum_calculation' => 'when_required',
                 'response_checksum_validation' => 'when_required',
+                'http' => [
+                    'connect_timeout' => 5,
+                    'timeout' => 30,
+                    'force_ip_resolve' => 'v4',
+                ],
                 'visibility' => 'private',
                 'throw' => true,
             ]);
@@ -179,7 +184,11 @@ class MediaVaultService
                     'key' => $cfg['r2']['access_key'],
                     'secret' => $cfg['r2']['secret_key'],
                 ],
-                'http' => ['connect_timeout' => 5, 'timeout' => 15],
+                'http' => [
+                    'connect_timeout' => 5,
+                    'timeout' => 15,
+                    'force_ip_resolve' => 'v4',
+                ],
             ]);
         }
 
