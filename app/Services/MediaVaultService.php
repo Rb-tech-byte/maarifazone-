@@ -515,20 +515,24 @@ class MediaVaultService
 
         try {
             if ($asset->storage_disk === 'rustfs' && ! empty($asset->raw_path)) {
-                $srcDisk = $this->buildObjectDisk('rustfs', $asset->raw_bucket ?: $cfg['rustfs']['bucket_docs']);
-                $r2Disk = $this->buildObjectDisk('r2', $cfg['r2']['bucket_docs']);
-                $stream = $srcDisk->readStream($asset->raw_path);
-                if (is_resource($stream)) {
-                    try {
-                        $r2Disk->writeStream($asset->raw_path, $stream, [
-                            'visibility' => 'private',
-                            'ContentType' => $asset->mime_type ?: 'application/octet-stream',
-                        ]);
-                    } finally {
-                        fclose($stream);
-                    }
+                $rustfs = $this->buildS3Client('rustfs');
+                $r2 = $this->buildS3Client('r2');
+                if ($rustfs && $r2) {
+                    $sourceBucket = $asset->raw_bucket ?: $cfg['rustfs']['bucket_docs'];
+                    $targetBucket = $cfg['r2']['bucket_docs'] ?: ($cfg['r2']['bucket_hls'] ?: 'maarifa23');
+                    $obj = $rustfs->getObject([
+                        'Bucket' => $sourceBucket,
+                        'Key' => $asset->raw_path,
+                    ]);
+                    $r2->putObject([
+                        'Bucket' => $targetBucket,
+                        'Key' => $asset->raw_path,
+                        'Body' => (string) $obj['Body'],
+                        'ContentType' => $asset->mime_type ?: 'application/octet-stream',
+                        'CacheControl' => 'private, max-age=300',
+                    ]);
                     $asset->r2_synced = true;
-                    $asset->r2_bucket = $cfg['r2']['bucket_docs'];
+                    $asset->r2_bucket = $targetBucket;
                     $asset->r2_path = $asset->raw_path;
                     $asset->r2_synced_at = now();
                     $asset->save();
@@ -911,7 +915,11 @@ class MediaVaultService
             try {
                 $r2Client = $this->buildS3Client('r2');
                 if ($r2Client) {
-                    $r2Client->headBucket(['Bucket' => $cfg['r2']['bucket_hls']]);
+                    // Use ListObjectsV2 (MaxKeys=1) so both Object Read&Write and Admin R2 tokens pass cleanly
+                    $r2Client->listObjectsV2([
+                        'Bucket' => $cfg['r2']['bucket_hls'] ?: 'maarifa23',
+                        'MaxKeys' => 1,
+                    ]);
                     $r2Ok = true;
                 } else {
                     $r2Error = 'Incomplete R2 credentials';

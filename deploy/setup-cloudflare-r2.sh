@@ -79,13 +79,22 @@ fi
 PHP_BIN="/opt/cpanel/ea-php83/root/usr/bin/php"
 [[ -x "${PHP_BIN}" ]] || PHP_BIN="$(command -v ea-php83 || command -v php)"
 
-# 1. Verify Cloudflare API token if supplied
+# 1. Verify Cloudflare API token & configure R2 bucket CORS via Cloudflare REST API if supplied
 if [[ -n "${CF_API_TOKEN}" ]] && command -v curl >/dev/null 2>&1; then
-  log "Step 1/5: Verifying Cloudflare API token..."
+  log "Step 1/5: Verifying Cloudflare API token & setting R2 CORS policy..."
   VERIFY_OUT="$(curl -s "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/tokens/verify" \
     -H "Authorization: Bearer ${CF_API_TOKEN}" || true)"
   if printf '%s' "${VERIFY_OUT}" | grep -q '"success":true'; then
     echo "  [OK] Cloudflare API token verified active."
+    CORS_OUT="$(curl -s -X PUT "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/r2/buckets/${R2_BUCKET}/cors" \
+      -H "Authorization: Bearer ${CF_API_TOKEN}" \
+      -H "Content-Type: application/json" \
+      --data '{"rules":[{"allowed":{"origins":["https://maarifa23.com","https://www.maarifa23.com","https://media-console.maarifa23.com","http://localhost"],"methods":["GET","HEAD","PUT"],"headers":["*"]},"exposeHeaders":["ETag","Content-Length","Content-Range","Accept-Ranges"],"maxAgeSeconds":86400}]}' || true)"
+    if printf '%s' "${CORS_OUT}" | grep -q '"success":true'; then
+      echo "  [OK] Cloudflare R2 CORS policy applied via REST API."
+    else
+      echo "  [INFO] R2 CORS API note (set in Cloudflare Dashboard -> R2 -> ${R2_BUCKET} -> Settings -> CORS if needed)."
+    fi
   else
     echo "  [WARN] Cloudflare token verify response: ${VERIFY_OUT}"
   fi

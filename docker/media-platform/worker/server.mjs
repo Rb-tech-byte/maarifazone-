@@ -358,7 +358,7 @@ const server = http.createServer(async (req, res) => {
       let r2Connected = false;
       if (r2Client && R2_BUCKET) {
         try {
-          await r2Client.send(new HeadBucketCommand({ Bucket: R2_BUCKET }));
+          await r2Client.send(new ListObjectsV2Command({ Bucket: R2_BUCKET, MaxKeys: 1 }));
           r2Connected = true;
         } catch {
           r2Connected = false;
