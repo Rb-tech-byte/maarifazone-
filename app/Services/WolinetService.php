@@ -734,12 +734,13 @@ PROMPT;
         $docSnippet = $documentText ? "\n\nReference document excerpt:\n" . mb_substr(trim($documentText), 0, 6000) : '';
 
         $aiPrompt = "First analyze the exact course topic, language (write in Swahili if the prompt/title or language is Swahili; otherwise English), skill domain, and audience before drafting.{$contextBlock}{$docSnippet}\n\n"
+            . 'Modular Course Business Structure (MANDATORY): Topic 1 MUST be a free introductory/foundation module ("is_free": true, "price_weight": 0, first lesson "is_preview": true) so scholars can start immediately; Topics 2+ MUST be paid standalone modules ("is_free": false, "price_weight": positive share such as 0.55, 0.45) so scholars can unlock either a single module or the complete course.' . "\n\n"
             . 'Return ONE valid JSON object with these exact keys (every value must be deeply specific to this subject — never generic filler): '
             . 'title (string), subtitle (string), description (string: 2-3 rich, unique HTML paragraphs using <p>, <h3>, <ul><li>, <strong>), '
             . 'outcomes (array of 4-5 concrete skill strings), requirements (array of 2-3 realistic prerequisite strings), '
             . 'seo_title (string), seo_description (string), seo_tags (comma-separated string), '
             . 'marketing_copy (object with email and social strings), '
-            . 'topics (array of 3-5 topic objects, each with title, description, lessons: array of 2-4 objects with title, duration_minutes (int), is_preview (bool), content_text (string HTML summary)). '
+            . 'topics (array of 3-5 topic objects, each with title, description, is_free (bool: true for Topic 1, false for Topics 2+), price_weight (number: 0 for free topics, positive weight for paid topics), lessons: array of 2-4 objects with title, duration_minutes (int), is_preview (bool), content_text (string HTML summary)). '
             . "\nBrief / Request: {$topic}";
 
         return $this->generateJson($aiPrompt, null, 4096, ['temperature' => 0.7]);
@@ -778,7 +779,7 @@ PROMPT;
         $metaPart = $metaLines !== [] ? "\nCourse Context:\n" . implode("\n", $metaLines) : '';
 
         $instructions = match ($mode) {
-            'outline' => 'Return JSON { "topics": [ { "title": string, "description": string, "lessons": [ { "title": string, "duration_minutes": int, "is_preview": bool } ] } ] } with 3-5 domain-specific modules.',
+            'outline' => 'Return JSON { "topics": [ { "title": string, "description": string, "is_free": bool (true for Topic 1, false for Topics 2+), "price_weight": number (0 for free topic, positive relative share for paid topics), "lessons": [ { "title": string, "duration_minutes": int, "is_preview": bool } ] } ] } with 3-5 domain-specific modules following our free Topic 1 + paid standalone Topics 2+ model.',
             'lesson_text' => 'Return JSON { "title": string, "content_text": string (rich, domain-specific HTML), "key_takeaways": [string] }.',
             'learning_materials' => 'Return JSON { "title": string, "summary": string, "reading_notes": string (rich HTML), "resource_checklist": [string] }.',
             'slide_deck_outline' => 'Return JSON { "title": string, "slides": [ { "slide_number": int, "headline": string, "talking_points": [string] } ] }.',

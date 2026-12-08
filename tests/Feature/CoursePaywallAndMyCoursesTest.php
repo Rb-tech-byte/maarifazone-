@@ -345,5 +345,102 @@ class CoursePaywallAndMyCoursesTest extends TestCase
         $checkoutRes->assertOk()
             ->assertDontSee('id="pesapalCheckoutIframe"', false);
     }
+
+    public function test_catalog_cards_click_to_details_next_prev_never_403_and_mobile_drawer_present(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_approved' => true, 'password_changed_at' => now()]);
+        $student = User::factory()->create(['role' => 'student', 'is_approved' => true, 'password_changed_at' => now()]);
+
+        $course = Course::create([
+            'instructor_id' => $admin->id,
+            'title' => 'Full-Stack Production Mastery',
+            'description' => 'Modular full-stack course',
+            'visibility' => 'public',
+            'public_course' => true,
+            'difficulty' => 'intermediate',
+            'pricing_model' => 'paid',
+            'regular_price' => 1500000,
+            'price_currency' => 'TZS',
+            'status' => 'published',
+        ]);
+
+        $freeTopic = CourseTopic::create([
+            'course_id' => $course->id,
+            'title' => 'Module 1: Core Foundations',
+            'is_free' => true,
+            'price' => 0,
+            'order' => 0,
+        ]);
+        $paidTopic = CourseTopic::create([
+            'course_id' => $course->id,
+            'title' => 'Module 2: Production Systems',
+            'is_free' => false,
+            'price' => 950000,
+            'order' => 1,
+        ]);
+
+        $freeLesson = Lesson::create([
+            'course_topic_id' => $freeTopic->id,
+            'title' => 'Welcome & Setup',
+            'lesson_type' => 'text',
+            'content_text' => '<p>Welcome to Module 1</p>',
+            'is_free' => true,
+            'is_preview' => true,
+            'order' => 0,
+        ]);
+        $paidLesson = Lesson::create([
+            'course_topic_id' => $paidTopic->id,
+            'title' => 'Building Production Systems',
+            'lesson_type' => 'text',
+            'content_text' => '<p>Paid production content</p>',
+            'is_free' => false,
+            'is_preview' => false,
+            'order' => 0,
+        ]);
+
+        // 1. /courses renders clickable cards pointing to /courses/{id} with NO inline video hijack
+        $catalogRes = $this->get(route('courses.index'));
+        $catalogRes->assertOk()
+            ->assertSee('mz-clickable-course-card', false)
+            ->assertSee(route('courses.show', $course->id), false)
+            ->assertDontSee('data-mz-card-play', false);
+
+        // 2. Unenrolled student on /student/courses/{id}/access gets next & previous with 200 OK (never 403!)
+        $nextRes = $this->actingAs($student)->getJson(route('student.courses.item.next', [
+            'courseId' => $course->id,
+            'itemId' => $freeLesson->id,
+            'type' => 'lesson',
+        ]));
+        $nextRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('item_id', $paidLesson->id)
+            ->assertJsonPath('is_accessible', false);
+
+        $prevRes = $this->actingAs($student)->getJson(route('student.courses.item.previous', [
+            'courseId' => $course->id,
+            'itemId' => $paidLesson->id,
+            'type' => 'lesson',
+        ]));
+        $prevRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('item_id', $freeLesson->id)
+            ->assertJsonPath('is_accessible', true);
+
+        // 3. Free lesson completion without paid enrollment returns 200 OK (never 404)
+        $completeRes = $this->actingAs($student)->postJson(route('student.courses.lesson.complete', $course->id), [
+            'course_id' => $course->id,
+            'lesson_id' => $freeLesson->id,
+        ]);
+        $completeRes->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('next_item.id', $paidLesson->id);
+
+        // 4. Mobile app drawer elements present on /student/courses/{id}/access
+        $accessRes = $this->actingAs($student)->get(route('student.courses.access', $course->id));
+        $accessRes->assertOk()
+            ->assertSee('mz-drawer-backdrop', false)
+            ->assertSee('mz-mobile-drawer-header', false)
+            ->assertSee('mobile-drawer-btn', false);
+    }
 }
 

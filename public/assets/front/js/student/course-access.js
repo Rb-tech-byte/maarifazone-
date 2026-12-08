@@ -7,14 +7,29 @@ $(document).ready(function() {
         $('body').css('overflow', 'hidden');
     }
 
-    $('#sidebar-toggle').on('click', function() {
-        $('#course-sidebar-wrapper').toggleClass('open');
+    function setMobileDrawer(open) {
+        const shouldOpen = typeof open === 'boolean' ? open : !$('#course-sidebar-wrapper').hasClass('open');
+        $('#course-sidebar-wrapper').toggleClass('open', shouldOpen);
+        $('#mz-drawer-backdrop').toggleClass('open', shouldOpen);
+    }
+
+    $('#sidebar-toggle, #mobile-drawer-btn').on('click', function(e) {
+        e.stopPropagation();
+        if ($(window).width() <= 991) {
+            setMobileDrawer();
+        } else {
+            $('#course-sidebar-wrapper').toggleClass('d-none');
+        }
+    });
+
+    $('#mz-drawer-close-btn, #mz-drawer-backdrop').on('click', function() {
+        setMobileDrawer(false);
     });
 
     $(document).on('click', function(e) {
         if ($(window).width() <= 991) {
-            if (!$(e.target).closest('.course-sidebar-wrapper, #sidebar-toggle').length) {
-                $('#course-sidebar-wrapper').removeClass('open');
+            if (!$(e.target).closest('.course-sidebar-wrapper, #sidebar-toggle, #mobile-drawer-btn').length) {
+                setMobileDrawer(false);
             }
         }
     });
@@ -159,7 +174,7 @@ $(document).ready(function() {
                     updateNavigationButtons(response.navigation);
                     
                     if ($(window).width() <= 991) {
-                        $('#course-sidebar-wrapper').removeClass('open');
+                        setMobileDrawer(false);
                     }
 
                     if (response.locked) {

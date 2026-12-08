@@ -1773,6 +1773,74 @@
                 }
             }
 
+            function buildModularAiTopics(rawTopics) {
+                const pricingModel = document.querySelector('input[name="pricing_model"]:checked')?.value || 'free';
+                const isCourseFree = pricingModel === 'free';
+                const currency = document.querySelector('input[name="price_currency"]:checked')?.value || 'TZS';
+                const saleVal = parseFloat(document.querySelector('input[name="sale_price"]')?.value || '0') || 0;
+                const regVal = parseFloat(document.querySelector('input[name="regular_price"]')?.value || '0') || 0;
+                const fullPrice = saleVal > 0 ? saleVal : regVal;
+
+                const paidIndexes = [];
+                rawTopics.forEach((t, idx) => {
+                    const topicFree = isCourseFree || (typeof t.is_free === 'boolean' ? t.is_free : idx === 0);
+                    if (!topicFree) paidIndexes.push(idx);
+                });
+
+                const totalWeight = paidIndexes.reduce((sum, idx) => {
+                    const w = parseFloat(rawTopics[idx]?.price_weight);
+                    return sum + (w > 0 ? w : 1);
+                }, 0) || 1;
+
+                // Standalone module prices sum to ~115% of full course price (each strictly < fullPrice when 2+ paid modules)
+                const pool = fullPrice > 0 ? (paidIndexes.length > 1 ? fullPrice * 1.15 : fullPrice) : 0;
+
+                return rawTopics.map((t, idx) => {
+                    const tid = Date.now() + idx;
+                    const topicFree = isCourseFree || (typeof t.is_free === 'boolean' ? t.is_free : idx === 0);
+                    let topicPrice = '';
+
+                    if (!topicFree && pool > 0) {
+                        const w = parseFloat(t.price_weight);
+                        const share = (w > 0 ? w : 1) / totalWeight;
+                        let computed = pool * share;
+                        if (currency === 'TZS') {
+                            computed = Math.max(1000, Math.round(computed / 1000) * 1000);
+                            if (paidIndexes.length > 1 && computed >= fullPrice) {
+                                computed = Math.max(1000, Math.floor((fullPrice * 0.65) / 1000) * 1000);
+                            }
+                        } else {
+                            computed = Math.max(1, Math.round(computed));
+                            if (paidIndexes.length > 1 && computed >= fullPrice) {
+                                computed = Math.max(1, Math.floor(fullPrice * 0.65));
+                            }
+                        }
+                        topicPrice = String(computed);
+                    }
+
+                    return {
+                        id: tid,
+                        title: t.title || ('Module ' + (idx + 1)),
+                        description: t.description || '',
+                        is_free: topicFree,
+                        price: topicPrice,
+                        lessons: (t.lessons || []).map((l, lIdx) => ({
+                            id: tid * 100 + lIdx + 1,
+                            title: l.title || ('Lesson ' + (lIdx + 1)),
+                            description: l.content_text || '',
+                            lessonType: 'video',
+                            videoType: 'vault',
+                            videoUrl: '',
+                            duration: Number(l.duration_minutes) || 10,
+                            isPreview: topicFree || !!l.is_preview,
+                            isFree: topicFree || !!l.is_preview,
+                            is_live: false
+                        })),
+                        items: []
+                    };
+                });
+            }
+
             function applyCreateCourseWithAi() {
                 if (!lastUnifiedAiResult) return;
                 const { mode, data } = lastUnifiedAiResult;
@@ -1795,29 +1863,7 @@
                     if (document.getElementById('seo_tags_input') && data.seo_tags) document.getElementById('seo_tags_input').value = data.seo_tags;
                     if (document.getElementById('course_tags_input') && data.seo_tags) document.getElementById('course_tags_input').value = data.seo_tags;
                     if (Array.isArray(data.topics) && typeof topics !== 'undefined') {
-                        data.topics.forEach((t, idx) => {
-                            const tid = Date.now() + idx;
-                            topics.push({
-                                id: tid,
-                                title: t.title || 'Module',
-                                description: t.description || '',
-                                is_free: idx === 0,
-                                price: '',
-                                lessons: (t.lessons || []).map((l, lIdx) => ({
-                                    id: tid * 100 + lIdx + 1,
-                                    title: l.title || 'Lesson',
-                                    description: l.content_text || '',
-                                    lesson_type: 'video',
-                                    video_type: 'vault',
-                                    video_url: '',
-                                    duration: Number(l.duration_minutes) || 10,
-                                    isPreview: !!l.is_preview,
-                                    isFree: !!l.is_preview,
-                                    is_live: false
-                                })),
-                                items: []
-                            });
-                        });
+                        buildModularAiTopics(data.topics).forEach(t => topics.push(t));
                         if (typeof renderTopics === 'function') renderTopics();
                     }
                 } else if (mode === 'faqs' && Array.isArray(data.faqs)) {
@@ -1828,29 +1874,7 @@
                     if (document.getElementById('seo_tags_input') && data.seo_tags) document.getElementById('seo_tags_input').value = data.seo_tags;
                     if (document.getElementById('course_tags_input') && data.seo_tags) document.getElementById('course_tags_input').value = data.seo_tags;
                 } else if (mode === 'outline' && Array.isArray(data.topics) && typeof topics !== 'undefined') {
-                    data.topics.forEach((t, idx) => {
-                        const tid = Date.now() + idx;
-                        topics.push({
-                            id: tid,
-                            title: t.title || 'Module',
-                            description: t.description || '',
-                            is_free: false,
-                            price: '',
-                            lessons: (t.lessons || []).map((l, lIdx) => ({
-                                id: tid * 100 + lIdx + 1,
-                                title: l.title || 'Lesson',
-                                description: '',
-                                lesson_type: 'video',
-                                video_type: 'vault',
-                                video_url: '',
-                                duration: Number(l.duration_minutes) || 10,
-                                isPreview: !!l.is_preview,
-                                isFree: !!l.is_preview,
-                                is_live: false
-                            })),
-                            items: []
-                        });
-                    });
+                    buildModularAiTopics(data.topics).forEach(t => topics.push(t));
                     if (typeof renderTopics === 'function') renderTopics();
                 } else if ((mode === 'lesson_text' || mode === 'learning_materials') && window.quillEditor) {
                     const htmlChunk = data.content_text || data.reading_notes || '';

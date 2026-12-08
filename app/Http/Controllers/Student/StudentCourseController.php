@@ -251,6 +251,15 @@ class StudentCourseController extends Controller
                 'lesson' => $lesson,
             ])->render();
 
+            $navigation = $this->buildNavigationState(
+                $user,
+                $userEnrollments->first(),
+                $courseId,
+                $this->getAllCourseItems($lesson->topic->course),
+                'lesson',
+                $lesson->id
+            );
+
             return response()->json([
                 'success'            => true,
                 'locked'             => true,
@@ -259,7 +268,7 @@ class StudentCourseController extends Controller
                 'type'               => 'lesson',
                 'title'              => $lesson->title,
                 'duration'           => $lesson->duration,
-                'navigation'         => ['has_previous' => false, 'has_next' => false, 'next_accessible' => false, 'previous_item' => null, 'next_item' => null],
+                'navigation'         => $navigation,
                 'topic_title'        => $lesson->topic->title,
                 'topic_price'        => $lesson->topic->price,
                 'checkout_topic_url' => (float) ($lesson->topic->price ?? 0) > 0
@@ -324,12 +333,6 @@ class StudentCourseController extends Controller
             ->whereIn('status', ['approved', 'completed'])
             ->get();
 
-        if ($userEnrollments->isEmpty()) {
-            abort(404);
-        }
-
-        $enrollment = $userEnrollments->first();
-
         $lesson = Lesson::whereHas('topic', function ($query) use ($courseId) {
             $query->where('course_id', $courseId);
         })->findOrFail($lessonId);
@@ -337,6 +340,32 @@ class StudentCourseController extends Controller
         $course = Course::with('topics.lessons')->findOrFail($courseId);
         if (! $this->isItemAccessible($user, $userEnrollments, $courseId, 'lesson', (int) $lessonId, $course)) {
             return response()->json(['error' => 'Please unlock this module or enroll in the course first.', 'locked' => true], 403);
+        }
+
+        $enrollment = $userEnrollments->first();
+        $allItems = $this->getAllCourseItems($course);
+
+        if (! $enrollment) {
+            $currentIndex = $allItems->search(fn ($item) => (int) $item['id'] === (int) $lessonId);
+            $nextItem = null;
+            if ($currentIndex !== false && $currentIndex < $allItems->count() - 1) {
+                $potentialNext = $allItems[$currentIndex + 1];
+                $nextItem = [
+                    'item_id'       => $potentialNext['id'],
+                    'id'            => $potentialNext['id'],
+                    'type'          => 'lesson',
+                    'is_accessible' => $this->isItemAccessible($user, $userEnrollments, $courseId, 'lesson', $potentialNext['id'], $course),
+                ];
+            }
+
+            return response()->json([
+                'success'          => true,
+                'message'          => 'Free lesson completed',
+                'preview_only'     => true,
+                'next_item'        => $nextItem,
+                'course_completed' => false,
+                'navigation'       => $this->buildNavigationState($user, null, $courseId, $allItems, 'lesson', (int) $lessonId),
+            ]);
         }
 
         $progress = LessonProgress::firstOrCreate(
@@ -446,7 +475,7 @@ class StudentCourseController extends Controller
     }
 
     /**
-     * Get next lesson (including lessons in paid modules so the unlock screen can be displayed).
+     * Get next lesson (works seamlessly for free modules, enrolled modules, and locked paid modules — never 403).
      */
     public function getNextItem(Request $request, $courseId, $itemId)
     {
@@ -455,10 +484,6 @@ class StudentCourseController extends Controller
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
             ->get();
-
-        if ($userEnrollments->isEmpty()) {
-            return response()->json(['error' => 'Not enrolled in this course'], 403);
-        }
 
         $course = Course::with('topics.lessons')->findOrFail($courseId);
         $allItems = $this->getAllCourseItems($course);
@@ -489,7 +514,7 @@ class StudentCourseController extends Controller
     }
 
     /**
-     * Get previous lesson.
+     * Get previous lesson (works seamlessly for free modules, enrolled modules, and locked paid modules — never 403).
      */
     public function getPreviousItem(Request $request, $courseId, $itemId)
     {
@@ -498,10 +523,6 @@ class StudentCourseController extends Controller
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
             ->get();
-
-        if ($userEnrollments->isEmpty()) {
-            return response()->json(['error' => 'Not enrolled in this course'], 403);
-        }
 
         $course = Course::with('topics.lessons')->findOrFail($courseId);
         $allItems = $this->getAllCourseItems($course);

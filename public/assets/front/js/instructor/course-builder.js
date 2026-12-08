@@ -690,12 +690,33 @@ function submitForm(publish = false, explicitDraft = false) {
 
 function addTopic() {
     const topicId = Date.now();
+    const pricingModel = $('input[name="pricing_model"]:checked').val() || 'free';
+    const isCourseFree = pricingModel === 'free';
+    const isFirstTopic = topics.length === 0;
+    const isTopicFree = isCourseFree || isFirstTopic;
+
+    let suggestedPrice = '';
+    if (!isTopicFree) {
+        const currency = $('input[name="price_currency"]:checked').val() || 'TZS';
+        const saleVal = parseFloat($('input[name="sale_price"]').val() || '0') || 0;
+        const regVal = parseFloat($('input[name="regular_price"]').val() || '0') || 0;
+        const fullPrice = saleVal > 0 ? saleVal : regVal;
+        if (fullPrice > 0) {
+            const raw = fullPrice * 0.55;
+            suggestedPrice = String(
+                currency === 'TZS'
+                    ? Math.max(1000, Math.round(raw / 1000) * 1000)
+                    : Math.max(1, Math.round(raw))
+            );
+        }
+    }
+
     const topic = {
         id: topicId,
-        title: 'New Topic',
+        title: isFirstTopic ? 'Module 1: Introduction & Foundations' : `Module ${topics.length + 1}`,
         description: '',
-        is_free: false,
-        price: '',
+        is_free: isTopicFree,
+        price: suggestedPrice,
         lessons: [],
         items: []
     };
@@ -779,7 +800,7 @@ function renderTopics() {
                             <input type="number" min="0" step="1000" class="form-control form-control-sm" style="width: 160px; font-weight: 600;" placeholder="e.g. 50000" value="${topic.price || ''}" ${isFree ? 'disabled' : ''} onchange="updateTopic(${topic.id}, 'price', this.value)">
                         </div>
                         <span style="font-size: 12px; color: #64748b; flex: 1 1 200px;">
-                            ${isFree ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Free for all scholars</span>' : (topic.price && topic.price > 0 ? `<span class="text-primary fw-bold">TZS ${Number(topic.price).toLocaleString()}</span> (Scholars can purchase only this topic)` : 'Included in full course enrollment')}
+                            ${isFree ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Free for all scholars</span>' : (topic.price && topic.price > 0 ? `<span class="text-primary fw-bold">TZS ${Number(topic.price).toLocaleString()}</span> (Scholars can unlock this module individually or buy the full course)` : '<span class="text-warning fw-bold"><i class="fas fa-info-circle"></i> Add a standalone module price so scholars can unlock this module or buy full course</span>')}
                         </span>
                     </div>
                     <div class="topic-actions-row" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">

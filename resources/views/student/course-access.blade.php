@@ -30,23 +30,242 @@
             left: 0;
             width: 100vw;
             height: 100vh;
+            height: 100dvh;
             z-index: 99999;
-            background: #fff;
+            background: #f8fafc;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
         .course-access-main-container {
             display: flex;
-            flex: 1;
-            height: calc(100vh - 65px);
+            flex: 1 1 auto;
+            min-height: 0;
+            height: auto;
             overflow: hidden;
             position: relative;
         }
+        .learning-view-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            position: relative;
+        }
+        .course-main-content-wrapper {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+            overflow-y: auto !important;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 24px 28px 110px !important;
+            background: #f8fafc !important;
+        }
+        .course-main-content {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+        }
         .forum-view-wrapper {
-            height: calc(100vh - 65px) !important;
+            flex: 1 1 auto;
+            min-height: 0;
             overflow-y: auto !important;
             -webkit-overflow-scrolling: touch;
+        }
+
+        /* Keep floating Prev/Next neatly anchored bottom-right on desktop — never overlapping locked card text */
+        @media (min-width: 992px) {
+            .floating-navigation-buttons {
+                left: auto !important;
+                right: 28px !important;
+                bottom: 22px !important;
+                transform: none !important;
+            }
+            .mz-mobile-drawer-header,
+            .mz-drawer-backdrop,
+            .mz-mobile-drawer-pill {
+                display: none !important;
+            }
+        }
+
+        /* Native Mobile App Drawer & Screen-Fit Experience (<= 991px) */
+        @media (max-width: 991px) {
+            .course-header-bar {
+                padding: 0 10px !important;
+                min-height: 56px !important;
+                height: 56px !important;
+                gap: 8px !important;
+                flex-wrap: nowrap !important;
+            }
+            .course-header-left {
+                min-width: 0;
+                flex: 1 1 auto;
+                gap: 8px !important;
+                overflow: hidden;
+            }
+            .course-header-item-info {
+                min-width: 0;
+                flex: 1;
+                overflow: hidden;
+            }
+            .course-header-play-icon,
+            .course-header-duration {
+                display: none !important;
+            }
+            .course-header-title {
+                display: block;
+                font-size: 13.5px !important;
+                font-weight: 700;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .course-header-center {
+                flex-grow: 0 !important;
+                flex-shrink: 0;
+            }
+            .course-header-tabs {
+                padding: 2px !important;
+            }
+            .course-header-tabs a {
+                padding: 5px 10px !important;
+                font-size: 11.5px !important;
+            }
+            .course-header-tabs a span {
+                display: none;
+            }
+            .course-header-right {
+                flex-shrink: 0;
+                gap: 6px !important;
+            }
+            .course-header-link {
+                padding: 6px 9px !important;
+                font-size: 12px !important;
+            }
+            .course-header-link .mz-back-label {
+                display: none;
+            }
+            .sidebar-toggle-btn {
+                width: 36px !important;
+                height: 36px !important;
+                border-radius: 10px !important;
+                flex-shrink: 0;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+            }
+
+            /* Full-height App Slide-Over Drawer */
+            .mz-drawer-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.55);
+                backdrop-filter: blur(2px);
+                z-index: 100010;
+            }
+            .mz-drawer-backdrop.open {
+                display: block;
+            }
+            .course-sidebar-wrapper {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                bottom: 0 !important;
+                width: min(86vw, 340px) !important;
+                max-width: 100vw !important;
+                z-index: 100020 !important;
+                background: #f8fafc !important;
+                transform: translateX(-100%) !important;
+                transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                box-shadow: 4px 0 28px rgba(15, 23, 42, 0.28) !important;
+                display: flex !important;
+                flex-direction: column !important;
+            }
+            .course-sidebar-wrapper.open {
+                transform: translateX(0) !important;
+            }
+            .mz-mobile-drawer-header {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 12px 14px;
+                background: #0f172a;
+                color: #ffffff;
+                flex-shrink: 0;
+            }
+            .mz-mobile-drawer-header__title {
+                min-width: 0;
+                flex: 1;
+                font-size: 13.5px;
+                font-weight: 700;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .mz-mobile-drawer-close {
+                width: 32px;
+                height: 32px;
+                border-radius: 8px;
+                border: 1px solid rgba(255,255,255,0.2);
+                background: rgba(255,255,255,0.1);
+                color: #ffffff;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+            .course-sidebar {
+                padding: 12px !important;
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+            .course-main-content-wrapper {
+                width: 100% !important;
+                padding: 12px 12px 86px !important;
+            }
+
+            /* Native App Bottom Bar for Mobile Navigation */
+            .floating-navigation-buttons {
+                position: fixed !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                top: auto !important;
+                transform: none !important;
+                border-radius: 0 !important;
+                border: 0 !important;
+                border-top: 1px solid #e2e8f0 !important;
+                padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+                justify-content: space-between !important;
+                background: rgba(255, 255, 255, 0.98) !important;
+                backdrop-filter: blur(8px);
+                box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08) !important;
+                z-index: 100005 !important;
+            }
+            .floating-nav-btn {
+                width: 40px !important;
+                height: 40px !important;
+                font-size: 14px !important;
+            }
+            .mz-mobile-drawer-pill {
+                display: inline-flex !important;
+                align-items: center;
+                gap: 6px;
+                padding: 8px 14px;
+                border-radius: 999px;
+                border: 1px solid #cbd5e1;
+                background: #f8fafc;
+                color: #0f172a;
+                font-size: 12.5px;
+                font-weight: 700;
+                cursor: pointer;
+            }
         }
         
         .course-header-center {
@@ -165,8 +384,8 @@
             
             <div class="course-header-center">
                 <ul class="course-header-tabs">
-                    <li class="active" id="tab-learning"><a href="javascript:void(0)" onclick="switchTab('learning')"><i class="fas fa-graduation-cap"></i> {{ __('student.curriculum') ?? 'Curriculum' }}</a></li>
-                    <li id="tab-forum"><a href="javascript:void(0)" onclick="switchTab('forum')"><i class="fas fa-comments"></i> {{ __('student.discussion_forum') ?? 'Forum' }}</a></li>
+                    <li class="active" id="tab-learning"><a href="javascript:void(0)" onclick="switchTab('learning')" title="{{ __('student.curriculum') ?? 'Curriculum' }}"><i class="fas fa-graduation-cap"></i> <span>{{ __('student.curriculum') ?? 'Curriculum' }}</span></a></li>
+                    <li id="tab-forum"><a href="javascript:void(0)" onclick="switchTab('forum')" title="{{ __('student.discussion_forum') ?? 'Forum' }}"><i class="fas fa-comments"></i> <span>{{ __('student.discussion_forum') ?? 'Forum' }}</span></a></li>
                 </ul>
             </div>
 
@@ -180,18 +399,29 @@
                     </div>
                     <span id="course-progress-text" class="small text-white fw-semibold" style="white-space: nowrap;">{{ $summary['completed_items'] }}/{{ $summary['total_items'] }} ({{ $summary['percentage'] }}%)</span>
                 </div>
-                <a href="{{ route('student.my-courses') }}" class="course-header-link">
-                    <i class="fas fa-arrow-left"></i> {{ __('student.go_to_course_home') }}
+                <a href="{{ route('student.my-courses') }}" class="course-header-link" title="{{ __('student.go_to_course_home') }}">
+                    <i class="fas fa-arrow-left"></i> <span class="mz-back-label">{{ __('student.go_to_course_home') }}</span>
                 </a>
             </div>
         </div>
 
         <!-- Main Container -->
         <div class="course-access-main-container">
+            <!-- Mobile App Drawer Backdrop -->
+            <div class="mz-drawer-backdrop" id="mz-drawer-backdrop"></div>
+
             <!-- Learning View (Sidebar + Main Content) -->
-            <div class="learning-view-wrapper" id="learning-view-wrapper" style="display: flex; width: 100%; height: 100%;">
-                <!-- Sidebar -->
+            <div class="learning-view-wrapper" id="learning-view-wrapper">
+                <!-- Sidebar / Mobile Drawer -->
                 <div class="course-sidebar-wrapper" id="course-sidebar-wrapper">
+                    <div class="mz-mobile-drawer-header">
+                        <div class="mz-mobile-drawer-header__title">
+                            <i class="fas fa-list-ul mr-1 text-warning"></i> {{ $course->title }}
+                        </div>
+                        <button type="button" class="mz-mobile-drawer-close" id="mz-drawer-close-btn" aria-label="Close modules menu">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
                     <div class="course-sidebar" id="course-sidebar">
                         @include('student.course-access.partials.sidebar')
                     </div>
@@ -230,10 +460,13 @@
             </div>
         </div>
 
-        <!-- Floating Navigation Buttons -->
+        <!-- Floating Navigation Buttons (Desktop bottom-right / Mobile native app bottom bar) -->
         <div class="floating-navigation-buttons">
             <button id="prev-btn" class="floating-nav-btn" title="{{ __('student.previous') }}">
                 <i class="fas fa-chevron-left"></i>
+            </button>
+            <button type="button" id="mobile-drawer-btn" class="mz-mobile-drawer-pill" aria-label="Open course modules">
+                <i class="fas fa-bars"></i> Modules ({{ $summary['completed_items'] }}/{{ $summary['total_items'] }})
             </button>
             <button id="next-btn" class="floating-nav-btn" title="{{ __('student.next') }}">
                 <i class="fas fa-chevron-right"></i>
