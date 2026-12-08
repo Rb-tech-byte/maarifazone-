@@ -309,7 +309,7 @@ $(document).ready(function () {
         $('#introVideoPreview').html(`
             <i class="fa-solid fa-spinner fa-spin text-primary"></i>
             <span>${file.name}</span>
-            <small>Uploading securely...</small>
+            <small>Uploading...</small>
         `);
 
         try {
@@ -558,11 +558,14 @@ function submitForm(publish = false) {
     }
 
     $.ajax({
-        url: form.action,
+        url: mzSameOriginUrl(form.action),
         method: 'POST',
         data: formData,
         processData: false,
         contentType: false,
+        xhrFields: {
+            withCredentials: true
+        },
         headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'Accept': 'application/json'
@@ -625,9 +628,15 @@ function submitForm(publish = false) {
                 errorHtml += '</ul></div>';
                 $('.course-builder-form').prepend(errorHtml);
             } else {
-                const errorMessage = xhr.responseJSON && xhr.responseJSON.message
+                let errorMessage = xhr.responseJSON && xhr.responseJSON.message
                     ? xhr.responseJSON.message
-                    : 'An error occurred while creating the course. Please try again.';
+                    : 'An error occurred while saving the course. Please try again.';
+
+                if (xhr.status === 401 || xhr.status === 419) {
+                    errorMessage = 'Your session expired. Please refresh this page and sign in again to save your changes.';
+                } else if (xhr.status === 413) {
+                    errorMessage = 'The upload payload was too large for the server. Please upload videos individually before saving.';
+                }
 
                 const errorHtml = `
                     <div class="alert alert-danger" style="background: #ef4444; color: white; border: none; border-radius: 8px; padding: 15px 20px; margin-bottom: 20px;">
@@ -1238,8 +1247,62 @@ function saveTopic(topicId) {
     }, 2000);
 }
 
-// Sovereign Chunked Media Uploader (Zero-Storage-Awareness for Instructors & Admins)
+// Chunked Media Uploader (Same-Origin Safe + Resilient JSON Parsing)
 window.activeMediaUploads = window.activeMediaUploads || 0;
+
+function mzSameOriginUrl(rawUrl) {
+    if (!rawUrl) return rawUrl;
+    try {
+        const parsed = new URL(rawUrl, window.location.origin);
+        return parsed.pathname + parsed.search + parsed.hash;
+    } catch (e) {
+        return rawUrl;
+    }
+}
+
+async function mzParseJsonResponse(res, fallbackMessage) {
+    const rawText = await res.text();
+    let data = null;
+
+    if (rawText) {
+        try {
+            data = JSON.parse(rawText);
+        } catch (parseErr) {
+            data = null;
+        }
+    }
+
+    if (res.status === 401 || res.status === 419) {
+        throw new Error('Your session expired. Please refresh the page and sign in again.');
+    }
+
+    if (res.status === 413) {
+        throw new Error('An upload chunk exceeded the server size limit. Please refresh and try again.');
+    }
+
+    if (!data) {
+        if (res.redirected && res.url && res.url.includes('/login')) {
+            throw new Error('Your session expired. Please refresh the page and sign in again.');
+        }
+        if (res.status >= 500) {
+            throw new Error('The server encountered a temporary error while processing your upload. Please try again.');
+        }
+        throw new Error(fallbackMessage || 'Unexpected server response during upload. Please refresh and try again.');
+    }
+
+    if (!res.ok) {
+        let msg = data.message || fallbackMessage || 'Upload request failed.';
+        if (data.errors && typeof data.errors === 'object') {
+            const firstKey = Object.keys(data.errors)[0];
+            if (firstKey && Array.isArray(data.errors[firstKey]) && data.errors[firstKey][0]) {
+                msg = data.errors[firstKey][0];
+            }
+        }
+        throw new Error(msg);
+    }
+
+    return data;
+}
 
 async function uploadMediaAssetChunked(file, kind, options = {}) {
     const routes = window.courseBuilderRoutes && window.courseBuilderRoutes.media;
@@ -1248,16 +1311,22 @@ async function uploadMediaAssetChunked(file, kind, options = {}) {
         throw new Error('Media upload endpoint is unavailable.');
     }
 
-    const chunkSize = Number(routes.chunkSize || (4 * 1024 * 1024));
+    const initUrl = mzSameOriginUrl(routes.init);
+    const chunkUrl = mzSameOriginUrl(routes.chunk);
+    const completeUrl = mzSameOriginUrl(routes.complete);
+
+    const chunkSize = Number(routes.chunkSize || (1536 * 1024));
     const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
 
     window.activeMediaUploads++;
     try {
-        const initRes = await fetch(routes.init, {
+        const initRes = await fetch(initUrl, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': csrf,
+                'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json',
             },
             body: JSON.stringify({
@@ -1269,8 +1338,8 @@ async function uploadMediaAssetChunked(file, kind, options = {}) {
                 course_id: routes.courseId || null,
             }),
         });
-        const initData = await initRes.json();
-        if (!initRes.ok || !initData.success || !initData.asset) {
+        const initData = await mzParseJsonResponse(initRes, 'Could not start upload.');
+        if (!initData.success || !initData.asset) {
             throw new Error(initData.message || 'Could not start upload.');
         }
 
@@ -1280,22 +1349,42 @@ async function uploadMediaAssetChunked(file, kind, options = {}) {
             const end = Math.min(file.size, start + chunkSize);
             const blob = file.slice(start, end);
 
-            const fd = new FormData();
-            fd.append('uuid', uuid);
-            fd.append('chunk_index', String(idx));
-            fd.append('chunk', blob, `${file.name}.part${idx}`);
+            let chunkUploaded = false;
+            let lastChunkErr = null;
+            for (let attempt = 0; attempt < 2 && !chunkUploaded; attempt++) {
+                try {
+                    const fd = new FormData();
+                    fd.append('uuid', uuid);
+                    fd.append('chunk_index', String(idx));
+                    fd.append('chunk', blob, `${file.name}.part${idx}`);
 
-            const chunkRes = await fetch(routes.chunk, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': csrf,
-                    'Accept': 'application/json',
-                },
-                body: fd,
-            });
-            const chunkData = await chunkRes.json();
-            if (!chunkRes.ok || !chunkData.success) {
-                throw new Error(chunkData.message || `Failed to upload chunk ${idx + 1}/${totalChunks}.`);
+                    const chunkRes = await fetch(chunkUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'X-CSRF-TOKEN': csrf,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        },
+                        body: fd,
+                    });
+                    const chunkData = await mzParseJsonResponse(chunkRes, `Failed to upload part ${idx + 1} of ${totalChunks}.`);
+                    if (!chunkData.success) {
+                        throw new Error(chunkData.message || `Failed to upload part ${idx + 1} of ${totalChunks}.`);
+                    }
+                    chunkUploaded = true;
+                } catch (err) {
+                    lastChunkErr = err;
+                    if (attempt === 0 && !/session expired|size limit/i.test(String(err.message || ''))) {
+                        await new Promise((resolve) => setTimeout(resolve, 600));
+                    } else {
+                        throw err;
+                    }
+                }
+            }
+
+            if (!chunkUploaded && lastChunkErr) {
+                throw lastChunkErr;
             }
 
             if (typeof options.onProgress === 'function') {
@@ -1304,11 +1393,13 @@ async function uploadMediaAssetChunked(file, kind, options = {}) {
             }
         }
 
-        const completeRes = await fetch(routes.complete, {
+        const completeRes = await fetch(completeUrl, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': csrf,
+                'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json',
             },
             body: JSON.stringify({
@@ -1316,8 +1407,8 @@ async function uploadMediaAssetChunked(file, kind, options = {}) {
                 total_chunks: totalChunks,
             }),
         });
-        const completeData = await completeRes.json();
-        if (!completeRes.ok || !completeData.success || !completeData.asset) {
+        const completeData = await mzParseJsonResponse(completeRes, 'Could not finalize upload.');
+        if (!completeData.success || !completeData.asset) {
             throw new Error(completeData.message || 'Could not finalize upload.');
         }
 
@@ -1340,14 +1431,21 @@ function pollMediaAssetStatus(uuid, onUpdate, attempt = 0) {
     const routes = window.courseBuilderRoutes && window.courseBuilderRoutes.media;
     if (!routes || !routes.statusBase || attempt > 60) return;
 
+    const statusBase = mzSameOriginUrl(routes.statusBase);
+
     setTimeout(async () => {
         try {
-            const res = await fetch(`${routes.statusBase}/${encodeURIComponent(uuid)}/status`, {
-                headers: { 'Accept': 'application/json' },
+            const res = await fetch(`${statusBase}/${encodeURIComponent(uuid)}/status`, {
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                },
             });
             if (!res.ok) return;
-            const data = await res.json();
-            if (data.success && data.asset) {
+            const rawText = await res.text();
+            const data = rawText ? JSON.parse(rawText) : null;
+            if (data && data.success && data.asset) {
                 onUpdate(data.asset);
                 if (data.asset.status === 'transcoding' || data.asset.status === 'uploaded') {
                     pollMediaAssetStatus(uuid, onUpdate, attempt + 1);

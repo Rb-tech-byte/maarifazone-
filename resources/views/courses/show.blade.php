@@ -168,11 +168,11 @@
     .maarifazone-cd-video-card__overlay {
         position: absolute;
         inset: 0;
-        background: linear-gradient(180deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.15) 45%, rgba(15, 23, 42, 0.55) 100%);
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.04) 40%, rgba(15, 23, 42, 0.16) 100%);
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        padding: 16px 20px;
+        justify-content: flex-start;
+        padding: 14px 16px;
     }
     .maarifazone-cd-video-card__topbar {
         display: flex;
@@ -1070,56 +1070,26 @@
     }
     .mz-poster-share-btn {
         margin-left: auto;
+        width: 36px;
+        height: 36px;
+        padding: 0;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        background: rgba(15, 23, 42, 0.65);
+        justify-content: center;
+        flex-shrink: 0;
+        background: rgba(15, 23, 42, 0.58);
         backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         color: #f8fafc;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 999px;
-        padding: 5px 12px;
-        font-size: 12px;
-        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        font-size: 13.5px;
         cursor: pointer;
         transition: all 0.2s ease;
     }
     .mz-poster-share-btn:hover {
         background: rgba(249, 159, 30, 0.95);
         border-color: #f99f1e;
-        color: #0f172a;
-    }
-    .mz-preview-cta-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: rgba(15, 23, 42, 0.78);
-        backdrop-filter: blur(8px);
-        color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        padding: 7px 14px;
-        border-radius: 999px;
-        font-size: 12.5px;
-        font-weight: 600;
-        text-decoration: none !important;
-        transition: all 0.2s ease;
-    }
-    .mz-preview-cta-pill:hover {
-        background: #f99f1e;
-        border-color: #f99f1e;
-        color: #0f172a !important;
-    }
-    .mz-preview-cta-pill .mz-quality-chip {
-        background: rgba(249, 159, 30, 0.2);
-        color: #fbbf24;
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.3px;
-    }
-    .mz-preview-cta-pill:hover .mz-quality-chip {
-        background: rgba(15, 23, 42, 0.16);
         color: #0f172a;
     }
     /* Inline Active Video Stage (zero floating popup) */
@@ -1471,9 +1441,8 @@
                                                 <span class="maarifazone-cd-author-initials">{{ $instructorInitials ?: 'IN' }}</span>
                                             @endif
                                             <span class="maarifazone-cd-video-card__topbar-title">{{ $course->title }}</span>
-                                            <button type="button" class="mz-poster-share-btn" id="mzPosterShareBtn" title="Share or embed this preview">
+                                            <button type="button" class="mz-poster-share-btn" id="mzPosterShareBtn" title="Share" aria-label="Share">
                                                 <i class="fa-solid fa-share-nodes"></i>
-                                                <span>Share</span>
                                             </button>
                                         </div>
 
@@ -1485,37 +1454,16 @@
                                                     data-hls-url="{{ $heroHlsUrl }}"
                                                     data-stream-url="{{ $heroStreamUrl }}"
                                                     data-preview-title="{{ $heroPreviewTitle }}"
-                                                    aria-label="Play Course Preview">
+                                                    aria-label="Play">
                                                 <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                                     <path d="M7.5 4.86C7.5 3.74 8.72 3.05 9.68 3.63L20.14 9.77C21.08 10.32 21.08 11.68 20.14 12.23L9.68 18.37C8.72 18.95 7.5 18.26 7.5 17.14V4.86Z"/>
                                                 </svg>
                                             </button>
                                         @else
-                                            <a href="#courseContentCard" class="mz-play-emblem" aria-label="Explore Course Curriculum">
+                                            <a href="#courseContentCard" class="mz-play-emblem" aria-label="Curriculum">
                                                 <i class="fa-solid fa-book-open" style="font-size: 22px; margin-left: 0;"></i>
                                             </a>
                                         @endif
-
-                                        <div class="maarifazone-cd-video-card__bottombar">
-                                            @if($heroHasVideo)
-                                                <button type="button"
-                                                        class="mz-preview-cta-pill mz-native-preview-trigger"
-                                                        data-asset-uuid="{{ $heroAssetUuid }}"
-                                                        data-config-url="{{ $heroConfigUrl }}"
-                                                        data-hls-url="{{ $heroHlsUrl }}"
-                                                        data-stream-url="{{ $heroStreamUrl }}"
-                                                        data-preview-title="{{ $heroPreviewTitle }}">
-                                                    <i class="fa-solid fa-circle-play" style="color: #f99f1e;"></i>
-                                                    <span>Preview this course</span>
-                                                    <span class="mz-quality-chip">Free Preview</span>
-                                                </button>
-                                            @else
-                                                <a href="#courseContentCard" class="mz-preview-cta-pill">
-                                                    <i class="fa-solid fa-compass" style="color: #f99f1e;"></i>
-                                                    <span>Explore Curriculum</span>
-                                                </a>
-                                            @endif
-                                        </div>
                                     </div>
                                 </div>
 

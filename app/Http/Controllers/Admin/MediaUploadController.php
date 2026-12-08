@@ -37,7 +37,7 @@ class MediaUploadController extends Controller
             'filename' => 'required|string|max:255',
             'mime_type' => 'nullable|string|max:120',
             'size_bytes' => 'required|integer|min:1',
-            'total_chunks' => 'nullable|integer|min:1|max:2000',
+            'total_chunks' => 'nullable|integer|min:1|max:4000',
             'course_id' => 'nullable|integer|exists:courses,id',
             'lesson_id' => 'nullable|integer|exists:lessons,id',
         ]);
@@ -52,7 +52,7 @@ class MediaUploadController extends Controller
             return response()->json([
                 'success' => true,
                 'asset' => $asset->toBuilderSummary(),
-                'chunk_size_bytes' => (int) config('media.chunk_size_bytes', 4 * 1024 * 1024),
+                'chunk_size_bytes' => (int) config('media.chunk_size_bytes', 1536 * 1024),
             ], 201);
         } catch (\InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
@@ -66,6 +66,8 @@ class MediaUploadController extends Controller
      */
     public function chunk(Request $request): JsonResponse
     {
+        @set_time_limit(0);
+
         $validated = $request->validate([
             'uuid' => 'required|string|max:64',
             'chunk_index' => 'required|integer|min:0',
@@ -95,9 +97,11 @@ class MediaUploadController extends Controller
      */
     public function complete(Request $request): JsonResponse
     {
+        @set_time_limit(0);
+
         $validated = $request->validate([
             'uuid' => 'required|string|max:64',
-            'total_chunks' => 'required|integer|min:1|max:2000',
+            'total_chunks' => 'required|integer|min:1|max:4000',
         ]);
 
         $asset = MediaAsset::where('uuid', $validated['uuid'])->firstOrFail();

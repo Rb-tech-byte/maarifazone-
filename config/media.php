@@ -28,7 +28,7 @@ return [
     | Upload & Chunking Controls
     |--------------------------------------------------------------------------
     */
-    'chunk_size_bytes' => (int) env('MEDIA_CHUNK_SIZE_BYTES', 4 * 1024 * 1024), // 4 MB chunks (safe for cPanel / Nginx limits)
+    'chunk_size_bytes' => (int) env('MEDIA_CHUNK_SIZE_BYTES', 1536 * 1024), // 1.5 MB chunks (safely under cPanel 2M PHP upload_max_filesize)
     'max_video_size_bytes' => (int) env('MEDIA_MAX_VIDEO_SIZE_BYTES', 2 * 1024 * 1024 * 1024), // 2 GB
     'max_document_size_bytes' => (int) env('MEDIA_MAX_DOCUMENT_SIZE_BYTES', 200 * 1024 * 1024), // 200 MB
     'signed_url_ttl_minutes' => (int) env('MEDIA_SIGNED_URL_TTL_MINUTES', 15),

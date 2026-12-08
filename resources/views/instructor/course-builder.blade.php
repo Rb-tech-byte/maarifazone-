@@ -58,7 +58,8 @@
                     </div>
 
                     @php
-                        $formAction = isset($course) ? route('admin.courses.update', $course->id) : route('admin.courses.store');
+                        $rawFormAction = isset($course) ? route('admin.courses.update', $course->id) : route('admin.courses.store');
+                        $formAction = parse_url($rawFormAction, PHP_URL_PATH) ?: $rawFormAction;
                     @endphp
                     <form id="courseBuilderForm" class="course-builder-form" method="POST"
                         action="{{ $formAction }}"
@@ -638,7 +639,7 @@
 
                                     <!-- Intro Video -->
                                     <div class="form-group">
-                                        <label>Intro Video <small class="text-muted fw-normal">(Uploaded directly — streamed adaptively)</small></label>
+                                        <label>Intro Video</label>
                                         <div class="video-upload-area">
                                             <input type="file" name="intro_video" id="introVideo" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v,.mkv"
                                                 style="display: none;">
@@ -1056,11 +1057,14 @@
                         }
                         overlay.style.display = 'flex';
 
-                        fetch('{{ route('admin.courses.generate-description') }}', {
+                        fetch('{{ parse_url(route('admin.courses.generate-description'), PHP_URL_PATH) ?: route('admin.courses.generate-description') }}', {
                             method: 'POST',
+                            credentials: 'same-origin',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json'
                             },
                             body: JSON.stringify({ title: title })
                         })
@@ -1106,14 +1110,14 @@
             });
 
             window.courseBuilderRoutes = {
-                aiBuilder: "{{ route('admin.courses.ai-builder') }}",
-                aiStudio: "{{ route('admin.courses.ai-studio') }}",
+                aiBuilder: "{{ parse_url(route('admin.courses.ai-builder'), PHP_URL_PATH) ?: route('admin.courses.ai-builder') }}",
+                aiStudio: "{{ parse_url(route('admin.courses.ai-studio'), PHP_URL_PATH) ?: route('admin.courses.ai-studio') }}",
                 media: {
-                    init: "{{ route('media.upload.init') }}",
-                    chunk: "{{ route('media.upload.chunk') }}",
-                    complete: "{{ route('media.upload.complete') }}",
-                    statusBase: "{{ url('/admin/media') }}",
-                    chunkSize: {{ (int) config('media.chunk_size_bytes', 4 * 1024 * 1024) }},
+                    init: "{{ parse_url(route('media.upload.init'), PHP_URL_PATH) ?: route('media.upload.init') }}",
+                    chunk: "{{ parse_url(route('media.upload.chunk'), PHP_URL_PATH) ?: route('media.upload.chunk') }}",
+                    complete: "{{ parse_url(route('media.upload.complete'), PHP_URL_PATH) ?: route('media.upload.complete') }}",
+                    statusBase: "{{ parse_url(url('/admin/media'), PHP_URL_PATH) ?: '/admin/media' }}",
+                    chunkSize: {{ (int) config('media.chunk_size_bytes', 1536 * 1024) }},
                     courseId: {{ isset($course) ? (int) $course->id : 'null' }}
                 },
                 csrf: "{{ csrf_token() }}"
@@ -1460,7 +1464,8 @@
                 try {
                     const res = await fetch(window.courseBuilderRoutes.aiBuilder, {
                         method: 'POST',
-                        headers: { 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf, 'Accept': 'application/json' },
+                        credentials: 'same-origin',
+                        headers: { 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
                         body: fd
                     });
                     const data = await res.json();
@@ -1534,7 +1539,8 @@
                 try {
                     const res = await fetch(window.courseBuilderRoutes.aiStudio, {
                         method: 'POST',
-                        headers: { 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf, 'Accept': 'application/json' },
+                        credentials: 'same-origin',
+                        headers: { 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
                         body: fd
                     });
                     const data = await res.json();

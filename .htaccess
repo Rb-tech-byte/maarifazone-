@@ -17,6 +17,10 @@ DirectoryIndex public/index.php
     # Allow ACME / cPanel AutoSSL validation files directly without Laravel interception
     RewriteRule ^\.well-known(?:/|$) - [L,NC]
 
+    # Canonicalize www.* to apex domain so sessions, CSRF, chunked uploads & webfonts share one origin
+    RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    RewriteRule ^(.*)$ https://%1/$1 [R=301,L,NE]
+
     # Block direct HTTP access to hidden files/dirs (.env, .git, etc.)
     RewriteCond %{REQUEST_URI} (^|/)\. [NC]
     RewriteRule ^ - [F,L]

@@ -279,8 +279,9 @@ class SovereignMediaVaultTest extends TestCase
         $builderRes->assertOk();
         $builderRes->assertDontSee('youtubePlaylistUrl');
         $builderRes->assertDontSee('Import Playlist');
+        $builderRes->assertDontSee('streamed adaptively');
         $builderRes->assertSee('intro_media_asset_id');
-        $builderRes->assertSee('/admin/media/upload/init');
+        $builderRes->assertSee('init: "/admin/media/upload/init"', false);
 
         $this->actingAs($admin)->get(route('admin.settings.media'))
             ->assertOk()
@@ -320,9 +321,11 @@ class SovereignMediaVaultTest extends TestCase
         $res = $this->get(route('courses.show', $course->id));
         $res->assertOk()
             ->assertSee('mzCourseHeroStage', false)
+            ->assertSee('mz-play-emblem', false)
             ->assertSee('mzInlinePlayerWrap', false)
             ->assertSee('mzShareEmbedTray', false)
-            ->assertSee('Preview this course', false)
+            ->assertDontSee('Preview this course', false)
+            ->assertDontSee('Free Preview', false)
             ->assertSee("/media/{$introAsset->uuid}/player-config", false)
             ->assertSee("/media/{$introAsset->uuid}/playlist.m3u8", false)
             ->assertDontSee('maarifazonePreviewModal', false)
