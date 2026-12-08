@@ -1022,8 +1022,41 @@
         overflow: hidden;
         background: #0b1120;
         box-shadow: 0 10px 32px rgba(15, 23, 42, 0.12);
-        margin-bottom: 22px;
+        margin-bottom: 18px;
         border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    .mz-mobile-checkout-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 18px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .mz-mobile-checkout-card__top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .mz-mobile-checkout-card__secondary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    .mz-mobile-checkout-card__secondary .maarifazone-cd-sidebar__btn-outline {
+        margin-bottom: 0;
+        flex: 1;
+    }
+    .mz-mobile-checkout-card__secondary .maarifazone-cd-sidebar__gift {
+        width: auto;
+        margin-bottom: 0;
+        white-space: nowrap;
+        padding: 0 6px;
     }
     .maarifazone-cd-video-card {
         position: relative;
@@ -1559,6 +1592,45 @@
                             </div>
                         </div>
 
+                        <!-- Mobile Instant Checkout Card (Directly Below Preview Video Frame on Mobile Devices) -->
+                        <div class="mz-mobile-checkout-card d-lg-none" id="mzMobileCheckoutCard">
+                            <div class="mz-mobile-checkout-card__top">
+                                <div class="maarifazone-cd-sidebar__price-row mb-0">
+                                    @if($isFree)
+                                        <span class="maarifazone-cd-sidebar__price is-free">{{ __('frontend.free') }}</span>
+                                    @elseif($hasDiscount)
+                                        <span class="maarifazone-cd-sidebar__price">{{ $course->formatPrice($course->sale_price, 2, 'symbol') }}</span>
+                                        <span class="maarifazone-cd-sidebar__price-old">{{ $course->formatPrice($course->regular_price, 2, 'symbol') }}</span>
+                                    @else
+                                        <span class="maarifazone-cd-sidebar__price">{{ $course->formatPrice($course->regular_price, 2, 'symbol') }}</span>
+                                    @endif
+                                </div>
+                                <span class="text-muted small">
+                                    <i class="fa-solid fa-shield-halved me-1"></i>Instant access
+                                </span>
+                            </div>
+
+                            @if($isEnrolled)
+                                <a href="{{ route('student.courses.access', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary mb-0" style="background: #10b981;">
+                                    <i class="fa-solid fa-circle-check"></i> {{ __('frontend.already_enrolled') }}
+                                </a>
+                            @else
+                                <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary mb-0">
+                                    <i class="fa-solid fa-bag-shopping"></i>
+                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll / Pay Online' }}
+                                </a>
+                            @endif
+
+                            <div class="mz-mobile-checkout-card__secondary">
+                                <button type="button" class="maarifazone-cd-sidebar__btn-outline" onclick="ToastMagic?.info('Added to your wishlist!');">
+                                    <i class="fa-regular fa-heart"></i> Wishlist
+                                </button>
+                                <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__gift">
+                                    <i class="fa-solid fa-gift"></i> Gift course
+                                </a>
+                            </div>
+                        </div>
+
                         <!-- Course Details Header (Positioned Below Preview Video) -->
                         <div class="maarifazone-cd-header">
                             <h1 class="maarifazone-cd-title">
@@ -1906,13 +1978,8 @@
                                 <a href="{{ route('student.courses.access', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary" style="background: #10b981;">
                                     <i class="fa-solid fa-circle-check"></i> {{ __('frontend.already_enrolled') }}
                                 </a>
-                            @elseif(auth()->check())
-                                <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary">
-                                    <i class="fa-solid fa-bag-shopping"></i>
-                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll / Pay Online' }}
-                                </a>
                             @else
-                                <a href="{{ route('login') }}" class="maarifazone-cd-sidebar__btn-primary">
+                                <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary">
                                     <i class="fa-solid fa-bag-shopping"></i>
                                     {{ $isFree ? __('frontend.enroll_now') : 'Enroll / Pay Online' }}
                                 </a>
@@ -1922,7 +1989,7 @@
                                 <i class="fa-regular fa-heart"></i> Add to Wishlist
                             </button>
 
-                            <a href="{{ auth()->check() ? route('courses.checkout', $course->id) : route('login') }}" class="maarifazone-cd-sidebar__gift">
+                            <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__gift">
                                 <i class="fa-solid fa-gift"></i> Gift this course to a friend
                             </a>
 

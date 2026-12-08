@@ -74,7 +74,10 @@ class MediaUploadController extends Controller
             'chunk' => 'required|file',
         ]);
 
-        $asset = MediaAsset::where('uuid', $validated['uuid'])->firstOrFail();
+        $asset = MediaAsset::where('uuid', $validated['uuid'])->first();
+        if (! $asset) {
+            return response()->json(['success' => false, 'message' => 'Upload session not found. Please start the upload again.'], 404);
+        }
         $user = Auth::user();
 
         if (! $this->canManageAsset($user, $asset)) {
@@ -104,7 +107,10 @@ class MediaUploadController extends Controller
             'total_chunks' => 'required|integer|min:1|max:4000',
         ]);
 
-        $asset = MediaAsset::where('uuid', $validated['uuid'])->firstOrFail();
+        $asset = MediaAsset::where('uuid', $validated['uuid'])->first();
+        if (! $asset) {
+            return response()->json(['success' => false, 'message' => 'Upload session not found. Please start the upload again.'], 404);
+        }
         $user = Auth::user();
 
         if (! $this->canManageAsset($user, $asset)) {
@@ -131,7 +137,10 @@ class MediaUploadController extends Controller
      */
     public function status(string $uuid): JsonResponse
     {
-        $asset = MediaAsset::where('uuid', $uuid)->firstOrFail();
+        $asset = MediaAsset::where('uuid', $uuid)->first();
+        if (! $asset) {
+            return response()->json(['success' => false, 'message' => 'Media asset not found.'], 404);
+        }
         $user = Auth::user();
 
         if (! $this->canManageAsset($user, $asset)) {
@@ -149,7 +158,10 @@ class MediaUploadController extends Controller
      */
     public function destroy(string $uuid): JsonResponse
     {
-        $asset = MediaAsset::where('uuid', $uuid)->firstOrFail();
+        $asset = MediaAsset::where('uuid', $uuid)->first();
+        if (! $asset) {
+            return response()->json(['success' => false, 'message' => 'Media asset not found.'], 404);
+        }
         $user = Auth::user();
 
         if (! $this->canManageAsset($user, $asset)) {

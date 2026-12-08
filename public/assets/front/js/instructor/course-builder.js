@@ -99,7 +99,7 @@ $(document).ready(function () {
 
         topics = (courseData.topics || []).map(function (topic) {
             return {
-                id: topic.id || Date.now() + Math.random(),
+                id: topic.id || Math.floor(Date.now() * 1000 + Math.random() * 1000),
                 title: topic.title || '',
                 description: topic.description || '',
                 is_free: Boolean(topic.is_free),
@@ -107,7 +107,7 @@ $(document).ready(function () {
                 lessons: (topic.lessons || []).map(function (lesson) {
                     const lType = lesson.lessonType || lesson.contentType || 'video';
                     return {
-                        id: lesson.id || Date.now() + Math.random(),
+                        id: lesson.id || Math.floor(Date.now() * 1000 + Math.random() * 1000),
                         title: lesson.title || '',
                         type: 'lesson',
                         lessonType: lType,
@@ -811,7 +811,7 @@ function copyTopic(topicId) {
 
         const cloneLessons = (collection) => {
             return (collection || []).map(item => {
-                const newId = Date.now() + Math.random();
+                const newId = Math.floor(Date.now() * 1000 + Math.random() * 1000);
                 idMap.lesson[item.id] = newId;
                 return {
                     ...item,
@@ -1001,14 +1001,14 @@ function renderTopicContent(topicId) {
                 <div class="form-group mb-3">
                     <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-file-pdf text-danger me-1"></i> PDF Document File</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('pdf-upload-${item.id}').click()">
-                        <input type="file" id="pdf-upload-${item.id}" accept=".pdf,application/pdf" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'pdf')">
+                        <input type="file" id="pdf-upload-${item.id}" accept=".pdf,application/pdf" style="display: none;" onclick="event.stopPropagation()" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'pdf')">
                         <i class="fa-solid fa-file-pdf fa-2x text-danger mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload PDF document</p>
-                        <small class="text-muted">PDF files up to 200MB &bull; Protected inline viewer</small>
+                        <small class="text-muted">PDF files up to 200MB</small>
                         ${uploadPct !== null && uploadPct !== undefined ? `
                             <div class="mt-2 px-3">
-                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width: ${uploadPct}%;"></div></div>
-                                <small class="text-muted">Uploading ${uploadPct}%...</small>
+                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" data-mat-progress-bar="${item.id}" style="width: ${uploadPct}%;"></div></div>
+                                <small class="text-muted" data-mat-progress-label="${item.id}">Uploading ${uploadPct}%...</small>
                             </div>
                         ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
@@ -1032,14 +1032,14 @@ function renderTopicContent(topicId) {
                 <div class="form-group mb-3">
                     <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-file-powerpoint text-warning me-1"></i> Presentation Slide Deck (PPT/PPTX)</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('ppt-upload-${item.id}').click()">
-                        <input type="file" id="ppt-upload-${item.id}" accept=".ppt,.pptx,.odp,.pdf" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'ppt')">
+                        <input type="file" id="ppt-upload-${item.id}" accept=".ppt,.pptx,.odp,.pdf" style="display: none;" onclick="event.stopPropagation()" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'ppt')">
                         <i class="fa-solid fa-file-powerpoint fa-2x text-warning mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload PowerPoint / Slide Deck</p>
                         <small class="text-muted">PPT, PPTX, ODP, PDF up to 200MB</small>
                         ${uploadPct !== null && uploadPct !== undefined ? `
                             <div class="mt-2 px-3">
-                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-warning" style="width: ${uploadPct}%;"></div></div>
-                                <small class="text-muted">Uploading ${uploadPct}%...</small>
+                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-warning" data-mat-progress-bar="${item.id}" style="width: ${uploadPct}%;"></div></div>
+                                <small class="text-muted" data-mat-progress-label="${item.id}">Uploading ${uploadPct}%...</small>
                             </div>
                         ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
@@ -1063,14 +1063,14 @@ function renderTopicContent(topicId) {
                 <div class="form-group mb-3">
                     <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-paperclip text-secondary me-1"></i> Learning Material / Resource File</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('mat-upload-${item.id}').click()">
-                        <input type="file" id="mat-upload-${item.id}" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.zip,.txt,.md,.epub,.mp3,.wav" style="display: none;" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'attachment')">
+                        <input type="file" id="mat-upload-${item.id}" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.zip,.txt,.md,.epub,.mp3,.wav" style="display: none;" onclick="event.stopPropagation()" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'attachment')">
                         <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload document, spreadsheet, audio, or ZIP archive</p>
                         <small class="text-muted">PDF, DOC, DOCX, PPT, XLS, CSV, ZIP, MP3 up to 200MB</small>
                         ${uploadPct !== null && uploadPct !== undefined ? `
                             <div class="mt-2 px-3">
-                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: ${uploadPct}%;"></div></div>
-                                <small class="text-muted">Uploading ${uploadPct}%...</small>
+                                <div class="progress" style="height: 8px;"><div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" data-mat-progress-bar="${item.id}" style="width: ${uploadPct}%;"></div></div>
+                                <small class="text-muted" data-mat-progress-label="${item.id}">Uploading ${uploadPct}%...</small>
                             </div>
                         ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
@@ -1105,16 +1105,16 @@ function renderTopicContent(topicId) {
                 <div class="form-group mb-3">
                     <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-film text-primary me-1"></i> Video Lecture Upload</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('lesson-video-${item.id}').click()">
-                        <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm,.m4v,.mkv" style="display: none;" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
+                        <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm,.m4v,.mkv" style="display: none;" onclick="event.stopPropagation()" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
                         <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
-                        <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload video lecture (auto-optimized for smooth streaming)</p>
-                        <small class="text-muted">MP4, MOV, WEBM, MKV up to 2GB &bull; Resumable chunked upload</small>
+                        <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload video lecture</p>
+                        <small class="text-muted">MP4, MOV, WEBM, MKV up to 2GB</small>
                         ${vPct !== null && vPct !== undefined ? `
                             <div class="mt-3 px-3">
                                 <div class="progress" style="height: 10px;">
-                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: ${vPct}%;"></div>
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" data-video-progress-bar="${item.id}" style="width: ${vPct}%;"></div>
                                 </div>
-                                <small class="text-primary fw-semibold d-block mt-1">Uploading video (${vPct}%)...</small>
+                                <small class="text-primary fw-semibold d-block mt-1" data-video-progress-label="${item.id}">Uploading video (${vPct}%)...</small>
                             </div>
                         ` : (hasVideo ? `
                             <div class="mt-2 fw-bold d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13px;">
@@ -1280,6 +1280,11 @@ async function mzParseJsonResponse(res, fallbackMessage) {
         throw new Error('An upload chunk exceeded the server size limit. Please refresh and try again.');
     }
 
+    if (res.status === 404) {
+        console.error('Upload endpoint returned 404:', res.url);
+        throw new Error((data && data.message) || 'Upload session or endpoint was not found (404). Please refresh the page and try again.');
+    }
+
     if (!data) {
         if (res.redirected && res.url && res.url.includes('/login')) {
             throw new Error('Your session expired. Please refresh the page and sign in again.');
@@ -1356,7 +1361,7 @@ async function uploadMediaAssetChunked(file, kind, options = {}) {
                     const fd = new FormData();
                     fd.append('uuid', uuid);
                     fd.append('chunk_index', String(idx));
-                    fd.append('chunk', blob, `${file.name}.part${idx}`);
+                    fd.append('chunk', blob, `chunk_${idx}.bin`);
 
                     const chunkRes = await fetch(chunkUrl, {
                         method: 'POST',
@@ -1429,9 +1434,9 @@ async function uploadMediaAssetChunked(file, kind, options = {}) {
 
 function pollMediaAssetStatus(uuid, onUpdate, attempt = 0) {
     const routes = window.courseBuilderRoutes && window.courseBuilderRoutes.media;
-    if (!routes || !routes.statusBase || attempt > 60) return;
+    if (!uuid || !routes || !routes.statusBase || attempt > 60) return;
 
-    const statusBase = mzSameOriginUrl(routes.statusBase);
+    const statusBase = mzSameOriginUrl(routes.statusBase).replace(/\/+$/, '');
 
     setTimeout(async () => {
         try {
@@ -1486,7 +1491,14 @@ async function handleVideoUpload(topicId, itemId, files) {
         const asset = await uploadMediaAssetChunked(videoFile, 'video', {
             onProgress: (pct) => {
                 lesson.videoUploadProgress = pct;
-                renderTopicContent(topicId);
+                const barEl = document.querySelector(`[data-video-progress-bar="${itemId}"]`);
+                const labelEl = document.querySelector(`[data-video-progress-label="${itemId}"]`);
+                if (barEl && labelEl) {
+                    barEl.style.width = `${pct}%`;
+                    labelEl.textContent = `Uploading video (${pct}%)...`;
+                } else {
+                    renderTopicContent(topicId);
+                }
             },
             onStatusUpdate: (updated) => {
                 lesson.videoMediaAsset = updated;
@@ -1554,7 +1566,14 @@ async function handleLessonMaterial(topicId, itemId, files, type) {
         const asset = await uploadMediaAssetChunked(file, uploadKind, {
             onProgress: (pct) => {
                 lesson.materialUploadProgress = pct;
-                renderTopicContent(topicId);
+                const barEl = document.querySelector(`[data-mat-progress-bar="${itemId}"]`);
+                const labelEl = document.querySelector(`[data-mat-progress-label="${itemId}"]`);
+                if (barEl && labelEl) {
+                    barEl.style.width = `${pct}%`;
+                    labelEl.textContent = `Uploading ${pct}%...`;
+                } else {
+                    renderTopicContent(topicId);
+                }
             }
         });
         lesson.attachmentMediaAssetId = asset.id;

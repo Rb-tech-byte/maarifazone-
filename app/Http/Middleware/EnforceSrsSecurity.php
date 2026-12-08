@@ -40,6 +40,12 @@ class EnforceSrsSecurity
             $session->invalidate();
             $session->regenerateToken();
 
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'message' => 'Your account has been suspended. Please contact the administrator.',
+                ], 401);
+            }
+
             return redirect()->route('login')->withErrors([
                 'email' => 'Your account has been suspended. Please contact the administrator.',
             ]);
@@ -58,6 +64,12 @@ class EnforceSrsSecurity
                 Auth::logout();
                 $session->invalidate();
                 $session->regenerateToken();
+
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'message' => 'Your session was signed out because this account logged in from another device.',
+                    ], 401);
+                }
 
                 return redirect()->route('login')->withErrors([
                     'email' => 'Your session was signed out because this account logged in from another device.',
@@ -79,6 +91,12 @@ class EnforceSrsSecurity
                 Auth::logout();
                 $session->invalidate();
                 $session->regenerateToken();
+
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json([
+                        'message' => "Your session expired after {$idleMinutes} minutes of inactivity. Please sign in again.",
+                    ], 401);
+                }
 
                 return redirect()->route('login')->withErrors([
                     'email' => "Your session expired after {$idleMinutes} minutes of inactivity. Please sign in again.",

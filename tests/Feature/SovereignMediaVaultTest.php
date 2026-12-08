@@ -358,4 +358,108 @@ class SovereignMediaVaultTest extends TestCase
             ->assertSee('course-card-player.js', false)
             ->assertSee("/media/{$introAsset->uuid}/player-config", false);
     }
+
+    public function test_admin_can_update_course_with_vault_video_lessons_and_mobile_checkout_follows_hero_video(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_approved' => true, 'password_changed_at' => now()]);
+        $course = Course::create([
+            'instructor_id' => $admin->id,
+            'title' => 'Bass Guitar Mastery',
+            'description' => 'Hands-on bass guitar course',
+            'visibility' => 'public',
+            'difficulty' => 'beginner',
+            'pricing_model' => 'paid',
+            'regular_price' => 25000,
+            'price_currency' => 'TZS',
+            'status' => 'published',
+        ]);
+
+        $videoAsset = MediaAsset::create([
+            'course_id' => $course->id,
+            'uploaded_by' => $admin->id,
+            'kind' => MediaAsset::KIND_VIDEO,
+            'original_filename' => 'lesson-vault.mp4',
+            'mime_type' => 'video/mp4',
+            'size_bytes' => 102400,
+            'storage_disk' => 'media_local',
+            'raw_bucket' => 'media_local',
+            'raw_path' => 'videos/lesson-vault.mp4',
+            'status' => MediaAsset::STATUS_READY,
+        ]);
+
+        // Updating a course with video_type=vault and lesson_type=attachment passes validation cleanly
+        $updateRes = $this->actingAs($admin)->putJson(route('admin.courses.update', $course->id), [
+            'instructor_id' => $admin->id,
+            'title' => 'Bass Guitar Mastery Updated',
+            'description' => 'Updated bass guitar description',
+            'visibility' => 'public',
+            'difficulty' => 'beginner',
+            'pricing_model' => 'paid',
+            'price_currency' => 'TZS',
+            'regular_price' => 25000,
+            'status' => 'published',
+            'topics' => [
+                [
+                    'title' => 'Module 1',
+                    'description' => 'Getting started',
+                    'is_free' => 0,
+                    'price' => 0,
+                    'order' => 0,
+                    'lessons' => [
+                        [
+                            'title' => 'Vault Video Lesson',
+                            'lesson_type' => 'video',
+                            'video_type' => 'vault',
+                            'video_media_asset_id' => $videoAsset->id,
+                            'duration' => 12,
+                            'is_preview' => 1,
+                            'is_free' => 1,
+                            'order' => 0,
+                        ],
+                        [
+                            'title' => 'Practice Tabs ZIP',
+                            'lesson_type' => 'attachment',
+                            'video_type' => 'vault',
+                            'duration' => 5,
+                            'is_preview' => 0,
+                            'is_free' => 0,
+                            'order' => 1,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $updateRes->assertOk()->assertJsonPath('success', true);
+        $this->assertDatabaseHas('lessons', [
+            'title' => 'Vault Video Lesson',
+            'video_type' => 'vault',
+            'video_media_asset_id' => $videoAsset->id,
+        ]);
+        $this->assertDatabaseHas('lessons', [
+            'title' => 'Practice Tabs ZIP',
+            'lesson_type' => 'attachment',
+        ]);
+
+        // Missing media UUID returns clean JSON 404 (never HTML)
+        $this->actingAs($admin)
+            ->getJson(route('media.upload.status', ['uuid' => 'non-existent-uuid']))
+            ->assertNotFound()
+            ->assertJsonPath('success', false);
+
+        // Mobile checkout CTA immediately follows the preview video frame before course title header
+        $showRes = $this->get(route('courses.show', $course->id));
+        $showRes->assertOk();
+        $html = $showRes->getContent();
+        $heroPos = strpos($html, 'id="mzCourseHeroCard"');
+        $mobileCheckoutPos = strpos($html, 'id="mzMobileCheckoutCard"');
+        $headerPos = strpos($html, 'class="maarifazone-cd-header"');
+
+        $this->assertNotFalse($heroPos);
+        $this->assertNotFalse($mobileCheckoutPos);
+        $this->assertNotFalse($headerPos);
+        $this->assertTrue($heroPos < $mobileCheckoutPos && $mobileCheckoutPos < $headerPos);
+        $showRes->assertSee('Enroll / Pay Online', false)
+            ->assertSee(route('courses.checkout', $course->id), false);
+    }
 }

@@ -413,8 +413,8 @@ class CourseBuilderController extends Controller
                 'question' => $faq->question,
                 'answer' => $faq->answer,
             ])->values()->all(),
-            'featured_image' => $course->featured_image ? asset('storage/' . $course->featured_image) : null,
-            'intro_video' => $course->intro_video ? asset('storage/' . $course->intro_video) : null,
+            'featured_image' => $course->featured_image ? $course->thumbnail : null,
+            'intro_video' => $course->intro_video ? (str_starts_with($course->intro_video, 'http') ? $course->intro_video : asset('storage/' . ltrim($course->intro_video, '/'))) : null,
             'intro_media_asset_id' => $course->intro_media_asset_id,
             'intro_media_asset' => $course->introMediaAsset?->toBuilderSummary(),
             'topics' => $course->topics->map(function ($topic) {
