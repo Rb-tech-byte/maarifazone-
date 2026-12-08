@@ -2,12 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Models\Course;
 use App\Models\CourseLanguage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 
 /**
- * Course language seeder — seeds baseline institutional, RBAC, or reference records.
+ * Course language seeder — restricts Maarifazone course languages to English & Swahili only.
  *
  * @author Renatus Bernardo
  */
@@ -26,27 +27,16 @@ class CourseLanguageSeeder extends Seeder
                 'display_order' => 1,
             ],
             [
-                'name' => 'Spanish',
-                'code' => 'es',
-                'native_name' => 'Español',
+                'name' => 'Swahili',
+                'code' => 'sw',
+                'native_name' => 'Kiswahili',
                 'display_order' => 2,
-            ],
-            [
-                'name' => 'French',
-                'code' => 'fr',
-                'native_name' => 'Français',
-                'display_order' => 3,
-            ],
-            [
-                'name' => 'German',
-                'code' => 'de',
-                'native_name' => 'Deutsch',
-                'display_order' => 4,
             ],
         ];
 
+        $english = null;
         foreach ($languages as $language) {
-            CourseLanguage::updateOrCreate(
+            $record = CourseLanguage::updateOrCreate(
                 ['code' => $language['code']],
                 [
                     'name' => $language['name'],
@@ -55,6 +45,21 @@ class CourseLanguageSeeder extends Seeder
                     'display_order' => Arr::get($language, 'display_order', 0),
                 ]
             );
+            if ($language['code'] === 'en') {
+                $english = $record;
+            }
+        }
+
+        // Remove all other legacy languages (es, fr, de, tr, etc.) safely
+        $obsoleteIds = CourseLanguage::whereNotIn('code', ['en', 'sw'])->pluck('id');
+        if ($obsoleteIds->isNotEmpty()) {
+            if ($english) {
+                Course::whereIn('course_language_id', $obsoleteIds)->update([
+                    'course_language_id' => $english->id,
+                    'language' => $english->name,
+                ]);
+            }
+            CourseLanguage::whereIn('id', $obsoleteIds)->delete();
         }
     }
 }

@@ -12,21 +12,10 @@ use Illuminate\Support\Facades\File;
 class LanguageManagerService
 {
     /**
-     * Dictionary of predefined standard locales.
+     * Supported Maarifazone platform locales (English & Swahili only).
      */
     protected const PREDEFINED_LOCALES = [
-        'en' => ['name' => 'English', 'native' => 'English', 'flag' => '🇺🇸'],
-        'bn' => ['name' => 'Bengali', 'native' => 'বাংলা',  'flag' => '🇧🇩'],
-        'es' => ['name' => 'Spanish', 'native' => 'Español', 'flag' => '🇪🇸'],
-        'hi' => ['name' => 'Hindi', 'native' => 'हिन्दी',   'flag' => '🇮🇳'],
-        'fr' => ['name' => 'French',  'native' => 'Français','flag' => '🇫🇷'],
-        'de' => ['name' => 'German',  'native' => 'Deutsch', 'flag' => '🇩🇪'],
-        'it' => ['name' => 'Italian', 'native' => 'Italiano', 'flag' => '🇮🇹'],
-        'ja' => ['name' => 'Japanese','native' => '日本語',  'flag' => '🇯🇵'],
-        'pt' => ['name' => 'Portuguese','native' => 'Português','flag' => '🇵🇹'],
-        'ru' => ['name' => 'Russian', 'native' => 'Русский', 'flag' => '🇷🇺'],
-        'zh' => ['name' => 'Chinese', 'native' => '中文',    'flag' => '🇨🇳'],
-        'tr' => ['name' => 'Turkish', 'native' => 'Türkçe',  'flag' => '🇹🇷'],
+        'en' => ['name' => 'English', 'native' => 'English', 'flag' => '🇬🇧'],
         'sw' => ['name' => 'Swahili', 'native' => 'Kiswahili', 'flag' => '🇹🇿'],
     ];
 
@@ -51,16 +40,12 @@ class LanguageManagerService
             foreach ($directories as $dirPath) {
                 $code = basename($dirPath);
 
-                // Explicitly ignore vendor folder and hidden folders
-                if ($code === 'vendor' || str_starts_with($code, '.')) {
+                // Strictly allow only English (en) and Swahili (sw)
+                if (! array_key_exists($code, self::PREDEFINED_LOCALES)) {
                     continue;
                 }
 
-                $locales[$code] = self::PREDEFINED_LOCALES[$code] ?? [
-                    'name' => strtoupper($code),
-                    'native' => strtoupper($code),
-                    'flag' => '🏳️',
-                ];
+                $locales[$code] = self::PREDEFINED_LOCALES[$code];
             }
         }
 
