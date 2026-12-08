@@ -811,17 +811,29 @@ class SettingsController extends Controller
     public function ai()
     {
         $settings = $this->settings->get('ai.config', []);
-        $defaultModel = 'gemini-2.5-flash';
+        $defaultModel = (string) config('wolinet.model', 'Wolinet Max');
+        $defaultBaseUrl = (string) config('wolinet.base_url', 'https://lango.wolinet.com/v1');
 
         $models = [
-            'gemini-pro' => 'Gemini Pro',
-            'gemini-1.5-pro' => 'Gemini 1.5 Pro',
-            'gemini-1.5-flash' => 'Gemini 1.5 Flash',
-            'gemini-2.0-flash' => 'Gemini 2.0 Flash',
-            'gemini-2.5-flash' => 'Gemini 2.5 Flash',
+            'Wolinet Max' => 'Wolinet Max (Recommended)',
         ];
 
-        return view('admin.settings.ai', compact('settings', 'models', 'defaultModel'));
+        $configuredModel = $settings['wolinet_model'] ?? $defaultModel;
+        if (filled($configuredModel) && ! array_key_exists($configuredModel, $models)) {
+            $models[$configuredModel] = $configuredModel;
+        }
+
+        $hasDbKey = filled($settings['wolinet_api_key'] ?? null);
+        $hasEnvKey = filled(config('wolinet.api_key'));
+
+        return view('admin.settings.ai', compact(
+            'settings',
+            'models',
+            'defaultModel',
+            'defaultBaseUrl',
+            'hasDbKey',
+            'hasEnvKey'
+        ));
     }
 
     /**
@@ -832,14 +844,29 @@ class SettingsController extends Controller
      */
     public function updateAi(Request $request)
     {
-        $data = $request->validate([
-            'gemini_api_key' => ['nullable', 'string', 'max:255'],
-            'gemini_model' => ['required', 'string', 'max:50'],
+        $validated = $request->validate([
+            'wolinet_api_key' => ['nullable', 'string', 'max:255'],
+            'wolinet_base_url' => ['nullable', 'url', 'max:255'],
+            'wolinet_model' => ['required', 'string', 'max:100'],
         ]);
+
+        $existing = (array) $this->settings->get('ai.config', []);
+
+        $apiKey = filled($validated['wolinet_api_key'] ?? null)
+            ? trim((string) $validated['wolinet_api_key'])
+            : ($existing['wolinet_api_key'] ?? null);
+
+        $data = [
+            'wolinet_api_key' => $apiKey,
+            'wolinet_base_url' => filled($validated['wolinet_base_url'] ?? null)
+                ? rtrim(trim((string) $validated['wolinet_base_url']), '/')
+                : (string) config('wolinet.base_url', 'https://lango.wolinet.com/v1'),
+            'wolinet_model' => trim((string) $validated['wolinet_model']),
+        ];
 
         $this->settings->set('ai.config', $data, 'ai', 'array', true);
 
-        ToastMagic::success('AI configuration updated.');
+        ToastMagic::success('Wolinet AI configuration updated.');
 
         return back();
     }

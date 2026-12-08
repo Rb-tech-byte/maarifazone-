@@ -18,32 +18,50 @@
                     @csrf
                     @method('PUT')
 
-                    <div class="card-header">
-                        <h4>AI Configuration</h4>
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <h4>Wolinet AI Configuration</h4>
+                        @if($hasDbKey)
+                            <span class="badge badge-success">Key Saved (Admin)</span>
+                        @elseif($hasEnvKey)
+                            <span class="badge badge-info">Using .env Key</span>
+                        @else
+                            <span class="badge badge-warning">Key Not Set</span>
+                        @endif
                     </div>
 
                     <div class="card-body">
                         <div class="form-group">
-                            <label for="gemini_api_key">Gemini API Key</label>
-                            <input type="password" name="gemini_api_key" id="gemini_api_key" class="form-control"
-                                value="{{ $settings['gemini_api_key'] ?? '' }}" placeholder="Enter your Gemini API key">
+                            <label for="wolinet_api_key">Wolinet API Key</label>
+                            <input type="password" name="wolinet_api_key" id="wolinet_api_key" class="form-control"
+                                value="" autocomplete="new-password"
+                                placeholder="{{ $hasDbKey ? '•••••••••••••••• (saved — leave blank to keep)' : 'Enter your Wolinet API key' }}">
                             <small class="form-text text-muted">
-                                Leave blank to keep the current key unchanged (if set).
+                                Leave blank to keep the saved key unchanged, or configure <code>WOLINET_API_KEY</code> in <code>.env</code>.
                             </small>
                         </div>
 
                         <div class="form-group">
-                            <label for="gemini_model">Gemini Model</label>
-                            <select name="gemini_model" id="gemini_model" class="form-control select2">
+                            <label for="wolinet_base_url">Wolinet API Base URL</label>
+                            <input type="url" name="wolinet_base_url" id="wolinet_base_url" class="form-control"
+                                value="{{ old('wolinet_base_url', $settings['wolinet_base_url'] ?? $defaultBaseUrl) }}"
+                                placeholder="https://lango.wolinet.com/v1">
+                            <small class="form-text text-muted">
+                                Default: <code>{{ $defaultBaseUrl }}</code>
+                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="wolinet_model">Wolinet Model</label>
+                            <select name="wolinet_model" id="wolinet_model" class="form-control select2">
                                 @foreach($models as $key => $label)
                                     <option value="{{ $key }}"
-                                        {{ ($settings['gemini_model'] ?? $defaultModel) == $key ? 'selected' : '' }}>
+                                        {{ old('wolinet_model', $settings['wolinet_model'] ?? $defaultModel) == $key ? 'selected' : '' }}>
                                         {{ $label }}
                                     </option>
                                 @endforeach
                             </select>
                             <small class="form-text text-muted">
-                                default: {{ $defaultModel }}
+                                Default: <code>{{ $defaultModel }}</code>
                             </small>
                         </div>
                     </div>
@@ -58,20 +76,20 @@
         <div class="col-12 col-md-6 col-lg-6">
             <div class="card">
                 <div class="card-header">
-                    <h4>About Gemini AI</h4>
+                    <h4>About Wolinet AI</h4>
                 </div>
                 <div class="card-body">
                     <p>
-                        Google Gemini is a powerful multimodal AI model capable of understanding and generating text, code,
-                        and more.
+                        Wolinet AI powers Maarifazone's AI Study Assistant, AI Course Builder, and AI Studio using an
+                        OpenAI-compatible REST &amp; SSE streaming API.
                     </p>
                     <p>
-                        To get your API key, visit the <a href="https://aistudio.google.com/" target="_blank">Google AI
-                            Studio</a>.
+                        Review endpoints, models, and credentials in the
+                        <a href="https://docs.wolinet.com/" target="_blank" rel="noopener noreferrer">Wolinet AI Documentation</a>.
                     </p>
-                    <div class="alert alert-info">
-                        <strong>Note:</strong> Ensure your billing is enabled for higher rate limits if you plan to use this
-                        in production.
+                    <div class="alert alert-info mb-0">
+                        <strong>Environment Config:</strong> You can also manage credentials via <code>WOLINET_API_KEY</code>,
+                        <code>WOLINET_BASE_URL</code>, <code>WOLINET_MODEL</code>, and <code>WOLINET_TIMEOUT</code> in your server's <code>.env</code> file.
                     </div>
                 </div>
             </div>

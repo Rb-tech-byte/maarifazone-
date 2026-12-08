@@ -13,7 +13,7 @@ use App\Models\CourseTopic;
 use App\Models\Lesson;
 use App\Models\MediaAsset;
 use App\Services\FileUploadService;
-use App\Services\GeminiService;
+use App\Services\WolinetService;
 use App\Services\NotificationPreferenceService;
 use App\Services\YouTubePlaylistService;
 use App\Models\Enrollment;
@@ -1009,10 +1009,10 @@ class CourseBuilderController extends Controller
      * Generate course description using AI
      *
      * @param \Illuminate\Http\Request $request
-     * @param \App\Services\GeminiService $geminiService
+     * @param \App\Services\WolinetService $wolinetService
      * @return \Illuminate\Http\JsonResponse
      */
-    public function generateDescription(Request $request, \App\Services\GeminiService $geminiService)
+    public function generateDescription(Request $request, WolinetService $wolinetService)
     {
         if (Auth::user()?->role !== 'admin') {
             abort(403, 'AI tools are restricted to Maarifazone Administration.');
@@ -1039,7 +1039,7 @@ class CourseBuilderController extends Controller
                       3. **Tone:** Professional, encouraging, and informative.
                       4. **Length:** detailed enough to sell the course (approx. 300-500 words).";
 
-            $description = $geminiService->generateContent($prompt);
+            $description = $wolinetService->generateContent($prompt);
 
             // Clean up any potential markdown code blocks if the AI still includes them
             $description = preg_replace('/^```html\s*|\s*```$/', '', trim($description));
@@ -1061,7 +1061,7 @@ class CourseBuilderController extends Controller
     /**
      * AI Course Builder: one prompt (and optional document) drafts full course + curriculum.
      */
-    public function aiCourseBuilder(Request $request, GeminiService $geminiService): JsonResponse
+    public function aiCourseBuilder(Request $request, WolinetService $wolinetService): JsonResponse
     {
         if (Auth::user()?->role !== 'admin') {
             abort(403, 'AI tools are restricted to Maarifazone Administration.');
@@ -1077,7 +1077,7 @@ class CourseBuilderController extends Controller
             $docText = @file_get_contents($request->file('document')->getRealPath()) ?: null;
         }
 
-        $result = $geminiService->draftFullCourse($request->input('prompt'), $docText);
+        $result = $wolinetService->draftFullCourse($request->input('prompt'), $docText);
 
         return response()->json([
             'success' => true,
@@ -1089,7 +1089,7 @@ class CourseBuilderController extends Controller
     /**
      * AI Studio: outline, lesson_text, learning_materials, slide_deck_outline, faqs, marketing_copy.
      */
-    public function aiStudio(Request $request, GeminiService $geminiService): JsonResponse
+    public function aiStudio(Request $request, WolinetService $wolinetService): JsonResponse
     {
         if (Auth::user()?->role !== 'admin') {
             abort(403, 'AI tools are restricted to Maarifazone Administration.');
@@ -1107,7 +1107,7 @@ class CourseBuilderController extends Controller
             $docText = @file_get_contents($request->file('document')->getRealPath()) ?: null;
         }
 
-        $result = $geminiService->generateStudioContent($request->input('mode'), $request->input('prompt'), [
+        $result = $wolinetService->generateStudioContent($request->input('mode'), $request->input('prompt'), [
             'course_title' => $request->input('course_title'),
             'document_text' => $docText,
         ]);

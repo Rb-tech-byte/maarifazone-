@@ -225,7 +225,7 @@
                             <div class="chat-message ai-message">
                                 <div class="message-content">
                                     <div class="message-bubble bg-white shadow-sm text-dark" style="border-bottom-left-radius: 4px;">
-                                        ${response.ai_message.message.replace(/\n/g, '<br>')}
+                                        ${escapeHtml(response.ai_message.message).replace(/\n/g, '<br>')}
                                     </div>
                                     <div class="message-time text-muted small mt-1">Just now</div>
                                 </div>

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiChatMessage;
-use App\Services\GeminiService;
+use App\Services\WolinetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,14 +15,14 @@ use Illuminate\Support\Facades\Auth;
  */
 class AiChatController extends Controller
 {
-    protected $geminiService;
+    protected WolinetService $wolinetService;
 
     /**
      * Initialize dependencies for this class.
      */
-    public function __construct(GeminiService $geminiService)
+    public function __construct(WolinetService $wolinetService)
     {
-        $this->geminiService = $geminiService;
+        $this->wolinetService = $wolinetService;
     }
 
     /**
@@ -80,7 +80,7 @@ class AiChatController extends Controller
             ->all();
 
         // Get AI response
-        $aiResponseText = $this->geminiService->generateContent($userMessageText, $history);
+        $aiResponseText = $this->wolinetService->generateContent($userMessageText, $history);
 
         // Save AI response
         $aiMessage = AiChatMessage::create([
