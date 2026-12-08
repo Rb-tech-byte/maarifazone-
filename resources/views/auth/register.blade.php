@@ -86,20 +86,26 @@
         <div class="maarifazone-auth-topbar">
             <a href="{{ route('home') }}" class="maarifazone-auth-back-link">
                 <i class="fa-solid fa-arrow-left"></i>
-                <span>Back to site</span>
+                <span>{{ __('auth.back_to_site') }}</span>
             </a>
 
             <div class="maarifazone-auth-lang-pill">
                 <i class="fa-solid fa-globe text-primary"></i>
-                <span>English &middot; {{ currency_code() }}</span>
+                @php
+                    $activeLang = app()->getLocale();
+                @endphp
+                <a href="{{ route('locale.switch', 'en') }}" class="{{ $activeLang === 'en' ? 'fw-bold text-dark' : 'text-muted' }}" style="text-decoration:none;">English</a>
+                <span class="text-muted">/</span>
+                <a href="{{ route('locale.switch', 'sw') }}" class="{{ $activeLang === 'sw' ? 'fw-bold text-dark' : 'text-muted' }}" style="text-decoration:none;">Kiswahili</a>
+                <span class="text-muted">&middot; {{ currency_code() }}</span>
             </div>
         </div>
 
         <!-- Form Wrapper -->
         <div class="maarifazone-auth-form-container">
             <div class="maarifazone-auth-form-header">
-                <h2 class="maarifazone-auth-form-title">Create your account</h2>
-                <p class="maarifazone-auth-form-sub">Join thousands of students and start learning today.</p>
+                <h2 class="maarifazone-auth-form-title">{{ __('auth.create_your_account') }}</h2>
+                <p class="maarifazone-auth-form-sub">{{ __('auth.register_subtitle') }}</p>
             </div>
 
             <form action="{{ route('register') }}" method="POST" id="outRegisterForm">
@@ -114,7 +120,7 @@
                 <!-- First & Last Name (2 Columns) -->
                 <div class="row g-2 mb-3">
                     <div class="col-sm-6">
-                        <label for="first_name" class="maarifazone-form-label">First name</label>
+                        <label for="first_name" class="maarifazone-form-label">{{ __('auth.first_name') }}</label>
                         <input
                             type="text"
                             name="first_name"
@@ -132,7 +138,7 @@
                     </div>
 
                     <div class="col-sm-6">
-                        <label for="last_name" class="maarifazone-form-label">Last name</label>
+                        <label for="last_name" class="maarifazone-form-label">{{ __('auth.last_name') }}</label>
                         <input
                             type="text"
                             name="last_name"
@@ -151,7 +157,7 @@
 
                 <!-- Email Address -->
                 <div class="maarifazone-form-group">
-                    <label for="email" class="maarifazone-form-label">Email address</label>
+                    <label for="email" class="maarifazone-form-label">{{ __('auth.email') }}</label>
                     <div class="maarifazone-form-input-wrap">
                         <input
                             type="email"
@@ -171,7 +177,7 @@
 
                 <!-- Password -->
                 <div class="maarifazone-form-group">
-                    <label for="password" class="maarifazone-form-label">Password</label>
+                    <label for="password" class="maarifazone-form-label">{{ __('auth.password') }}</label>
                     <div class="maarifazone-form-input-wrap">
                         <input
                             type="password"

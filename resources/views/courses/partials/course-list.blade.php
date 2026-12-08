@@ -61,7 +61,7 @@
                             <span class="maarifazone-catalog-card__rating-num">{{ number_format($avgRating, 1) }}</span>
                         </div>
                         <span class="maarifazone-catalog-card__students">
-                            {{ $studentsCount }} {{ $studentsCount === 1 ? 'student' : 'students' }}
+                            {{ $studentsCount }} {{ $studentsCount === 1 ? __('frontend.student_singular') : __('frontend.student_plural') }}
                         </span>
                     </div>
 
@@ -79,12 +79,15 @@
                     </div>
 
                     <div class="maarifazone-catalog-card__meta">
-                        <span><i class="fa-regular fa-circle-play"></i> {{ $lessonCount }} {{ $lessonCount === 1 ? 'lesson' : 'lessons' }}</span>
+                        <span><i class="fa-regular fa-circle-play"></i> {{ $lessonCount }} {{ $lessonCount === 1 ? __('frontend.lesson_singular') : __('frontend.lesson_plural') }}</span>
                         <span><i class="fa-regular fa-clock"></i> {{ $course->duration_label ?: $durationText }}</span>
                         @if($course->requiresApplicantForm() && $course->defaultBranch)
                             <span><i class="fa-solid fa-location-dot"></i> {{ $course->defaultBranch->name }}</span>
                         @else
-                            <span><i class="fa-solid fa-signal"></i> {{ ucfirst($course->difficulty ?? 'Beginner') }}</span>
+                            @php
+                                $diffKey = strtolower((string) ($course->difficulty ?? 'beginner'));
+                            @endphp
+                            <span><i class="fa-solid fa-signal"></i> {{ in_array($diffKey, ['beginner', 'intermediate', 'advanced'], true) ? __('frontend.' . $diffKey) : ucfirst($diffKey) }}</span>
                         @endif
                     </div>
 
@@ -104,11 +107,11 @@
 
                         @if($course->requiresApplicantForm())
                             <a href="{{ route('courses.apply', $course->id) }}" class="maarifazone-catalog-card__view-btn">
-                                Apply
+                                {{ __('frontend.apply') }}
                             </a>
                         @else
                             <a href="{{ $courseShowUrl }}" class="maarifazone-catalog-card__view-btn">
-                                View
+                                {{ __('frontend.view') }}
                             </a>
                         @endif
                     </div>
@@ -123,7 +126,7 @@
                 <i class="fa-regular fa-folder-open fa-3x text-muted"></i>
             </div>
             <h5 class="fw-bold text-dark mb-1">{{ __('frontend.no_courses_found') }}</h5>
-            <p class="text-muted small mb-0">Try adjusting your search or filter criteria to find more courses.</p>
+            <p class="text-muted small mb-0">{{ __('frontend.adjust_search_hint') }}</p>
         </div>
     </div>
 @endif

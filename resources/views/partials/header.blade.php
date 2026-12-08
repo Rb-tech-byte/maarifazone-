@@ -33,7 +33,7 @@
                                     <li><a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">{{ __('frontend.home') }}</a></li>
                                     <li><a href="{{ route('courses') }}" class="{{ request()->routeIs('courses*') ? 'active' : '' }}">{{ __('frontend.courses') }}</a></li>
                                     <li><a href="{{ route('instructors.index') }}" class="{{ request()->routeIs('instructors*') ? 'active' : '' }}">{{ __('frontend.instructors') }}</a></li>
-                                    <li><a href="{{ route('bundles.index') }}" class="{{ request()->routeIs('bundles*') ? 'active' : '' }}">Bundles</a></li>
+                                    <li><a href="{{ route('bundles.index') }}" class="{{ request()->routeIs('bundles*') ? 'active' : '' }}">{{ __('frontend.bundles') }}</a></li>
                                 @endif
                             </ul>
                         </nav>
@@ -51,9 +51,9 @@
                                 id="maarifazone-header-search-input"
                                 class="maarifazone-live-search__input"
                                 value="{{ request('search') }}"
-                                placeholder="Search courses, instructors..."
+                                placeholder="{{ __('frontend.search_courses_instructors') }}"
                                 autocomplete="off"
-                                aria-label="Search courses and instructors"
+                                aria-label="{{ __('frontend.search_courses_instructors') }}"
                                 aria-expanded="false"
                                 aria-controls="maarifazone-live-search-dropdown"
                             >
@@ -67,7 +67,7 @@
                         <div class="maarifazone-live-search__dropdown" id="maarifazone-live-search-dropdown" role="listbox" aria-label="Live search results">
                             <div class="maarifazone-live-search__body" id="maarifazone-live-search-body">
                                 <div class="maarifazone-live-search__loading">
-                                    <i class="fa-solid fa-circle-notch fa-spin"></i> Searching...
+                                    <i class="fa-solid fa-circle-notch fa-spin"></i> {{ __('frontend.searching') }}
                                 </div>
                             </div>
                         </div>
@@ -92,8 +92,8 @@
                             <i class="fa-solid fa-globe"></i>
                             <select onchange="window.location.href=this.value" aria-label="Language">
                                 @foreach ($availableLocales as $code => $meta)
-                                    <option value="{{ request()->fullUrlWithQuery(['lang' => $code]) }}" {{ $code === $currentLocale ? 'selected' : '' }}>
-                                        {{ strtoupper($code) }}
+                                    <option value="{{ route('locale.switch', $code) }}" {{ $code === $currentLocale ? 'selected' : '' }}>
+                                        {{ strtoupper($code) }} · {{ $meta['native'] ?? strtoupper($code) }}
                                     </option>
                                 @endforeach
                             </select>

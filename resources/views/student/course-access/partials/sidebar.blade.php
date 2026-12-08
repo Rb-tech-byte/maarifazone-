@@ -17,11 +17,11 @@
 @if ($lockedTopicsCount > 0 && $course->pricing_model !== 'free')
     <div class="mz-sidebar-unlock-banner">
         <div class="mz-sidebar-unlock-banner__meta">
-            <strong><i class="fas fa-lock mr-1 text-warning"></i> {{ $lockedTopicsCount }} locked {{ $lockedTopicsCount === 1 ? 'module' : 'modules' }}</strong>
-            <span>Watch free modules or unlock a single module / full course.</span>
+            <strong><i class="fas fa-lock mr-1 text-warning"></i> {{ trans_choice('student.locked_modules_count', $lockedTopicsCount, ['count' => $lockedTopicsCount]) }}</strong>
+            <span>{{ __('student.sidebar_unlock_hint') }}</span>
         </div>
         <a href="{{ route('courses.checkout', $course->id) }}" class="mz-sidebar-unlock-banner__btn">
-            <i class="fas fa-bolt mr-1"></i> Full Course ({{ $course->formatPrice($fullCourseCheckoutPrice) }})
+            <i class="fas fa-bolt mr-1"></i> {{ __('student.full_course_btn') }} ({{ $course->formatPrice($fullCourseCheckoutPrice) }})
         </a>
     </div>
 @endif
@@ -36,20 +36,20 @@
                     <span class="chapter-number">{{ __('student.topic') }} {{ $topicData['index'] + 1 }}</span>
                     <span class="chapter-title">{{ $topicData['topic']->title }}</span>
                     @if ($topicData['is_free'] ?? false)
-                        <span class="mz-topic-pill mz-pill-free">Free</span>
+                        <span class="mz-topic-pill mz-pill-free">{{ __('student.free_badge') }}</span>
                     @elseif ($topicData['is_topic_unlocked'] ?? false)
-                        <span class="mz-topic-pill mz-pill-owned"><i class="fas fa-unlock"></i> Unlocked</span>
+                        <span class="mz-topic-pill mz-pill-owned"><i class="fas fa-unlock"></i> {{ __('student.unlocked_badge') }}</span>
                     @elseif ((float) ($topicData['price'] ?? 0) > 0)
                         <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topicData['topic']->id]) }}"
                            class="mz-topic-pill mz-pill-paid" onclick="event.stopPropagation();"
-                           title="Pay to unlock this module">
+                           title="{{ __('student.pay_unlock_this_module') }}">
                             <i class="fas fa-lock"></i> {{ $course->formatPrice($topicData['price']) }}
                         </a>
                     @else
                         <a href="{{ route('courses.checkout', $course->id) }}"
                            class="mz-topic-pill mz-pill-paid" onclick="event.stopPropagation();"
-                           title="Enroll to unlock this module">
-                            <i class="fas fa-lock"></i> Locked
+                           title="{{ __('student.unlock_complete_course') }}">
+                            <i class="fas fa-lock"></i> {{ __('student.locked_badge') }}
                         </a>
                     @endif
                 </div>
@@ -91,9 +91,9 @@
                         <div class="curriculum-item-content">
                             <span class="curriculum-item-title">{{ $item['title'] }}</span>
                             @if (!$item['is_accessible'])
-                                <span class="mz-lesson-tag mz-tag-paid">Paid module</span>
+                                <span class="mz-lesson-tag mz-tag-paid">{{ __('student.paid_module_tag') }}</span>
                             @elseif (!empty($item['is_free']) && empty($topicData['is_topic_unlocked']))
-                                <span class="mz-lesson-tag mz-tag-free">Free preview</span>
+                                <span class="mz-lesson-tag mz-tag-free">{{ __('student.free_preview_tag') }}</span>
                             @endif
                             @if ($item['duration_formatted'])
                                 <span class="curriculum-item-duration">{{ $item['duration_formatted'] }}</span>

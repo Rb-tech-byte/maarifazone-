@@ -21,15 +21,15 @@
         <div class="maarifazone-auth-showcase__content">
             <div class="maarifazone-auth-eyebrow">
                 <i class="fa-solid fa-graduation-cap"></i>
-                <span>100% Online Maarifa &amp; Knowledge</span>
+                <span>{{ __('auth.showcase_eyebrow') }}</span>
             </div>
 
             <h1 class="maarifazone-auth-heading">
-                Grow your mind with <span>expert-led</span> online courses.
+                {{ __('auth.showcase_heading_1') }} <span>{{ __('auth.showcase_heading_highlight') }}</span> {{ __('auth.showcase_heading_2') }}
             </h1>
 
             <p class="maarifazone-auth-desc">
-                Join scholars across Tanzania and worldwide. High-definition video lessons, interactive discussions, live masterclasses &mdash; pure knowledge delivery on Maarifazone.
+                {{ __('auth.showcase_desc') }}
             </p>
 
             <div class="maarifazone-auth-features">
@@ -38,8 +38,8 @@
                         <i class="fa-solid fa-play"></i>
                     </div>
                     <div class="maarifazone-auth-feature-text">
-                        <h5>Learn at your own pace</h5>
-                        <p>100% online, flexible anytime access to every course you enroll in.</p>
+                        <h5>{{ __('auth.feature_pace_title') }}</h5>
+                        <p>{{ __('auth.feature_pace_desc') }}</p>
                     </div>
                 </div>
 
@@ -48,8 +48,8 @@
                         <i class="fa-solid fa-book-open-reader"></i>
                     </div>
                     <div class="maarifazone-auth-feature-text">
-                        <h5>Pure Maarifa Learning</h5>
-                        <p>Learn practical, career-defining skills directly from expert instructors.</p>
+                        <h5>{{ __('auth.feature_maarifa_title') }}</h5>
+                        <p>{{ __('auth.feature_maarifa_desc') }}</p>
                     </div>
                 </div>
 
@@ -58,8 +58,8 @@
                         <i class="fa-solid fa-comments"></i>
                     </div>
                     <div class="maarifazone-auth-feature-text">
-                        <h5>Interactive Q&amp;A &amp; Live Classes</h5>
-                        <p>Engage directly in course discussions, ask questions, and attend live sessions.</p>
+                        <h5>{{ __('auth.feature_live_title') }}</h5>
+                        <p>{{ __('auth.feature_live_desc') }}</p>
                     </div>
                 </div>
             </div>
@@ -86,20 +86,26 @@
         <div class="maarifazone-auth-topbar">
             <a href="{{ route('home') }}" class="maarifazone-auth-back-link">
                 <i class="fa-solid fa-arrow-left"></i>
-                <span>Back to site</span>
+                <span>{{ __('auth.back_to_site') }}</span>
             </a>
 
             <div class="maarifazone-auth-lang-pill">
                 <i class="fa-solid fa-globe text-primary"></i>
-                <span>English &middot; {{ currency_code() }}</span>
+                @php
+                    $activeLang = app()->getLocale();
+                @endphp
+                <a href="{{ route('locale.switch', 'en') }}" class="{{ $activeLang === 'en' ? 'fw-bold text-dark' : 'text-muted' }}" style="text-decoration:none;">English</a>
+                <span class="text-muted">/</span>
+                <a href="{{ route('locale.switch', 'sw') }}" class="{{ $activeLang === 'sw' ? 'fw-bold text-dark' : 'text-muted' }}" style="text-decoration:none;">Kiswahili</a>
+                <span class="text-muted">&middot; {{ currency_code() }}</span>
             </div>
         </div>
 
         <!-- Form Wrapper -->
         <div class="maarifazone-auth-form-container maarifazone-auth-form-container--wide">
             <div class="maarifazone-auth-form-header">
-                <h2 class="maarifazone-auth-form-title">Welcome back</h2>
-                <p class="maarifazone-auth-form-sub">Login to continue your learning journey.</p>
+                <h2 class="maarifazone-auth-form-title">{{ __('auth.welcome_back') }}</h2>
+                <p class="maarifazone-auth-form-sub">{{ __('auth.login_subtitle') }}</p>
             </div>
 
             @if (session('status'))
@@ -119,7 +125,7 @@
 
                 <!-- Email Input -->
                 <div class="maarifazone-form-group">
-                    <label for="email" class="maarifazone-form-label">Email address</label>
+                    <label for="email" class="maarifazone-form-label">{{ __('auth.email') }}</label>
                     <div class="maarifazone-form-input-wrap">
                         <input
                             type="email"
@@ -141,9 +147,9 @@
                 <!-- Password Input -->
                 <div class="maarifazone-form-group">
                     <div class="d-flex align-items-center justify-content-between mb-1">
-                        <label for="password" class="maarifazone-form-label mb-0">Password</label>
+                        <label for="password" class="maarifazone-form-label mb-0">{{ __('auth.password') }}</label>
                         @if (Route::has('password.request'))
-                            <a href="{{ route('password.request') }}" class="maarifazone-form-forgot-link">Forgot password?</a>
+                            <a href="{{ route('password.request') }}" class="maarifazone-form-forgot-link">{{ __('auth.forgot_password_q') }}</a>
                         @endif
                     </div>
                     <div class="maarifazone-form-input-wrap">
@@ -169,7 +175,7 @@
                 <div class="maarifazone-form-row">
                     <label class="maarifazone-form-checkbox-label" for="remember">
                         <input type="checkbox" name="remember" id="remember" class="form-check-input mt-0" {{ old('remember') ? 'checked' : '' }}>
-                        <span>Keep me signed in</span>
+                        <span>{{ __('auth.keep_me_signed_in') }}</span>
                     </label>
                 </div>
 
@@ -177,7 +183,7 @@
 
                 <!-- Submit Button -->
                 <button type="submit" class="maarifazone-auth-submit-btn" id="loginSubmitBtn">
-                    <span>Login</span>
+                    <span>{{ __('auth.sign_in') }}</span>
                     <i class="fa-solid fa-arrow-right"></i>
                 </button>
 

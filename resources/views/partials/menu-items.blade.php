@@ -21,7 +21,7 @@
     @endphp
     <li class="{{ $hasChildren ? 'has-dropdown' : '' }} {{ $isActive ? 'is-active' : '' }}" data-nav-index="{{ $loopIndex ?? 0 }}-{{ $index }}">
         <a href="{{ $url }}" target="{{ $target }}" class="border-none {{ $isActive ? 'is-active' : '' }}">
-            {{ $item['title'] ?? 'Menu Item' }}
+            {{ translate_ui_label($item['title'] ?? 'Menu Item') }}
             @if($hasChildren)
                 <i class="{{ $iconClass }}"></i>
             @endif

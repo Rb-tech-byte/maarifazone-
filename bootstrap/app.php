@@ -33,6 +33,11 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\EnforceSrsSecurity::class,
         ]);
         
+        // Keep non-sensitive UI locale cookie readable cleanly across fresh sessions
+        $middleware->encryptCookies(except: [
+            \App\Http\Middleware\SetLocale::COOKIE_NAME,
+        ]);
+
         // Exclude payment callback routes from CSRF verification
         $middleware->validateCsrfTokens(except: [
             'payment/pesapal/ipn',

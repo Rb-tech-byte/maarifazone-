@@ -465,8 +465,8 @@
             <button id="prev-btn" class="floating-nav-btn" title="{{ __('student.previous') }}">
                 <i class="fas fa-chevron-left"></i>
             </button>
-            <button type="button" id="mobile-drawer-btn" class="mz-mobile-drawer-pill" aria-label="Open course modules">
-                <i class="fas fa-bars"></i> Modules ({{ $summary['completed_items'] }}/{{ $summary['total_items'] }})
+            <button type="button" id="mobile-drawer-btn" class="mz-mobile-drawer-pill" aria-label="{{ __('student.modules_label') }}">
+                <i class="fas fa-bars"></i> {{ __('student.modules_label') }} ({{ $summary['completed_items'] }}/{{ $summary['total_items'] }})
             </button>
             <button id="next-btn" class="floating-nav-btn" title="{{ __('student.next') }}">
                 <i class="fas fa-chevron-right"></i>

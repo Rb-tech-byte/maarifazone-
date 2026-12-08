@@ -41,16 +41,16 @@
                 <span class="maarifazone-brand-footer__newsletter-dot"></span>
             </div>
             <div class="maarifazone-brand-footer__newsletter-text">
-                <h3 class="maarifazone-brand-footer__newsletter-title">Stay in the loop</h3>
+                <h3 class="maarifazone-brand-footer__newsletter-title">{{ __('frontend.stay_in_the_loop') }}</h3>
                 <p class="maarifazone-brand-footer__newsletter-desc">
-                    Get new {{ $siteName }} courses, special offers, and learning tips straight to your inbox.
+                    {{ __('frontend.newsletter_sub_desc', ['site' => $siteName]) }}
                 </p>
             </div>
             <form action="{{ route('newsletter.subscribe') }}" method="POST" class="maarifazone-brand-footer__newsletter-form">
                 @csrf
-                <input type="email" name="email" class="maarifazone-brand-footer__newsletter-input" placeholder="Your email address" required>
+                <input type="email" name="email" class="maarifazone-brand-footer__newsletter-input" placeholder="{{ __('frontend.your_email_address') }}" required>
                 <button type="submit" class="maarifazone-brand-footer__newsletter-btn">
-                    Subscribe <i class="fa-solid fa-arrow-right ms-1"></i>
+                    {{ __('frontend.subscribe') }} <i class="fa-solid fa-arrow-right ms-1"></i>
                 </button>
             </form>
         </div>
@@ -71,60 +71,60 @@
                     </p>
 
                     <ul class="maarifazone-brand-footer__identity-list">
-                        <li><span class="maarifazone-id-dot"></span>Self-paced 100% online learning</li>
-                        <li><span class="maarifazone-id-dot"></span>Expert-led courses, multimedia lessons &amp; live sessions</li>
-                        <li><span class="maarifazone-id-dot"></span>Practical hands-on knowledge &amp; modular topics</li>
-                        <li><span class="maarifazone-id-dot"></span>Accessible learning across every region</li>
+                        <li><span class="maarifazone-id-dot"></span>{{ __('frontend.footer_highlight_1') }}</li>
+                        <li><span class="maarifazone-id-dot"></span>{{ __('frontend.footer_highlight_2') }}</li>
+                        <li><span class="maarifazone-id-dot"></span>{{ __('frontend.footer_highlight_3') }}</li>
+                        <li><span class="maarifazone-id-dot"></span>{{ __('frontend.footer_highlight_4') }}</li>
                     </ul>
                 </div>
             </div>
 
             <!-- Column 2: Explore -->
             <div class="col-xl-2 col-lg-2 col-md-6">
-                <h4 class="maarifazone-brand-footer__heading">Explore</h4>
+                <h4 class="maarifazone-brand-footer__heading">{{ __('frontend.explore') }}</h4>
                 <ul class="maarifazone-brand-footer__links">
                     @if (!empty($footerLinks))
                         @foreach ($footerLinks as $link)
                             <li>
                                 <a href="{{ $link['url'] }}" target="{{ $link['target'] ?? '_self' }}">
-                                    {{ $link['title'] }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i>
+                                    {{ translate_ui_label($link['title']) }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i>
                                 </a>
                             </li>
                         @endforeach
                     @else
-                        <li><a href="{{ route('courses') }}">Browse Courses <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
-                        <li><a href="{{ route('bundles.index') }}">Course Bundles <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
-                        <li><a href="{{ route('instructors.index') }}">Instructors <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
-                        <li><a href="{{ route('login') }}">Portal Login <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
-                        <li><a href="{{ route('register') }}">Create Account <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('courses') }}">{{ __('frontend.browse_courses') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('bundles.index') }}">{{ __('frontend.course_bundles') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('instructors.index') }}">{{ __('frontend.instructors') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('login') }}">{{ __('frontend.portal_login') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('register') }}">{{ __('frontend.create_account') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
                     @endif
                 </ul>
             </div>
 
             <!-- Column 3: Resources -->
             <div class="col-xl-3 col-lg-3 col-md-6">
-                <h4 class="maarifazone-brand-footer__heading">Resources</h4>
+                <h4 class="maarifazone-brand-footer__heading">{{ __('frontend.resources') }}</h4>
                 <ul class="maarifazone-brand-footer__links">
                     @if (!empty($quickLinks))
                         @foreach ($quickLinks as $link)
                             <li>
                                 <a href="{{ $link['url'] }}" target="{{ $link['target'] ?? '_self' }}">
-                                    {{ $link['title'] }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i>
+                                    {{ translate_ui_label($link['title']) }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i>
                                 </a>
                             </li>
                         @endforeach
                     @else
-                        <li><a href="{{ route('about') }}">About {{ $siteName }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
-                        <li><a href="{{ route('contact') }}">Contact &amp; Support <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
-                        <li><a href="{{ url('/terms-conditions') }}">Terms &amp; Conditions <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
-                        <li><a href="{{ route('register') }}">Become a Scholar <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('about') }}">{{ __('frontend.about_site', ['site' => $siteName]) }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('contact') }}">{{ __('frontend.contact_support') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ url('/terms-conditions') }}">{{ __('frontend.terms_conditions') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
+                        <li><a href="{{ route('register') }}">{{ __('frontend.become_scholar') }} <i class="fa-solid fa-arrow-right maarifazone-ext-icon"></i></a></li>
                     @endif
                 </ul>
             </div>
 
             <!-- Column 4: Contact Us -->
             <div class="col-xl-3 col-lg-3 col-md-6">
-                <h4 class="maarifazone-brand-footer__heading">Contact Us</h4>
+                <h4 class="maarifazone-brand-footer__heading">{{ __('frontend.contact_us') }}</h4>
                 <ul class="maarifazone-brand-footer__contact">
                     <li>
                         <i class="fa-solid fa-building"></i>

@@ -676,3 +676,48 @@ if (!function_exists('resolve_app_url')) {
         return $resolved;
     }
 }
+
+if (!function_exists('translate_ui_label')) {
+    /**
+     * Translate standard CMS/database navigation labels (Home, Courses, Instructors, etc.)
+     * into the active locale while leaving custom titles untouched.
+     */
+    function translate_ui_label(string $label): string
+    {
+        $normalized = strtolower(trim($label));
+        $map = [
+            'home' => 'frontend.home',
+            'courses' => 'frontend.courses',
+            'browse courses' => 'frontend.browse_courses',
+            'course bundles' => 'frontend.course_bundles',
+            'bundles' => 'frontend.bundles',
+            'instructors' => 'frontend.instructors',
+            'about' => 'frontend.about',
+            'about us' => 'frontend.about_us',
+            'contact' => 'frontend.contact',
+            'contact us' => 'frontend.contact_us',
+            'contact & support' => 'frontend.contact_support',
+            'faq' => 'frontend.faq',
+            'faqs' => 'frontend.faq',
+            'testimonials' => 'frontend.testimonials',
+            'terms & conditions' => 'frontend.terms_conditions',
+            'terms and conditions' => 'frontend.terms_conditions',
+            'privacy policy' => 'frontend.privacy_policy',
+            'login' => 'frontend.login',
+            'portal login' => 'frontend.portal_login',
+            'register' => 'frontend.register',
+            'create account' => 'frontend.create_account',
+            'become a scholar' => 'frontend.become_scholar',
+            'dashboard' => 'frontend.dashboard',
+        ];
+
+        if (isset($map[$normalized])) {
+            $translated = __($map[$normalized]);
+            if ($translated !== $map[$normalized]) {
+                return $translated;
+            }
+        }
+
+        return $label;
+    }
+}

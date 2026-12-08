@@ -1187,8 +1187,8 @@
                     </div>
 
                     <h1 class="maarifazone-home-hero__title">
-                        Learn without limits,
-                        <span class="maarifazone-home-hero__highlight">grow with Maarifa.</span>
+                        {{ __('frontend.hero_title_1') }}
+                        <span class="maarifazone-home-hero__highlight">{{ __('frontend.hero_title_highlight') }}</span>
                     </h1>
 
                     <p class="maarifazone-home-hero__desc">
@@ -1197,12 +1197,12 @@
 
                     <form action="{{ route('courses') }}" method="GET" class="maarifazone-home-hero__search">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" name="search" placeholder="What do you want to learn today?">
+                        <input type="text" name="search" placeholder="{{ __('frontend.hero_search_placeholder') }}">
                         <button type="submit">{{ __('frontend.search') }}</button>
                     </form>
 
                     <div class="maarifazone-home-hero__tags">
-                        <span>Popular:</span>
+                        <span>{{ __('frontend.popular_label') }}</span>
                         @foreach($topCategories->take(4) as $catChip)
                             <a href="{{ route('courses', ['category' => $catChip['name']]) }}" class="maarifazone-home-hero__tag">
                                 {{ $catChip['name'] }}
@@ -1221,7 +1221,7 @@
                             <span class="maarifazone-home-hero__trust-stars">
                                 <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
                             </span>
-                            <strong>4.9/5</strong> from {{ number_format(max(120, $stats['students'] * 15)) }}+ learners
+                            <strong>4.9/5</strong> {{ number_format(max(120, $stats['students'] * 15)) }}+ {{ __('frontend.learners_trust_suffix') }}
                         </div>
                     </div>
 
@@ -1257,8 +1257,8 @@
                                 <i class="fa-solid fa-laptop-code"></i>
                             </span>
                             <div>
-                                <div class="fw-bold" style="font-size: 11px;">100% Online & Flexible</div>
-                                <div class="text-muted" style="font-size: 10px;">Self-paced video learning</div>
+                                <div class="fw-bold" style="font-size: 11px;">{{ __('frontend.online_flexible') }}</div>
+                                <div class="text-muted" style="font-size: 10px;">{{ __('frontend.self_paced_video') }}</div>
                             </div>
                         </div>
 
@@ -1286,8 +1286,8 @@
                                 <i class="fa-solid fa-circle-check"></i>
                             </span>
                             <div>
-                                <div class="fw-bold" style="font-size: 11px;">{{ number_format($stats['enrollments']) }}+ Enrolled</div>
-                                <div class="text-muted" style="font-size: 10px;">Active scholar community</div>
+                                <div class="fw-bold" style="font-size: 11px;">{{ number_format($stats['enrollments']) }}+ {{ __('frontend.enrolled_count_label') }}</div>
+                                <div class="text-muted" style="font-size: 10px;">{{ __('frontend.active_scholar_community') }}</div>
                             </div>
                         </div>
 
@@ -1296,8 +1296,8 @@
                                 <i class="fa-solid fa-lightbulb"></i>
                             </span>
                             <div>
-                                <div class="fw-bold" style="font-size: 11px;">Practical Maarifa</div>
-                                <div class="text-muted" style="font-size: 10px;">Real-world skills & mastery</div>
+                                <div class="fw-bold" style="font-size: 11px;">{{ __('frontend.practical_maarifa') }}</div>
+                                <div class="text-muted" style="font-size: 10px;">{{ __('frontend.real_world_mastery') }}</div>
                             </div>
                         </div>
                     </div>
@@ -1310,35 +1310,35 @@
     <section class="maarifazone-sec">
         <div class="container">
             <div class="text-center mb-4">
-                <h2 class="maarifazone-sec__title">Why learn with us</h2>
+                <h2 class="maarifazone-sec__title">{{ __('frontend.why_learn_with_us') }}</h2>
             </div>
             <div class="row g-3">
                 <div class="col-lg-3 col-md-6">
                     <div class="maarifazone-why-card">
                         <div class="maarifazone-why-card__icon"><i class="fa-solid fa-chalkboard-user"></i></div>
-                        <h3 class="maarifazone-why-card__title">Expert Instructors</h3>
-                        <p class="maarifazone-why-card__desc">Learn directly from seasoned industry practitioners and domain specialists.</p>
+                        <h3 class="maarifazone-why-card__title">{{ __('frontend.expert_instructors') }}</h3>
+                        <p class="maarifazone-why-card__desc">{{ __('frontend.why_instructors_desc') }}</p>
                     </div>
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <div class="maarifazone-why-card">
                         <div class="maarifazone-why-card__icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                        <h3 class="maarifazone-why-card__title">100% Online & Self-Paced</h3>
-                        <p class="maarifazone-why-card__desc">Study on your schedule anytime, anywhere with lifetime access to lessons.</p>
+                        <h3 class="maarifazone-why-card__title">{{ __('frontend.why_online_title') }}</h3>
+                        <p class="maarifazone-why-card__desc">{{ __('frontend.why_online_desc') }}</p>
                     </div>
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <div class="maarifazone-why-card">
                         <div class="maarifazone-why-card__icon"><i class="fa-solid fa-graduation-cap"></i></div>
-                        <h3 class="maarifazone-why-card__title">Maarifa-Driven Learning</h3>
-                        <p class="maarifazone-why-card__desc">Focus purely on acquiring high-impact, real-world knowledge without bureaucratic friction.</p>
+                        <h3 class="maarifazone-why-card__title">{{ __('frontend.why_maarifa_title') }}</h3>
+                        <p class="maarifazone-why-card__desc">{{ __('frontend.why_maarifa_desc') }}</p>
                     </div>
                 </div>
                 <div class="col-lg-3 col-md-6">
                     <div class="maarifazone-why-card">
                         <div class="maarifazone-why-card__icon"><i class="fa-solid fa-layer-group"></i></div>
-                        <h3 class="maarifazone-why-card__title">Practical Expertise</h3>
-                        <p class="maarifazone-why-card__desc">Reinforce every concept with clear, structured lessons and focused skill development.</p>
+                        <h3 class="maarifazone-why-card__title">{{ __('frontend.why_practical_title') }}</h3>
+                        <p class="maarifazone-why-card__desc">{{ __('frontend.why_practical_desc') }}</p>
                     </div>
                 </div>
             </div>
@@ -1349,8 +1349,8 @@
     <section class="maarifazone-sec maarifazone-sec--gray">
         <div class="container">
             <div class="mb-4">
-                <span class="maarifazone-sec__eyebrow">CATEGORIES</span>
-                <h2 class="maarifazone-sec__title">Explore top categories</h2>
+                <span class="maarifazone-sec__eyebrow">{{ mb_strtoupper(__('frontend.categories')) }}</span>
+                <h2 class="maarifazone-sec__title">{{ __('frontend.explore_top_categories') }}</h2>
             </div>
             <div class="row g-3">
                 @foreach($topCategories->take(5) as $catItem)
@@ -1360,7 +1360,7 @@
                                 <span class="maarifazone-cat-item__icon"><i class="{{ $catItem['icon_class'] }}"></i></span>
                                 <div>
                                     <h3 class="maarifazone-cat-item__name">{{ $catItem['name'] }}</h3>
-                                    <p class="maarifazone-cat-item__count">{{ $catItem['courses_count'] }} {{ $catItem['courses_count'] === 1 ? 'course' : 'courses' }}</p>
+                                    <p class="maarifazone-cat-item__count">{{ $catItem['courses_count'] }} {{ $catItem['courses_count'] === 1 ? __('frontend.course_singular') : __('frontend.course_plural') }}</p>
                                 </div>
                             </div>
                             <i class="fa-solid fa-chevron-right maarifazone-cat-item__arrow"></i>
@@ -1373,8 +1373,8 @@
                         <div class="maarifazone-cat-item__left">
                             <span class="maarifazone-cat-item__icon"><i class="fa-solid fa-table-cells-large"></i></span>
                             <div>
-                                <h3 class="maarifazone-cat-item__name">Browse All Categories</h3>
-                                <p class="maarifazone-cat-item__count">Explore full catalog &rarr;</p>
+                                <h3 class="maarifazone-cat-item__name">{{ __('frontend.browse_all_categories') }}</h3>
+                                <p class="maarifazone-cat-item__count">{{ __('frontend.explore_full_catalog') }} &rarr;</p>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right maarifazone-cat-item__arrow"></i>
@@ -1389,11 +1389,11 @@
         <div class="container">
             <div class="maarifazone-sec__header-row">
                 <div>
-                    <span class="maarifazone-sec__eyebrow">HANDPICKED FOR YOU</span>
-                    <h2 class="maarifazone-sec__title">Featured courses</h2>
+                    <span class="maarifazone-sec__eyebrow">{{ mb_strtoupper(__('frontend.handpicked_for_you')) }}</span>
+                    <h2 class="maarifazone-sec__title">{{ __('frontend.featured_courses') }}</h2>
                 </div>
                 <a href="{{ route('courses') }}" class="maarifazone-sec__link">
-                    View all <i class="fa-solid fa-arrow-right"></i>
+                    {{ __('frontend.view_all') }} <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
             <div class="row g-4">
@@ -1410,11 +1410,11 @@
         <div class="container">
             <div class="maarifazone-sec__header-row">
                 <div>
-                    <span class="maarifazone-sec__eyebrow">TRENDING NOW</span>
-                    <h2 class="maarifazone-sec__title">Most popular</h2>
+                    <span class="maarifazone-sec__eyebrow">{{ mb_strtoupper(__('frontend.trending_now')) }}</span>
+                    <h2 class="maarifazone-sec__title">{{ __('frontend.most_popular') }}</h2>
                 </div>
                 <a href="{{ route('courses', ['sort' => 'popular']) }}" class="maarifazone-sec__link">
-                    See all <i class="fa-solid fa-arrow-right"></i>
+                    {{ __('frontend.see_all') }} <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
             <div class="row g-4">
@@ -1430,7 +1430,7 @@
     <section class="maarifazone-sec">
         <div class="container">
             <div class="text-center mb-4">
-                <h2 class="maarifazone-sec__title">Trusted by learners worldwide</h2>
+                <h2 class="maarifazone-sec__title">{{ __('frontend.trusted_by_learners') }}</h2>
             </div>
             <div class="maarifazone-stats-box">
                 <div class="row g-3">
@@ -1445,7 +1445,7 @@
                         <div class="maarifazone-stats-item">
                             <span class="maarifazone-stats-item__icon"><i class="fa-solid fa-user-graduate"></i></span>
                             <div class="maarifazone-stats-item__num">{{ number_format($stats['students']) }}</div>
-                            <p class="maarifazone-stats-item__label">Active Learners</p>
+                            <p class="maarifazone-stats-item__label">{{ __('frontend.active_learners') }}</p>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
@@ -1471,8 +1471,8 @@
     <section class="maarifazone-sec maarifazone-sec--gray">
         <div class="container">
             <div class="text-center mb-4">
-                <span class="maarifazone-sec__eyebrow">HOW IT WORKS</span>
-                <h2 class="maarifazone-sec__title">Start learning in 3 simple steps</h2>
+                <span class="maarifazone-sec__eyebrow">{{ mb_strtoupper(__('frontend.how_it_works')) }}</span>
+                <h2 class="maarifazone-sec__title">{{ __('frontend.start_in_3_steps') }}</h2>
             </div>
             <div class="row g-4">
                 <div class="col-md-4">
@@ -1481,8 +1481,8 @@
                             <i class="fa-solid fa-magnifying-glass"></i>
                             <span class="maarifazone-step-item__num">1</span>
                         </div>
-                        <h3 class="maarifazone-step-item__title">Find your course</h3>
-                        <p class="maarifazone-step-item__desc">Explore courses across technology, design, business, and data science.</p>
+                        <h3 class="maarifazone-step-item__title">{{ __('frontend.step_1_title') }}</h3>
+                        <p class="maarifazone-step-item__desc">{{ __('frontend.step_1_desc') }}</p>
                     </div>
                 </div>
                 <div class="col-md-4">
@@ -1491,8 +1491,8 @@
                             <i class="fa-solid fa-circle-play"></i>
                             <span class="maarifazone-step-item__num">2</span>
                         </div>
-                        <h3 class="maarifazone-step-item__title">Learn at your pace</h3>
-                        <p class="maarifazone-step-item__desc">Watch high-definition lessons and master each topic at your own speed.</p>
+                        <h3 class="maarifazone-step-item__title">{{ __('frontend.step_2_title') }}</h3>
+                        <p class="maarifazone-step-item__desc">{{ __('frontend.step_2_desc') }}</p>
                     </div>
                 </div>
                 <div class="col-md-4">
@@ -1501,8 +1501,8 @@
                             <i class="fa-solid fa-graduation-cap"></i>
                             <span class="maarifazone-step-item__num">3</span>
                         </div>
-                        <h3 class="maarifazone-step-item__title">Gain valuable Maarifa</h3>
-                        <p class="maarifazone-step-item__desc">Apply your new practical knowledge directly to advance your career and skills.</p>
+                        <h3 class="maarifazone-step-item__title">{{ __('frontend.step_3_title') }}</h3>
+                        <p class="maarifazone-step-item__desc">{{ __('frontend.step_3_desc') }}</p>
                     </div>
                 </div>
             </div>
@@ -1513,10 +1513,10 @@
     <section class="maarifazone-sec">
         <div class="container">
             <div class="text-center mb-4">
-                <span class="maarifazone-sec__eyebrow">INSTRUCTORS</span>
-                <h2 class="maarifazone-sec__title mb-1">Learn from top instructors</h2>
+                <span class="maarifazone-sec__eyebrow">{{ mb_strtoupper(__('frontend.instructors')) }}</span>
+                <h2 class="maarifazone-sec__title mb-1">{{ __('frontend.learn_from_top_instructors') }}</h2>
                 <a href="{{ route('instructors.index') }}" class="maarifazone-sec__link">
-                    View all <i class="fa-solid fa-arrow-right"></i>
+                    {{ __('frontend.view_all') }} <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
             <div class="maarifazone-inst-grid">
@@ -1544,8 +1544,8 @@
                                 </a>
                                 <div class="maarifazone-inst-cell__role">{{ $instructor['headline'] }}</div>
                                 <div class="maarifazone-inst-cell__meta">
-                                    {{ $instructor['courses_count'] }} {{ $instructor['courses_count'] === 1 ? 'course' : 'courses' }}
-                                    &bull; {{ number_format($instructor['students_count']) }} {{ $instructor['students_count'] === 1 ? 'student' : 'students' }}
+                                    {{ $instructor['courses_count'] }} {{ $instructor['courses_count'] === 1 ? __('frontend.course_singular') : __('frontend.course_plural') }}
+                                    &bull; {{ number_format($instructor['students_count']) }} {{ $instructor['students_count'] === 1 ? __('frontend.student_singular') : __('frontend.student_plural') }}
                                 </div>
                             </div>
                         </div>
@@ -1559,8 +1559,8 @@
     <section class="maarifazone-sec maarifazone-sec--gray">
         <div class="container">
             <div class="text-center mb-4">
-                <span class="maarifazone-sec__eyebrow">TESTIMONIALS</span>
-                <h2 class="maarifazone-sec__title">What learners say</h2>
+                <span class="maarifazone-sec__eyebrow">{{ mb_strtoupper(__('frontend.testimonials')) }}</span>
+                <h2 class="maarifazone-sec__title">{{ __('frontend.what_learners_say') }}</h2>
             </div>
             <div class="row g-4">
                 @forelse($testimonials->take(3) as $tIdx => $testi)

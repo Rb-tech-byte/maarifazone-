@@ -23,7 +23,7 @@
                 <nav class="mobile-menu fix mt-3">
                     <ul class="d-none" data-fallback-menu>
                         @foreach ($mobileMenu as $item)
-                            <li><a href="{{ $item['url'] ?? '#' }}">{{ $item['title'] ?? 'Menu Item' }}</a></li>
+                            <li><a href="{{ $item['url'] ?? '#' }}">{{ translate_ui_label($item['title'] ?? 'Menu Item') }}</a></li>
                         @endforeach
                     </ul>
                 </nav>
@@ -42,7 +42,7 @@
                     <div class="mobile-language-switcher mt-3 mb-4">
                         <select onchange="window.location.href=this.value" class="w-100" style="appearance: auto; -webkit-appearance: auto; padding: 10px 20px; background: #f8f9fa; border-radius: 12px; border: 1px solid var(--border); color: var(--header); font-size: 14px; font-weight: bold; cursor: pointer; outline: none;">
                             @foreach ($availableLocales as $code => $meta)
-                                <option value="{{ request()->fullUrlWithQuery(['lang' => $code]) }}" {{ $code === $currentLocale ? 'selected' : '' }}>
+                                <option value="{{ route('locale.switch', $code) }}" {{ $code === $currentLocale ? 'selected' : '' }}>
                                     {{ $meta['flag'] }} {{ $meta['native'] }}
                                 </option>
                             @endforeach

@@ -745,13 +745,13 @@
                 <button class="maarifazone-helper-bar__trigger" type="button" data-bs-toggle="collapse" data-bs-target="#howToFindCourseCollapse" aria-expanded="false" aria-controls="howToFindCourseCollapse">
                     <span class="maarifazone-helper-bar__left">
                         <span class="maarifazone-helper-bar__icon"><i class="fa-regular fa-lightbulb"></i></span>
-                        <span>How to find the right course</span>
+                        <span>{{ __('frontend.how_to_find_course') }}</span>
                     </span>
                     <i class="fa-solid fa-chevron-down maarifazone-helper-bar__chevron"></i>
                 </button>
                 <div class="collapse" id="howToFindCourseCollapse">
                     <div class="maarifazone-helper-bar__content">
-                        Use the filters on the left to narrow down courses by <strong>Category</strong>, <strong>Skill Level</strong> (Beginner, Intermediate, Advanced), <strong>Price</strong>, or <strong>Student Rating</strong> to quickly find and enroll in the course that fits your goals.
+                        {{ __('frontend.how_to_find_course_desc') }}
                     </div>
                 </div>
             </div>
@@ -759,12 +759,12 @@
             <!-- Catalog Header Row -->
             <div class="maarifazone-catalog-header">
                 <div class="maarifazone-catalog-header__left">
-                    <div class="maarifazone-catalog-header__eyebrow">COURSE CATALOG</div>
+                    <div class="maarifazone-catalog-header__eyebrow">{{ mb_strtoupper(__('frontend.course_catalog')) }}</div>
                     <h1 class="maarifazone-catalog-header__title">
-                        Explore <span>{{ __('frontend.courses') }}</span>
+                        {{ __('frontend.explore') }} <span>{{ __('frontend.courses') }}</span>
                     </h1>
                     <p class="maarifazone-catalog-header__count">
-                        <span id="coursesFoundCount">{{ $courses->total() }}</span> {{ $courses->total() === 1 ? 'course' : 'courses' }} found
+                        <span id="coursesFoundCount">{{ $courses->total() }}</span> {{ $courses->total() === 1 ? __('frontend.course_singular') : __('frontend.course_plural') }} {{ __('frontend.courses_found_suffix') }}
                     </p>
                 </div>
 
@@ -780,13 +780,13 @@
                             </a>
                         @endforeach
                     </div>
-                    <label for="sortFilterSelect" class="maarifazone-catalog-header__sort-label">Sort by:</label>
+                    <label for="sortFilterSelect" class="maarifazone-catalog-header__sort-label">{{ __('frontend.sort_by') }}</label>
                     <select id="sortFilterSelect" class="maarifazone-catalog-sort-select">
-                        <option value="newest" {{ request('sort', 'newest') === 'newest' ? 'selected' : '' }}>Newest</option>
-                        <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>Most Popular</option>
-                        <option value="rating" {{ request('sort') === 'rating' ? 'selected' : '' }}>Highest Rated</option>
-                        <option value="price_asc" {{ request('sort') === 'price_asc' ? 'selected' : '' }}>Price: Low to High</option>
-                        <option value="price_desc" {{ request('sort') === 'price_desc' ? 'selected' : '' }}>Price: High to Low</option>
+                        <option value="newest" {{ request('sort', 'newest') === 'newest' ? 'selected' : '' }}>{{ __('frontend.sort_newest') }}</option>
+                        <option value="popular" {{ request('sort') === 'popular' ? 'selected' : '' }}>{{ __('frontend.sort_popular') }}</option>
+                        <option value="rating" {{ request('sort') === 'rating' ? 'selected' : '' }}>{{ __('frontend.sort_rating') }}</option>
+                        <option value="price_asc" {{ request('sort') === 'price_asc' ? 'selected' : '' }}>{{ __('frontend.sort_price_asc') }}</option>
+                        <option value="price_desc" {{ request('sort') === 'price_desc' ? 'selected' : '' }}>{{ __('frontend.sort_price_desc') }}</option>
                     </select>
                 </div>
             </div>
@@ -800,8 +800,8 @@
                         <div class="maarifazone-filter-group">
                             <div class="maarifazone-filter-group__title">{{ __('frontend.search') }}</div>
                             <div class="maarifazone-filter-search">
-                                <input type="text" id="searchFilterInput" class="maarifazone-filter-search__input" placeholder="Keyword..." value="{{ request('search') }}">
-                                <button type="button" id="searchFilterBtn" class="maarifazone-filter-search__btn" aria-label="Search">
+                                <input type="text" id="searchFilterInput" class="maarifazone-filter-search__input" placeholder="{{ __('frontend.keyword_placeholder') }}" value="{{ request('search') }}">
+                                <button type="button" id="searchFilterBtn" class="maarifazone-filter-search__btn" aria-label="{{ __('frontend.search') }}">
                                     <i class="fa-solid fa-magnifying-glass"></i>
                                 </button>
                             </div>
@@ -815,7 +815,7 @@
                                     <label class="maarifazone-filter-item">
                                         <span class="maarifazone-filter-item__left">
                                             <input type="radio" name="category" value="" class="filter-control" {{ !request('category') ? 'checked' : '' }}>
-                                            <span class="maarifazone-filter-item__label">All Categories</span>
+                                            <span class="maarifazone-filter-item__label">{{ __('frontend.all_categories') }}</span>
                                         </span>
                                     </label>
                                 </li>
@@ -835,17 +835,17 @@
 
                         <!-- Level -->
                         <div class="maarifazone-filter-group">
-                            <div class="maarifazone-filter-group__title">LEVEL</div>
+                            <div class="maarifazone-filter-group__title">{{ mb_strtoupper(__('frontend.level_label')) }}</div>
                             <ul class="maarifazone-filter-list">
                                 <li>
                                     <label class="maarifazone-filter-item">
                                         <span class="maarifazone-filter-item__left">
                                             <input type="radio" name="level" value="" class="filter-control" {{ !request('level') ? 'checked' : '' }}>
-                                            <span class="maarifazone-filter-item__label">All Levels</span>
+                                            <span class="maarifazone-filter-item__label">{{ __('frontend.all_levels') }}</span>
                                         </span>
                                     </label>
                                 </li>
-                                @foreach(['advanced' => 'Advanced', 'beginner' => 'Beginner', 'intermediate' => 'Intermediate'] as $levelKey => $levelLabel)
+                                @foreach(['beginner' => __('frontend.beginner'), 'intermediate' => __('frontend.intermediate'), 'advanced' => __('frontend.advanced')] as $levelKey => $levelLabel)
                                     <li>
                                         <label class="maarifazone-filter-item">
                                             <span class="maarifazone-filter-item__left">
@@ -886,10 +886,10 @@
                             <div class="maarifazone-filter-group__title">{{ __('frontend.rating') }}</div>
                             <ul class="maarifazone-filter-list">
                                 @foreach([
-                                    ['val' => '4.5', 'stars' => 5, 'label' => '4.5 & up'],
-                                    ['val' => '4',   'stars' => 4, 'label' => '4 & up'],
-                                    ['val' => '3.5', 'stars' => 4, 'label' => '3.5 & up'],
-                                    ['val' => '3',   'stars' => 3, 'label' => '3 & up'],
+                                    ['val' => '4.5', 'stars' => 5, 'label' => '4.5 ' . __('frontend.and_up')],
+                                    ['val' => '4',   'stars' => 4, 'label' => '4 ' . __('frontend.and_up')],
+                                    ['val' => '3.5', 'stars' => 4, 'label' => '3.5 ' . __('frontend.and_up')],
+                                    ['val' => '3',   'stars' => 3, 'label' => '3 ' . __('frontend.and_up')],
                                 ] as $rItem)
                                     <li>
                                         <label class="maarifazone-filter-item">
@@ -912,7 +912,7 @@
                         <div class="maarifazone-filter-group">
                             <div class="maarifazone-filter-group__title">{{ __('frontend.instructors') }}</div>
                             <select id="instructorFilterSelect" name="instructor" class="maarifazone-filter-select">
-                                <option value="">All Instructors</option>
+                                <option value="">{{ __('frontend.all_instructors') }}</option>
                                 @foreach($instructors as $instructor)
                                     <option value="{{ $instructor->id }}" {{ (string) request('instructor') === (string) $instructor->id ? 'selected' : '' }}>
                                         {{ $instructor->name }}
@@ -923,7 +923,7 @@
 
                         <!-- Reset Filters Button -->
                         <button type="button" id="resetFiltersBtn" class="maarifazone-reset-filters-btn">
-                            <i class="fa-solid fa-rotate-left"></i> Reset Filters
+                            <i class="fa-solid fa-rotate-left"></i> {{ __('frontend.reset_filters') }}
                         </button>
                     </aside>
                 </div>

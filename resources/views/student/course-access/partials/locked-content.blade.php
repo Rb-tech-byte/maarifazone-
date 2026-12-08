@@ -9,7 +9,7 @@
     {{-- Topic & Lesson Header --}}
     <div class="mb-2">
         <span class="badge badge-warning text-dark px-3 py-1 font-weight-bold" style="font-size: 11.5px; border-radius: 20px;">
-            <i class="fas fa-lock mr-1"></i> Premium Paid Module
+            <i class="fas fa-lock mr-1"></i> {{ __('student.premium_paid_module') }}
         </span>
     </div>
 
@@ -18,8 +18,7 @@
     </h2>
 
     <p class="mz-locked-subtitle text-muted mb-3 mb-md-4">
-        This lesson is part of <strong class="text-dark">{{ $topic->title ?? 'this course topic' }}</strong>.
-        Choose whether to unlock just this module or the complete course below.
+        {!! __('student.locked_lesson_intro', ['topic' => '<strong class="text-dark">' . e($topic->title ?? __('student.topic')) . '</strong>']) !!}
     </p>
 
     @php
@@ -36,12 +35,12 @@
                     <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                         <div>
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="badge badge-info px-2 py-1" style="font-size: 11px;">Module Access</span>
+                                <span class="badge badge-info px-2 py-1" style="font-size: 11px;">{{ __('student.module_access_badge') }}</span>
                                 <i class="fas fa-layer-group text-primary"></i>
                             </div>
-                            <h5 class="font-weight-bold text-dark mb-1" style="font-size: 16px;">Unlock This Topic Only</h5>
+                            <h5 class="font-weight-bold text-dark mb-1" style="font-size: 16px;">{{ __('student.unlock_this_topic_only') }}</h5>
                             <p class="text-muted small mb-3">
-                                Full lifetime access to all lessons and materials inside <em>{{ Str::limit($topic->title, 44) }}</em>.
+                                {!! __('student.unlock_topic_desc', ['topic' => '<em>' . e(Str::limit($topic->title, 44)) . '</em>']) !!}
                             </p>
                             <div class="mz-unlock-price font-weight-bold text-dark mb-3">
                                 {{ $course->formatPrice($topic->price) }}
@@ -50,7 +49,7 @@
                         <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]) }}"
                            class="btn btn-primary btn-block py-2 font-weight-bold"
                            style="background: #0f172a; border-color: #0f172a; border-radius: 8px;">
-                            <i class="fas fa-unlock-alt mr-1"></i> Pay &amp; Unlock This Module
+                            <i class="fas fa-unlock-alt mr-1"></i> {{ __('student.pay_unlock_this_module') }}
                         </a>
                     </div>
                 </div>
@@ -64,18 +63,18 @@
                 @if ($hasTopicStandalonePrice)
                     <div class="position-absolute bg-warning text-dark font-weight-bold px-3 py-1"
                          style="top: 0; right: 0; font-size: 10px; border-bottom-left-radius: 8px;">
-                        BEST VALUE
+                        {{ __('student.best_value') }}
                     </div>
                 @endif
                 <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                     <div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge badge-dark px-2 py-1" style="font-size: 11px; background: #0f172a;">Full Course Access</span>
+                            <span class="badge badge-dark px-2 py-1" style="font-size: 11px; background: #0f172a;">{{ __('student.full_course_access_badge') }}</span>
                             <i class="fas fa-graduation-cap text-warning"></i>
                         </div>
-                        <h5 class="font-weight-bold text-dark mb-1" style="font-size: 16px;">Unlock Complete Course</h5>
+                        <h5 class="font-weight-bold text-dark mb-1" style="font-size: 16px;">{{ __('student.unlock_complete_course') }}</h5>
                         <p class="text-muted small mb-3">
-                            Complete lifetime access to all {{ $course->topics->count() }} modules, videos, and learning materials.
+                            {{ __('student.unlock_course_desc', ['count' => $course->topics->count()]) }}
                         </p>
                         <div class="mz-unlock-price font-weight-bold text-dark mb-3">
                             <span>{{ $course->formatPrice($courseEffectivePrice) }}</span>
@@ -89,7 +88,7 @@
                     <a href="{{ route('courses.checkout', $course->id) }}"
                        class="btn btn-warning text-dark btn-block py-2 font-weight-bold"
                        style="border-radius: 8px;">
-                        <i class="fas fa-bolt mr-1"></i> Enroll / Pay Online
+                        <i class="fas fa-bolt mr-1"></i> {{ __('student.enroll_pay_online') }}
                     </a>
                 </div>
             </div>
@@ -98,7 +97,7 @@
 
     {{-- Trust / Help Footnote --}}
     <div class="text-muted small pt-2 border-top">
-        <i class="fas fa-shield-alt text-success mr-1"></i> Secure checkout &bull; Instant course activation
+        <i class="fas fa-shield-alt text-success mr-1"></i> {{ __('student.secure_checkout_footnote') }}
     </div>
 </div>
 <style>

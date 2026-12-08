@@ -622,11 +622,11 @@
             <div class="maarifazone-co-topbar">
                 <a href="{{ $backRoute }}" class="maarifazone-co-back">
                     <i class="fa-solid fa-arrow-left"></i>
-                    {{ $isBundle ? 'Back to Courses' : 'Back to Course Details' }}
+                    {{ $isBundle ? __('frontend.back_to_courses') : __('frontend.back_to_course_details') }}
                 </a>
                 <span class="maarifazone-co-secure-pill">
                     <i class="fa-solid fa-shield-check"></i>
-                    Encrypted Seamless Checkout
+                    {{ __('frontend.encrypted_checkout') }}
                 </span>
             </div>
 
@@ -661,7 +661,7 @@
                                     <h3>{{ $itemTitle }}</h3>
                                     @if(isset($topic) && $topic)
                                         <div class="alert alert-info py-2 px-3 mt-2 mb-2" style="font-size: 13.5px; border-radius: 8px;">
-                                            <i class="fa-solid fa-layer-group me-1 text-primary"></i> <strong>Module Enrollment:</strong> You are purchasing access to topic: <span class="fw-bold">{{ $topic->title }}</span>
+                                            <i class="fa-solid fa-layer-group me-1 text-primary"></i> <strong>{{ __('frontend.module_enrollment') }}</strong> {{ __('frontend.purchasing_topic_access') }} <span class="fw-bold">{{ $topic->title }}</span>
                                         </div>
                                     @endif
                                     <div class="maarifazone-co-course-badges">
@@ -771,7 +771,7 @@
                                             <div class="maarifazone-pesapal-panel__header">
                                                 <div class="maarifazone-pesapal-panel__brand">
                                                     <i class="fa-solid fa-lock text-success"></i>
-                                                    <span>Pesapal Secure Hosted Checkout</span>
+                                                    <span>{{ __('frontend.pesapal_hosted_title') }}</span>
                                                     <span class="maarifazone-pesapal-panel__rails d-none d-md-inline">M-Pesa · Mixx · Airtel · HaloPesa · Visa/Mastercard</span>
                                                 </div>
                                             </div>
@@ -779,9 +779,9 @@
                                                 <div class="d-flex align-items-start gap-3">
                                                     <div class="text-success fs-4 mt-1"><i class="fa-solid fa-shield-halved"></i></div>
                                                     <div>
-                                                        <h6 class="fw-bold text-dark mb-1">Full-Screen Mobile Money &amp; 3-D Secure Card Payment</h6>
+                                                        <h6 class="fw-bold text-dark mb-1">{{ __('frontend.pesapal_hosted_heading') }}</h6>
                                                         <p class="small text-muted mb-0">
-                                                            Click <strong>{{ __('frontend.proceed_to_payment') }}</strong> below to open Pesapal's secure payment page directly (supports M-Pesa, Mixx by Yas, Airtel Money, HaloPesa, and Visa/Mastercard with 3-D Secure). You will return straight to your course immediately after confirmation.
+                                                            {{ __('frontend.pesapal_hosted_desc') }}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -798,7 +798,7 @@
                                                     <img src="{{ $offlineGateway->qr_image_url }}"
                                                          alt="TIPS Selcom Pay TANQR - Lipa Namba {{ $offlineGateway->lipa_namba }}">
                                                     <div class="maarifazone-lipa-qr-caption">
-                                                        <i class="fa-solid fa-camera me-1"></i> Scan TANQR to Pay
+                                                        <i class="fa-solid fa-camera me-1"></i> {{ __('frontend.scan_tanqr_to_pay') }}
                                                     </div>
                                                 </div>
 
@@ -909,7 +909,7 @@
                         </div>
 
                         <div class="maarifazone-co-line">
-                            <span>Subtotal</span>
+                            <span>{{ __('frontend.subtotal') }}</span>
                             <span id="summary-original-price"><strong>{{ $price > 0 ? currency_format($price) : __('frontend.free') }}</strong></span>
                         </div>
 
@@ -932,10 +932,10 @@
 
                         @if (!$isBundle && $price > 0)
                             <div class="maarifazone-co-coupon">
-                                <label for="coupon_code_input" class="form-label small fw-semibold text-muted mb-1">Have a Promo Code?</label>
+                                <label for="coupon_code_input" class="form-label small fw-semibold text-muted mb-1">{{ __('frontend.have_promo_code') }}</label>
                                 <div class="maarifazone-co-coupon-row">
-                                    <input type="text" id="coupon_code_input" placeholder="Enter coupon code">
-                                    <button type="button" id="apply_coupon_btn">Apply</button>
+                                    <input type="text" id="coupon_code_input" placeholder="{{ __('frontend.enter_coupon_code') }}">
+                                    <button type="button" id="apply_coupon_btn">{{ __('frontend.apply') }}</button>
                                 </div>
                                 <div id="coupon-message" class="small mt-2"></div>
                             </div>
@@ -943,7 +943,7 @@
 
                         <div id="pesapalSidebarHint" class="maarifazone-co-auto-hint {{ ($price > 0 && $defaultGatewayIdentifier === 'pesapal') ? '' : 'd-none' }}">
                             <i class="fa-solid fa-circle-info me-1"></i>
-                            You will be redirected to Pesapal's secure checkout page and returned straight to your course once confirmed.
+                            {{ __('frontend.pesapal_sidebar_hint') }}
                         </div>
 
                         <button type="submit" form="checkoutForm" id="sidebarSubmitBtn"
@@ -959,11 +959,11 @@
                         <div class="maarifazone-co-trust">
                             <div class="maarifazone-co-trust-item">
                                 <i class="fa-solid fa-circle-check"></i>
-                                <span>Instant enrollment confirmation on payment</span>
+                                <span>{{ __('frontend.instant_enrollment_trust') }}</span>
                             </div>
                             <div class="maarifazone-co-trust-item">
                                 <i class="fa-solid fa-shield-halved"></i>
-                                <span>Verified gateway settlement &amp; receipt</span>
+                                <span>{{ __('frontend.verified_gateway_trust') }}</span>
                             </div>
                         </div>
                     </div>

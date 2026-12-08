@@ -28,6 +28,34 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/currency/{code}', CurrencyController::class)->name('currency.switch');
+Route::get('/language/{locale}', function (string $locale) {
+    $code = strtolower(trim($locale));
+    $supported = \App\Http\Middleware\SetLocale::getSupportedLocales();
+    if (array_key_exists($code, $supported)) {
+        session()->put('locale', $code);
+        \Illuminate\Support\Facades\Cookie::queue(\App\Http\Middleware\SetLocale::COOKIE_NAME, $code, 60 * 24 * 365);
+    }
+
+    $previous = url()->previous();
+    if ($previous) {
+        // Strip stale ?lang= param from previous URL so switching stays clean
+        $parts = parse_url($previous);
+        $cleanUrl = ($parts['scheme'] ?? '') !== ''
+            ? $parts['scheme'] . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '') . ($parts['path'] ?? '/')
+            : ($parts['path'] ?? '/');
+        if (! empty($parts['query'])) {
+            parse_str($parts['query'], $qs);
+            unset($qs['lang']);
+            if ($qs !== []) {
+                $cleanUrl .= '?' . http_build_query($qs);
+            }
+        }
+
+        return redirect()->to($cleanUrl);
+    }
+
+    return redirect()->route('home');
+})->whereIn('locale', ['en', 'sw'])->name('locale.switch');
 
 // Terms and conditions routes
 Route::redirect('/terms-conditions', '/pages/terms-and-conditions', 301);

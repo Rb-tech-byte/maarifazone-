@@ -1615,7 +1615,7 @@
                                     @endif
                                 </div>
                                 <span class="text-muted small">
-                                    <i class="fa-solid fa-shield-halved me-1"></i>Instant access
+                                    <i class="fa-solid fa-shield-halved me-1"></i>{{ __('frontend.instant_access') }}
                                 </span>
                             </div>
 
@@ -1631,11 +1631,11 @@
                             @endif
 
                             <div class="mz-mobile-checkout-card__secondary">
-                                <button type="button" class="maarifazone-cd-sidebar__btn-outline" onclick="ToastMagic?.info('Added to your wishlist!');">
-                                    <i class="fa-regular fa-heart"></i> Wishlist
+                                <button type="button" class="maarifazone-cd-sidebar__btn-outline" onclick="ToastMagic?.info('{{ __('frontend.wishlist') }}');">
+                                    <i class="fa-regular fa-heart"></i> {{ __('frontend.wishlist') }}
                                 </button>
                                 <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__gift">
-                                    <i class="fa-solid fa-gift"></i> Gift course
+                                    <i class="fa-solid fa-gift"></i> {{ __('frontend.gift_course') }}
                                 </a>
                             </div>
                         </div>
@@ -1980,7 +1980,7 @@
 
                             <div class="maarifazone-cd-sidebar__subnote">
                                 <i class="fa-solid fa-shield-halved"></i>
-                                <span>Full lifetime access &bull; Instant online enrollment</span>
+                                <span>{{ __('frontend.full_lifetime_instant') }}</span>
                             </div>
 
                             @if($isEnrolled)
@@ -1994,25 +1994,25 @@
                                 </a>
                             @endif
 
-                            <button type="button" class="maarifazone-cd-sidebar__btn-outline" onclick="ToastMagic?.info('Added to your wishlist!');">
-                                <i class="fa-regular fa-heart"></i> Add to Wishlist
+                            <button type="button" class="maarifazone-cd-sidebar__btn-outline" onclick="ToastMagic?.info('{{ __('frontend.wishlist') }}');">
+                                <i class="fa-regular fa-heart"></i> {{ __('frontend.add_to_wishlist') }}
                             </button>
 
                             <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__gift">
-                                <i class="fa-solid fa-gift"></i> Gift this course to a friend
+                                <i class="fa-solid fa-gift"></i> {{ __('frontend.gift_course_friend') }}
                             </a>
 
                             <div class="maarifazone-cd-sidebar__divider"></div>
 
-                            <div class="maarifazone-cd-sidebar__includes-title">THIS COURSE INCLUDES</div>
+                            <div class="maarifazone-cd-sidebar__includes-title">{{ mb_strtoupper(__('frontend.this_course_includes')) }}</div>
                             <ul class="maarifazone-cd-sidebar__includes-list">
                                 <li>
                                     <i class="fa-solid fa-laptop-file"></i>
-                                    <span>100% Online Maarifa &amp; Learning</span>
+                                    <span>{{ __('frontend.online_maarifa_learning') }}</span>
                                 </li>
                                 <li>
                                     <i class="fa-regular fa-circle-play"></i>
-                                    <span>{{ $lessonCount }} {{ $lessonCount === 1 ? 'lesson' : 'lessons' }}</span>
+                                    <span>{{ $lessonCount }} {{ $lessonCount === 1 ? __('frontend.lesson_singular') : __('frontend.lesson_plural') }}</span>
                                 </li>
                                 <li>
                                     <i class="fa-regular fa-clock"></i>

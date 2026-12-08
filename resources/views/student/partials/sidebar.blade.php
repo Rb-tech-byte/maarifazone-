@@ -29,7 +29,7 @@
         <li class="out-nav-item">
             <a href="{{ route('student.dashboard') }}" class="out-nav-link {{ request()->routeIs('student.dashboard') ? 'active' : '' }}">
                 <i class="fa-solid fa-gauge"></i>
-                <span>Dashboard</span>
+                <span>{{ __('student.nav_dashboard') }}</span>
             </a>
         </li>
 
@@ -41,7 +41,7 @@
                 data-bs-target="#studentLearningMenu"
                 aria-expanded="{{ $inLearningGroup ? 'true' : 'false' }}">
                 <i class="fa-solid fa-book-open"></i>
-                <span>My Learning</span>
+                <span>{{ __('student.nav_my_learning') }}</span>
                 <i class="fa-solid fa-chevron-right out-nav-chevron"></i>
             </button>
             <div class="collapse {{ $inLearningGroup ? 'show' : '' }}" id="studentLearningMenu">
@@ -49,19 +49,19 @@
                     <li>
                         <a href="{{ route('student.my-courses') }}" class="out-nav-link {{ request()->routeIs('student.my-courses*') ? 'active' : '' }}">
                             <i class="fa-solid fa-graduation-cap"></i>
-                            <span>My Online Courses</span>
+                            <span>{{ __('student.nav_my_online_courses') }}</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('student.live-classes.index') }}" class="out-nav-link {{ request()->routeIs('student.live-classes.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-video"></i>
-                            <span>Live Classes</span>
+                            <span>{{ __('student.nav_live_classes') }}</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('student.community.index') }}" class="out-nav-link {{ request()->routeIs('student.community.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-comments"></i>
-                            <span>Learner Discussions</span>
+                            <span>{{ __('student.nav_learner_discussions') }}</span>
                         </a>
                     </li>
                 </ul>
@@ -72,7 +72,7 @@
         <li class="out-nav-item">
             <a href="{{ route('student.payments') }}" class="out-nav-link {{ $inBillingGroup ? 'active' : '' }}">
                 <i class="fa-solid fa-receipt"></i>
-                <span>Payment History</span>
+                <span>{{ __('student.nav_payment_history') }}</span>
             </a>
         </li>
 
@@ -84,7 +84,7 @@
                 data-bs-target="#studentSupportMenu"
                 aria-expanded="{{ $inSupportGroup ? 'true' : 'false' }}">
                 <i class="fa-solid fa-headset"></i>
-                <span>Support &amp; Tools</span>
+                <span>{{ __('student.nav_support_tools') }}</span>
                 <i class="fa-solid fa-chevron-right out-nav-chevron"></i>
             </button>
             <div class="collapse {{ $inSupportGroup ? 'show' : '' }}" id="studentSupportMenu">
@@ -92,31 +92,31 @@
                     <li>
                         <a href="{{ route('student.tickets.index') }}" class="out-nav-link {{ request()->routeIs('student.tickets.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-headset"></i>
-                            <span>Admin Support Desk</span>
+                            <span>{{ __('student.nav_admin_support_desk') }}</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('student.ai-chat.index') }}" class="out-nav-link {{ request()->routeIs('student.ai-chat.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-robot"></i>
-                            <span>AI Study Assistant</span>
+                            <span>{{ __('student.nav_ai_study_assistant') }}</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('student.notifications.index') }}" class="out-nav-link {{ request()->routeIs('student.notifications.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-bell"></i>
-                            <span>Notifications</span>
+                            <span>{{ __('student.nav_notifications') }}</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('student.tickets.index') }}" class="out-nav-link {{ request()->routeIs('student.tickets.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-life-ring"></i>
-                            <span>Support Desk</span>
+                            <span>{{ __('student.nav_support_desk') }}</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('student.help.index') }}" class="out-nav-link {{ request()->routeIs('student.help.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-circle-question"></i>
-                            <span>Online Help</span>
+                            <span>{{ __('student.nav_online_help') }}</span>
                         </a>
                     </li>
                 </ul>
