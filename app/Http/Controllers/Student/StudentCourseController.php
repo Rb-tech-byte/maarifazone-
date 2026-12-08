@@ -66,17 +66,10 @@ class StudentCourseController extends Controller
                     'enrolled_at' => now(),
                 ]);
                 $userEnrollments = collect([$enrollment]);
-            } elseif (! $canBypassPaywall) {
-                // Paid course: NEVER auto-create a full-course enrollment.
-                // Allow entering only if preview content exists or a specific lesson was requested (which renders the paywall if locked).
-                $hasPreviewContent = $course->topics->contains(function ($t) {
-                    return (bool) $t->is_free || $t->lessons->contains(fn ($l) => (bool) $l->is_free || (bool) $l->is_preview);
-                });
-                if (! $hasPreviewContent && ! $request->integer('item_id')) {
-                    ToastMagic::warning('Please enroll in this course or unlock a module to access learning content.');
-                    return redirect()->route('courses.checkout', $courseId);
-                }
             }
+            // Paid course: NEVER auto-create a full-course enrollment.
+            // Allow the authenticated scholar directly into /student/courses/{id}/access so they can
+            // watch any free modules immediately and choose to unlock either a specific paid module or the full course.
         } else {
             $enrollment = $userEnrollments->first();
         }

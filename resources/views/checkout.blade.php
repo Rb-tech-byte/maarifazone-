@@ -765,47 +765,26 @@
                                         <div class="invalid-feedback d-block mb-3">{{ $message }}</div>
                                     @enderror
 
-                                    {{-- Auto-loaded Embedded Pesapal Express Checkout --}}
+                                    {{-- Direct Top-Level Pesapal Hosted Checkout Info (avoids cross-origin iframe X-Frame-Options / 3DS CardinalCommerce errors) --}}
                                     @if ($hasPesapalGateway)
                                         <div id="pesapalEmbeddedPanel" class="maarifazone-pesapal-panel {{ $defaultGatewayIdentifier === 'pesapal' ? '' : 'd-none' }}">
                                             <div class="maarifazone-pesapal-panel__header">
                                                 <div class="maarifazone-pesapal-panel__brand">
                                                     <i class="fa-solid fa-lock text-success"></i>
-                                                    <span>Pesapal Express Checkout</span>
+                                                    <span>Pesapal Secure Hosted Checkout</span>
                                                     <span class="maarifazone-pesapal-panel__rails d-none d-md-inline">M-Pesa · Mixx · Airtel · HaloPesa · Visa/Mastercard</span>
                                                 </div>
-                                                <div class="maarifazone-pesapal-panel__actions">
-                                                    <button type="button" id="pesapalReloadBtn" class="maarifazone-pesapal-btn-sm">
-                                                        <i class="fa-solid fa-rotate-right"></i> Reload
-                                                    </button>
-                                                    <a href="#" id="pesapalExternalLink" target="_blank" rel="noopener" class="maarifazone-pesapal-btn-sm d-none">
-                                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> New Tab
-                                                    </a>
+                                            </div>
+                                            <div class="p-3 p-md-4 bg-white">
+                                                <div class="d-flex align-items-start gap-3">
+                                                    <div class="text-success fs-4 mt-1"><i class="fa-solid fa-shield-halved"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold text-dark mb-1">Full-Screen Mobile Money &amp; 3-D Secure Card Payment</h6>
+                                                        <p class="small text-muted mb-0">
+                                                            Click <strong>{{ __('frontend.proceed_to_payment') }}</strong> below to open Pesapal's secure payment page directly (supports M-Pesa, Mixx by Yas, Airtel Money, HaloPesa, and Visa/Mastercard with 3-D Secure). You will return straight to your course immediately after confirmation.
+                                                        </p>
+                                                    </div>
                                                 </div>
-                                            </div>
-
-                                            <div id="pesapalLoadingState" class="maarifazone-pesapal-loading">
-                                                <div class="maarifazone-pesapal-spinner"></div>
-                                                <h6 class="mb-1 fw-bold text-dark">Loading Pesapal Secure Payment...</h6>
-                                                <p class="small text-muted mb-0">Connecting automatically so you can pay right on this page.</p>
-                                            </div>
-
-                                            <div id="pesapalErrorState" class="maarifazone-pesapal-error d-none">
-                                                <div class="text-danger mb-2"><i class="fa-solid fa-circle-exclamation fa-2x"></i></div>
-                                                <h6 class="fw-bold text-dark mb-1">Could not initialize Pesapal checkout</h6>
-                                                <p id="pesapalErrorText" class="small text-muted mb-3">Please check your connection and try again.</p>
-                                                <button type="button" id="pesapalRetryBtn" class="btn btn-primary btn-sm px-3">
-                                                    <i class="fa-solid fa-rotate-right me-1"></i> Retry Payment Form
-                                                </button>
-                                            </div>
-
-                                            <div id="pesapalFrameWrap" class="d-none">
-                                                <iframe id="pesapalCheckoutIframe"
-                                                        title="Pesapal Secure Payment"
-                                                        class="maarifazone-pesapal-iframe"
-                                                        allow="payment *; clipboard-write"
-                                                        loading="eager"
-                                                        referrerpolicy="no-referrer-when-downgrade"></iframe>
                                             </div>
                                         </div>
                                     @endif
@@ -905,8 +884,8 @@
                             </div>
                         @endif
 
-                        {{-- Fallback / Non-Pesapal Form Action Button --}}
-                        <div class="form-actions {{ ($price > 0 && $defaultGatewayIdentifier === 'pesapal') ? 'd-none' : '' }}" id="mainSubmitWrap">
+                        {{-- Primary Form Action Button --}}
+                        <div class="form-actions" id="mainSubmitWrap">
                             <button type="submit" class="maarifazone-co-submit-btn" id="submitBtn">
                                 @if ($price > 0)
                                     {{ __('frontend.proceed_to_payment') }}
@@ -964,11 +943,11 @@
 
                         <div id="pesapalSidebarHint" class="maarifazone-co-auto-hint {{ ($price > 0 && $defaultGatewayIdentifier === 'pesapal') ? '' : 'd-none' }}">
                             <i class="fa-solid fa-circle-info me-1"></i>
-                            Complete your payment directly in the embedded Pesapal window. You will be enrolled and redirected automatically once confirmed.
+                            You will be redirected to Pesapal's secure checkout page and returned straight to your course once confirmed.
                         </div>
 
                         <button type="submit" form="checkoutForm" id="sidebarSubmitBtn"
-                                class="maarifazone-co-submit-btn {{ ($price > 0 && $defaultGatewayIdentifier === 'pesapal') ? 'd-none' : '' }}">
+                                class="maarifazone-co-submit-btn">
                             @if ($price > 0)
                                 {{ __('frontend.proceed_to_payment') }}
                             @else
@@ -998,107 +977,6 @@
             $(document).ready(function() {
                 const basePrice = {{ (float) $price }};
                 let effectivePrice = basePrice;
-                let loadedPesapalKey = null;
-                @php
-                    $pesapalStatusBaseUrl = route('payment.pesapal.status');
-                @endphp
-                let pesapalLoading = false;
-                let pesapalTrackingId = '';
-                let pesapalPollTimer = null;
-                const pesapalStatusBaseUrl = @json($pesapalStatusBaseUrl);
-
-                function stopPesapalStatusPoll() {
-                    if (pesapalPollTimer) {
-                        clearInterval(pesapalPollTimer);
-                        pesapalPollTimer = null;
-                    }
-                }
-
-                function checkPesapalOrderStatus() {
-                    if (!pesapalTrackingId) return;
-                    $.getJSON(pesapalStatusBaseUrl, { order_tracking_id: pesapalTrackingId }, function(res) {
-                        if (res && res.status === 'completed' && res.redirect_url) {
-                            stopPesapalStatusPoll();
-                            window.top.location.href = res.redirect_url;
-                        } else if (res && res.status === 'failed') {
-                            stopPesapalStatusPoll();
-                            setPesapalUiState('error', res.message || 'Pesapal payment failed or was cancelled.');
-                        }
-                    });
-                }
-
-                function startPesapalStatusPoll(trackingId) {
-                    stopPesapalStatusPoll();
-                    pesapalTrackingId = trackingId || '';
-                    if (!pesapalTrackingId) return;
-                    pesapalPollTimer = setInterval(checkPesapalOrderStatus, 4000);
-                }
-
-                function currentOrderKey() {
-                    return '{{ $course->id }}|' + ($('#applied_coupon_code').val() || '');
-                }
-
-                function setPesapalUiState(state, message) {
-                    const $loading = $('#pesapalLoadingState');
-                    const $error = $('#pesapalErrorState');
-                    const $frameWrap = $('#pesapalFrameWrap');
-
-                    $loading.toggleClass('d-none', state !== 'loading');
-                    $error.toggleClass('d-none', state !== 'error');
-                    $frameWrap.toggleClass('d-none', state !== 'ready');
-
-                    if (state === 'error' && message) {
-                        $('#pesapalErrorText').text(message);
-                    }
-                }
-
-                function initPesapalIframe(forceReload = false) {
-                    if (!$('#pesapalEmbeddedPanel').length || effectivePrice <= 0) {
-                        return;
-                    }
-
-                    const orderKey = currentOrderKey();
-                    if (!forceReload && loadedPesapalKey === orderKey && $('#pesapalCheckoutIframe').attr('src')) {
-                        setPesapalUiState('ready');
-                        return;
-                    }
-
-                    if (pesapalLoading && !forceReload) {
-                        return;
-                    }
-
-                    pesapalLoading = true;
-                    $('#pesapalExternalLink').addClass('d-none').attr('href', '#');
-                    setPesapalUiState('loading');
-
-                    $.ajax({
-                        url: $('#checkoutForm').attr('action'),
-                        method: 'POST',
-                        data: new FormData($('#checkoutForm')[0]),
-                        processData: false,
-                        contentType: false,
-                        success: function(response) {
-                            pesapalLoading = false;
-                            if (response.success && response.checkout_url) {
-                                loadedPesapalKey = orderKey;
-                                $('#pesapalCheckoutIframe').attr('src', response.checkout_url);
-                                $('#pesapalExternalLink').attr('href', response.checkout_url).removeClass('d-none');
-                                setPesapalUiState('ready');
-                                startPesapalStatusPoll(response.order_tracking_id || '');
-                            } else {
-                                setPesapalUiState('error', response.message || 'Unable to generate Pesapal checkout URL.');
-                            }
-                        },
-                        error: function(xhr) {
-                            pesapalLoading = false;
-                            let msg = 'Unable to connect to Pesapal right now. Please retry.';
-                            if (xhr.responseJSON && xhr.responseJSON.message) {
-                                msg = xhr.responseJSON.message;
-                            }
-                            setPesapalUiState('error', msg);
-                        }
-                    });
-                }
 
                 function updateGatewayVisibility() {
                     const selected = $('input[name="payment_method"]:checked').val();
@@ -1117,8 +995,7 @@
                         $('#transaction_id, #receipt_file').prop('required', false);
                         $('#pesapalEmbeddedPanel').removeClass('d-none');
                         $('#pesapalSidebarHint').removeClass('d-none');
-                        $('#mainSubmitWrap, #sidebarSubmitBtn').addClass('d-none');
-                        initPesapalIframe(false);
+                        $('#mainSubmitWrap, #sidebarSubmitBtn').removeClass('d-none');
                     } else if (selected === 'offline') {
                         $('#pesapalEmbeddedPanel').addClass('d-none');
                         $('#pesapalSidebarHint').addClass('d-none');
@@ -1133,26 +1010,6 @@
                         $('#mainSubmitWrap, #sidebarSubmitBtn').removeClass('d-none');
                     }
                 }
-
-                // Break cleanly out of the Pesapal iframe once callback redirects back to our own origin.
-                $('#pesapalCheckoutIframe').on('load', function() {
-                    checkPesapalOrderStatus();
-                    try {
-                        const frameHref = this.contentWindow && this.contentWindow.location ? this.contentWindow.location.href : '';
-                        if (frameHref && frameHref.indexOf(window.location.origin) === 0) {
-                            if (frameHref.indexOf('/enrollment/success') !== -1 || (frameHref.indexOf('/courses/') !== -1 && frameHref.indexOf('/checkout') === -1)) {
-                                stopPesapalStatusPoll();
-                                window.top.location.href = frameHref;
-                            }
-                        }
-                    } catch (e) {
-                        // Cross-origin Pesapal URL while customer interacts with checkout; expected.
-                    }
-                });
-
-                $('#pesapalReloadBtn, #pesapalRetryBtn').on('click', function() {
-                    initPesapalIframe(true);
-                });
 
                 $('#copyLipaNambaBtn').on('click', function() {
                     const $btn = $(this);
@@ -1241,7 +1098,6 @@
                     $('#summary-discount-val').html('<strong>-</strong>');
                     $('#summary-total-price').text('{{ $formattedTotal }}');
                     effectivePrice = basePrice;
-                    loadedPesapalKey = null;
                     $('.payment-method').slideDown();
                     updateGatewayVisibility();
                 }
@@ -1249,10 +1105,7 @@
                 $('#checkoutForm').on('submit', function(e) {
                     const paymentMethod = $('input[name="payment_method"]:checked').val();
 
-                    if (effectivePrice > 0 && paymentMethod === 'pesapal') {
-                        e.preventDefault();
-                        initPesapalIframe(true);
-                    } else if (effectivePrice > 0 && (paymentMethod === 'stripe' || paymentMethod === 'flutterwave' || paymentMethod === 'paypal')) {
+                    if (effectivePrice > 0 && (paymentMethod === 'pesapal' || paymentMethod === 'stripe' || paymentMethod === 'flutterwave' || paymentMethod === 'paypal')) {
                         e.preventDefault();
                         handleRedirectGatewayCheckout();
                     }

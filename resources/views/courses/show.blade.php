@@ -1624,9 +1624,9 @@
                                     <i class="fa-solid fa-circle-check"></i> {{ __('frontend.already_enrolled') }}
                                 </a>
                             @else
-                                <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary mb-0">
-                                    <i class="fa-solid fa-bag-shopping"></i>
-                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll / Pay Online' }}
+                                <a href="{{ route('student.courses.access', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary mb-0">
+                                    <i class="fa-solid fa-play-circle"></i>
+                                    {{ __('frontend.enroll_now') }}
                                 </a>
                             @endif
 
@@ -1988,9 +1988,9 @@
                                     <i class="fa-solid fa-circle-check"></i> {{ __('frontend.already_enrolled') }}
                                 </a>
                             @else
-                                <a href="{{ route('courses.checkout', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary">
-                                    <i class="fa-solid fa-bag-shopping"></i>
-                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll / Pay Online' }}
+                                <a href="{{ route('student.courses.access', $course->id) }}" class="maarifazone-cd-sidebar__btn-primary">
+                                    <i class="fa-solid fa-play-circle"></i>
+                                    {{ __('frontend.enroll_now') }}
                                 </a>
                             @endif
 

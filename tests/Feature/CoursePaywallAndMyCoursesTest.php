@@ -237,5 +237,113 @@ class CoursePaywallAndMyCoursesTest extends TestCase
 
         $this->assertStringNotContainsString('View Certificate', (string) $page2->json('html'));
     }
+
+    public function test_editing_published_course_keeps_it_published_and_public_unless_explicit_draft(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_approved' => true, 'password_changed_at' => now()]);
+        $instructor = User::factory()->create(['role' => 'instructor', 'is_approved' => true, 'password_changed_at' => now()]);
+
+        $course = Course::create([
+            'instructor_id' => $instructor->id,
+            'title' => 'Published Guitar Course',
+            'description' => 'Live published course',
+            'visibility' => 'public',
+            'public_course' => true,
+            'difficulty' => 'beginner',
+            'pricing_model' => 'paid',
+            'regular_price' => 30000,
+            'price_currency' => 'TZS',
+            'status' => 'published',
+        ]);
+
+        // Normal edit save (even if legacy form sent status=draft & visibility=draft without explicit_draft) MUST keep published & public
+        $updateRes = $this->actingAs($admin)->putJson(route('admin.courses.update', $course->id), [
+            'instructor_id' => $instructor->id,
+            'title' => 'Published Guitar Course Updated',
+            'description' => 'Updated live course',
+            'visibility' => 'draft',
+            'difficulty' => 'beginner',
+            'pricing_model' => 'paid',
+            'regular_price' => 30000,
+            'price_currency' => 'TZS',
+            'status' => 'draft',
+        ]);
+
+        $updateRes->assertOk()->assertJsonPath('course.status', 'published');
+        $course->refresh();
+        $this->assertSame('published', $course->status);
+        $this->assertSame('public', $course->visibility);
+        $this->assertTrue((bool) $course->public_course);
+
+        // Explicit draft move still works when intentionally requested
+        $draftRes = $this->actingAs($admin)->putJson(route('admin.courses.update', $course->id), [
+            'instructor_id' => $instructor->id,
+            'title' => 'Published Guitar Course Updated',
+            'description' => 'Updated live course',
+            'visibility' => 'draft',
+            'difficulty' => 'beginner',
+            'pricing_model' => 'paid',
+            'regular_price' => 30000,
+            'price_currency' => 'TZS',
+            'status' => 'draft',
+            'explicit_draft' => '1',
+        ]);
+        $draftRes->assertOk()->assertJsonPath('course.status', 'draft');
+    }
+
+    public function test_enroll_links_to_course_access_with_modular_choices_and_pesapal_uses_direct_checkout(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_approved' => true, 'password_changed_at' => now()]);
+        $student = User::factory()->create(['role' => 'student', 'is_approved' => true, 'password_changed_at' => now()]);
+
+        $course = Course::create([
+            'instructor_id' => $admin->id,
+            'title' => 'Modular Music Production',
+            'description' => 'Learn modular music production',
+            'visibility' => 'public',
+            'public_course' => true,
+            'difficulty' => 'beginner',
+            'pricing_model' => 'paid',
+            'regular_price' => 40000,
+            'price_currency' => 'TZS',
+            'status' => 'published',
+        ]);
+
+        $paidTopic = CourseTopic::create([
+            'course_id' => $course->id,
+            'title' => 'Module 1: Studio Mixing',
+            'is_free' => false,
+            'price' => 12000,
+            'order' => 0,
+        ]);
+
+        Lesson::create([
+            'course_topic_id' => $paidTopic->id,
+            'title' => 'EQ & Compression Basics',
+            'lesson_type' => 'video',
+            'video_type' => 'vault',
+            'is_free' => false,
+            'is_preview' => false,
+            'order' => 0,
+        ]);
+
+        // 1. Course details page primary Enroll CTA links directly to /student/courses/{id}/access (not /checkout)
+        $detailsRes = $this->get(route('courses.show', $course->id));
+        $detailsRes->assertOk()
+            ->assertSee(route('student.courses.access', $course->id), false);
+
+        // 2. Unenrolled student opening /student/courses/{id}/access directly (no ?item_id) stays on access page
+        //    and sees BOTH single-module and full-course unlock options (never auto-redirected to /checkout!)
+        $accessRes = $this->actingAs($student)->get(route('student.courses.access', $course->id));
+        $accessRes->assertOk()
+            ->assertSee('mz-locked-module-wrapper', false)
+            ->assertSee('Pay &amp; Unlock This Module', false)
+            ->assertSee('Enroll / Pay Online', false);
+
+        // 3. Checkout page renders Pesapal direct hosted checkout with ZERO cross-origin iframe
+        $checkoutRes = $this->actingAs($student)->get(route('courses.checkout', $course->id));
+        $checkoutRes->assertOk()
+            ->assertDontSee('id="pesapalCheckoutIframe"', false);
+    }
 }
 

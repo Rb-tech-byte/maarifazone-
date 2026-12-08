@@ -327,8 +327,8 @@ class PesapalIntegrationTest extends TestCase
             ->get(route('courses.checkout', $this->course->id));
 
         $response->assertOk()
-            ->assertSee('id="pesapalCheckoutIframe"', false)
-            ->assertSee('Pesapal Express Checkout')
+            ->assertDontSee('id="pesapalCheckoutIframe"', false)
+            ->assertSee('Pesapal Secure Hosted Checkout')
             ->assertSee('maarifazone-checkout-page', false)
             ->assertSee('61237100')
             ->assertSee('KOMANYA LUCAS NGONZELA')
@@ -345,7 +345,7 @@ class PesapalIntegrationTest extends TestCase
         $this->actingAs($this->student)
             ->get(route('courses.checkout', $this->course->id))
             ->assertOk()
-            ->assertSee('Pesapal Express Checkout')
+            ->assertSee('Pesapal Secure Hosted Checkout')
             ->assertDontSee('id="offlinePaymentSection"', false)
             ->assertDontSee('KOMANYA LUCAS NGONZELA');
     }

@@ -9,6 +9,23 @@
     <div id="search-results" class="search-results" style="display: none;"></div>
 </div>
 
+@php
+    $lockedTopicsCount = collect($topicsData)->filter(fn ($td) => ! ($td['is_topic_unlocked'] ?? false))->count();
+    $fullCourseCheckoutPrice = (float) ($course->sale_price ?: ($course->regular_price ?? 0));
+@endphp
+
+@if ($lockedTopicsCount > 0 && $course->pricing_model !== 'free')
+    <div class="mz-sidebar-unlock-banner">
+        <div class="mz-sidebar-unlock-banner__meta">
+            <strong><i class="fas fa-lock mr-1 text-warning"></i> {{ $lockedTopicsCount }} locked {{ $lockedTopicsCount === 1 ? 'module' : 'modules' }}</strong>
+            <span>Watch free modules or unlock a single module / full course.</span>
+        </div>
+        <a href="{{ route('courses.checkout', $course->id) }}" class="mz-sidebar-unlock-banner__btn">
+            <i class="fas fa-bolt mr-1"></i> Full Course ({{ $course->formatPrice($fullCourseCheckoutPrice) }})
+        </a>
+    </div>
+@endif
+
 <!-- Course Curriculum -->
 <div class="course-curriculum">
     @foreach ($topicsData as $topicData)
@@ -58,7 +75,7 @@
                                 @php
                                     $lType = $item['lesson_type'] ?? 'video';
                                     $icon = match($lType) {
-                                        'text' => 'fa-file-lines text-info',
+                                        'text' => 'fa-file-alt text-info',
                                         'pdf' => 'fa-file-pdf text-danger',
                                         'ppt' => 'fa-file-powerpoint text-warning',
                                         'attachment' => 'fa-paperclip text-secondary',
@@ -98,6 +115,11 @@
     @endforeach
 </div>
 <style>
+    .mz-sidebar-unlock-banner { margin: 0 12px 12px; padding: 10px 12px; border-radius: 10px; background: #0f172a; color: #ffffff; display: flex; flex-direction: column; gap: 8px; }
+    .mz-sidebar-unlock-banner__meta { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; line-height: 1.35; }
+    .mz-sidebar-unlock-banner__meta span { color: #cbd5e1; font-size: 11px; }
+    .mz-sidebar-unlock-banner__btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px; border-radius: 7px; background: #f59e0b; color: #0f172a !important; font-size: 11.5px; font-weight: 700; text-decoration: none; }
+    .mz-sidebar-unlock-banner__btn:hover { background: #fbbf24; }
     .mz-topic-pill { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; white-space: nowrap; text-decoration: none; }
     .mz-pill-free { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
     .mz-pill-owned { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }

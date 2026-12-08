@@ -130,6 +130,7 @@
                     <form id="courseBuilderForm" class="course-builder-form" method="POST"
                         action="{{ $formAction }}"
                         data-no-draft="1"
+                        data-course-status="{{ isset($course) ? $course->status : 'new' }}"
                         enctype="multipart/form-data">
                         @csrf
                         @isset($course)
@@ -243,9 +244,17 @@
                                                     </div>
                                                 </div>
                                                 <div class="form-group">
+                                                    @php
+                                                        $isPublicCourseChecked = (bool) old(
+                                                            'public_course',
+                                                            isset($course)
+                                                                ? ($course->public_course || $course->status === 'published' || $course->visibility === 'public')
+                                                                : true
+                                                        );
+                                                    @endphp
                                                     <label class="custom-control custom-control--checkbox">
                                                         <input type="checkbox" name="public_course" id="public_course"
-                                                            @isset($course){{ old('public_course', $course->public_course) ? 'checked' : '' }}@else{{ old('public_course') ? 'checked' : '' }}@endisset>
+                                                            {{ $isPublicCourseChecked ? 'checked' : '' }}>
                                                         <span class="control-indicator"></span>
                                                         <span class="control-label">Public Course</span>
                                                     </label>

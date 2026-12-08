@@ -378,14 +378,28 @@ function changeStep(step) {
         $('.btn-prev').show();
     }
 
+    const existingStatus = ($('#courseBuilderForm').attr('data-course-status') || '').toLowerCase();
+
     if (step === 3) {
-        $('.btn-next').html('<i class="fas fa-save"></i> Save as Draft');
-        $('.btn-next').attr('onclick', 'submitForm(false)');
-        $('#publishBtn').show();
+        if (existingStatus === 'published') {
+            $('.btn-next').html('<i class="fas fa-check-circle"></i> Update &amp; Keep Published');
+            $('.btn-next').attr('onclick', 'submitForm(true, false)');
+            $('#publishBtn').html('<i class="fas fa-save mr-1"></i> Save Changes').show();
+            if (!$('#moveToDraftBtn').length) {
+                $('.btn-next').before('<button type="button" id="moveToDraftBtn" class="btn btn-sm btn-outline-secondary mr-2" onclick="submitForm(false, true)"><i class="fas fa-file-alt mr-1"></i> Save as Draft</button>');
+            }
+            $('#moveToDraftBtn').show();
+        } else {
+            $('.btn-next').html('<i class="fas fa-save"></i> Save as Draft');
+            $('.btn-next').attr('onclick', 'submitForm(false, true)');
+            $('#publishBtn').html('<i class="fas fa-rocket mr-1"></i> Publish').show();
+            $('#moveToDraftBtn').hide();
+        }
     } else {
         $('.btn-next').html('Next <i class="fas fa-chevron-right"></i>');
         $('.btn-next').attr('onclick', 'nextStep()');
         $('#publishBtn').hide();
+        $('#moveToDraftBtn').hide();
     }
 
     if (typeof mzScheduleDraftSave === 'function') {
@@ -406,10 +420,10 @@ function previousStep() {
 }
 
 $(document).on('click', '#publishBtn', function () {
-    submitForm(true);
+    submitForm(true, false);
 });
 
-function submitForm(publish = false) {
+function submitForm(publish = false, explicitDraft = false) {
     const form = $('#courseBuilderForm')[0];
     const formData = new FormData();
 
@@ -469,11 +483,18 @@ function submitForm(publish = false) {
         formData.append('intro_video', introVideoInput.files[0]);
     }
 
-    if (publish) {
+    const existingStatus = ($('#courseBuilderForm').attr('data-course-status') || '').toLowerCase();
+    const shouldPublish = publish || (!explicitDraft && existingStatus === 'published');
+
+    if (shouldPublish) {
         formData.append('status', 'published');
         formData.append('publish', '1');
+        formData.set('visibility', 'public');
     } else {
         formData.append('status', 'draft');
+        if (explicitDraft) {
+            formData.append('explicit_draft', '1');
+        }
     }
 
     if (quillEditor) {
@@ -556,7 +577,7 @@ function submitForm(publish = false) {
     const publishBtn = $('#publishBtn');
     const originalNextText = submitBtn.html();
     const originalPublishText = publishBtn.html();
-    const isPublishing = publish;
+    const isPublishing = shouldPublish;
 
     // Disable both buttons
     submitBtn.prop('disabled', true);
@@ -583,7 +604,7 @@ function submitForm(publish = false) {
         },
         success: function (response) {
             mzClearBuilderDraft();
-            const successText = isPublishing ? '<i class="fas fa-clock"></i> Submitted for Review!' : '<i class="fas fa-check"></i> Course Saved!';
+            const successText = isPublishing ? '<i class="fas fa-check-circle"></i> Published &amp; Saved!' : '<i class="fas fa-check"></i> Draft Saved!';
             submitBtn.prop('disabled', false).html(successText);
             publishBtn.prop('disabled', false).html(isPublishing ? successText : originalPublishText);
             submitBtn.css('background', isPublishing ? '#f99f1e' : '#10b981');

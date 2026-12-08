@@ -505,8 +505,18 @@ class CourseBuilderController extends Controller
                 $introVideoPath = $this->fileUploadService->uploadIntroVideo($request->file('intro_video'));
             }
 
-            if ($isAdmin && in_array($request->input('status'), ['draft', 'pending', 'published', 'archived'], true)) {
-                $newStatus = $request->input('status');
+            $explicitDraft = filter_var($request->input('explicit_draft', false), FILTER_VALIDATE_BOOLEAN);
+
+            if ($isAdmin) {
+                $requestedStatus = $request->input('status');
+                if ($originalStatus === 'published' && ! $explicitDraft && $requestedStatus !== 'archived') {
+                    // Keep already-published courses published on edit unless explicitly moved to draft/archived
+                    $newStatus = 'published';
+                } elseif (in_array($requestedStatus, ['draft', 'pending', 'published', 'archived'], true)) {
+                    $newStatus = $requestedStatus;
+                } else {
+                    $newStatus = $originalStatus ?: 'published';
+                }
             } else {
                 $newStatus = $request->input('status') === 'published' ? 'pending' : 'draft';
 
@@ -516,6 +526,10 @@ class CourseBuilderController extends Controller
                     }
                 }
             }
+
+            $isPublicCourse = $request->has('public_course')
+                ? filter_var($request->input('public_course'), FILTER_VALIDATE_BOOLEAN)
+                : ($newStatus === 'published' ? true : (bool) $course->public_course);
 
             $introMediaAssetId = $request->has('intro_media_asset_id')
                 ? ($request->filled('intro_media_asset_id') ? (int) $request->input('intro_media_asset_id') : null)
@@ -531,8 +545,8 @@ class CourseBuilderController extends Controller
                 'intro_video' => $introVideoPath,
                 'intro_media_asset_id' => $introMediaAssetId,
                 'visibility' => $newStatus === 'published' ? 'public' : ($request->visibility ?: $course->visibility),
-                'public_course' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN),
-                'max_students' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN) ? null : $request->max_students,
+                'public_course' => $isPublicCourse,
+                'max_students' => $isPublicCourse ? null : $request->max_students,
                 'difficulty' => $request->difficulty,
                 'schedule_enabled' => filter_var($request->input('schedule_enabled', false), FILTER_VALIDATE_BOOLEAN),
                 'schedule_date' => filter_var($request->input('schedule_enabled', false), FILTER_VALIDATE_BOOLEAN) ? $request->schedule_date : null,
@@ -789,9 +803,11 @@ class CourseBuilderController extends Controller
                 $this->notifyCourseUpdate($course, $user);
             }
 
-            $successMessage = $wasPublishedOrPending && $newStatus !== 'draft'
-                ? 'Course updated successfully! Changes are pending admin approval.'
-                : 'Course draft updated successfully!';
+            $successMessage = $isAdmin && $newStatus === 'published'
+                ? 'Course updated and published successfully!'
+                : ($wasPublishedOrPending && $newStatus !== 'draft'
+                    ? 'Course updated successfully! Changes are pending admin approval.'
+                    : 'Course draft updated successfully!');
 
             $redirectUrl = $isAdmin ? route('admin.courses.index') : route('instructor.courses');
 
