@@ -87,21 +87,23 @@ class MyCoursesController extends Controller
 
         $transformed = $enrollments->getCollection()->values()->map(function (Enrollment $enrollment, int $index) {
             $course = $enrollment->course;
+            $instructor = $course?->instructor;
 
             return [
                 'id' => $enrollment->id,
                 'course_id' => $course?->id,
                 'course_title' => $course?->title ?? 'Untitled Course',
                 'course_category' => $course?->category ? ucfirst($course->category) : null,
-                'is_live_course' => $course?->is_live_course ?? false,
+                'is_live_course' => (bool) ($course?->is_live_course ?? false),
                 'featured_image' => $course?->featured_image,
+                'thumbnail_url' => $course?->thumbnail ?? asset('assets/front/img/home-1/courses/courses-01.jpg'),
                 'intro_video' => $course?->intro_video,
                 'status' => $enrollment->status,
                 'price_label' => $this->priceLabel($course),
-                'lesson_count' => $course?->topics->sum(fn ($topic) => $topic->lessons->count()) ?? 0,
+                'lesson_count' => $course?->topics?->sum(fn ($topic) => $topic->lessons?->count() ?? 0) ?? 0,
                 'max_students' => $course?->max_students,
-                'instructor_name' => $course?->instructor->name ?? 'Maarifazone Faculty',
-                'instructor_avatar' => $course?->instructor->profile_photo,
+                'instructor_name' => $instructor?->name ?? 'Maarifazone Faculty',
+                'instructor_avatar' => $instructor?->profile_photo,
                 'enrolled_at' => $enrollment->enrolled_at,
                 'animation_delay' => ($index % 6) * 0.2,
                 'is_pending' => $enrollment->status === Enrollment::STATUS_PENDING,

@@ -23,54 +23,63 @@
         To access this video lecture, reading materials, and resources, please choose an unlock option below.
     </p>
 
+    @php
+        $hasTopicStandalonePrice = $topic && (float) ($topic->price ?? 0) > 0;
+        $courseEffectivePrice = (float) ($course->sale_price ?: ($course->regular_price ?? 0));
+    @endphp
+
     {{-- Unlock Option Cards --}}
-    <div class="row text-left my-4">
-        {{-- Option 1: Unlock Topic Only --}}
-        <div class="col-12 col-md-6 mb-3 mb-md-0">
-            <div class="card h-100 border transition-all" style="border-radius: 12px; border-color: #cbd5e1 !important; background: #f8fafc;">
-                <div class="card-body p-4 d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge badge-info px-2 py-1" style="font-size: 11px;">Topic Modular Access</span>
-                            <i class="fas fa-layer-group text-primary"></i>
+    <div class="row text-left my-4 justify-content-center">
+        @if ($hasTopicStandalonePrice)
+            {{-- Option 1: Unlock Topic Only --}}
+            <div class="col-12 col-md-6 mb-3 mb-md-0">
+                <div class="card h-100 border transition-all" style="border-radius: 12px; border-color: #cbd5e1 !important; background: #f8fafc;">
+                    <div class="card-body p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge badge-info px-2 py-1" style="font-size: 11px;">Module Access</span>
+                                <i class="fas fa-layer-group text-primary"></i>
+                            </div>
+                            <h5 class="font-weight-bold text-dark mb-1">Unlock This Topic Only</h5>
+                            <p class="text-muted small mb-3">
+                                Gain full lifetime access to all lessons and materials inside <em>{{ Str::limit($topic->title, 40) }}</em>.
+                            </p>
+                            <div class="h3 font-weight-bold text-dark mb-3">
+                                {{ $course->formatPrice($topic->price) }}
+                            </div>
                         </div>
-                        <h5 class="font-weight-bold text-dark mb-1">Unlock This Topic Only</h5>
-                        <p class="text-muted small mb-3">
-                            Gain full lifetime access to all lessons and materials inside <em>{{ Str::limit($topic->title, 40) }}</em>.
-                        </p>
-                        <div class="h3 font-weight-bold text-dark mb-3">
-                            {{ $course->formatPrice($topic->price > 0 ? $topic->price : ($lesson->price > 0 ? $lesson->price : 0)) }}
-                        </div>
+                        <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]) }}"
+                           class="btn btn-primary btn-block py-2 font-weight-bold"
+                           style="background: #0f172a; border-color: #0f172a; border-radius: 8px;">
+                            <i class="fas fa-unlock-alt mr-1"></i> Pay &amp; Unlock This Module
+                        </a>
                     </div>
-                    <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]) }}"
-                       class="btn btn-primary btn-block py-2 font-weight-bold"
-                       style="background: #0f172a; border-color: #0f172a; border-radius: 8px;">
-                        <i class="fas fa-unlock-alt mr-1"></i> Unlock This Topic Only
-                    </a>
                 </div>
             </div>
-        </div>
+        @endif
 
         {{-- Option 2: Unlock Entire Course --}}
-        <div class="col-12 col-md-6">
+        <div class="col-12 {{ $hasTopicStandalonePrice ? 'col-md-6' : 'col-md-8' }}">
             <div class="card h-100 border transition-all position-relative overflow-hidden"
                  style="border-radius: 12px; border: 2px solid #0f172a !important; background: #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);">
-                <div class="position-absolute bg-warning text-dark font-weight-bold px-3 py-1"
-                     style="top: 0; right: 0; font-size: 10px; border-bottom-left-radius: 8px;">
-                    BEST VALUE
-                </div>
+                @if ($hasTopicStandalonePrice)
+                    <div class="position-absolute bg-warning text-dark font-weight-bold px-3 py-1"
+                         style="top: 0; right: 0; font-size: 10px; border-bottom-left-radius: 8px;">
+                        BEST VALUE
+                    </div>
+                @endif
                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                     <div>
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="badge badge-dark px-2 py-1" style="font-size: 11px; background: #0f172a;">Full Course Access</span>
                             <i class="fas fa-graduation-cap text-warning"></i>
                         </div>
-                        <h5 class="font-weight-bold text-dark mb-1">Unlock All Topics</h5>
+                        <h5 class="font-weight-bold text-dark mb-1">Unlock Complete Course</h5>
                         <p class="text-muted small mb-3">
-                            Complete access to all {{ $course->topics->count() }} modules, videos, study notes, and completion recognition.
+                            Complete lifetime access to all {{ $course->topics->count() }} modules, videos, and learning materials.
                         </p>
                         <div class="h3 font-weight-bold text-dark mb-3">
-                            {{ $course->formatPrice($course->sale_price ?: ($course->regular_price ?? 0)) }}
+                            {{ $course->formatPrice($courseEffectivePrice) }}
                             @if ($course->sale_price && $course->regular_price > $course->sale_price)
                                 <small class="text-muted text-decoration-line-through ml-1" style="font-size: 14px;">
                                     {{ $course->formatPrice($course->regular_price) }}
@@ -81,7 +90,7 @@
                     <a href="{{ route('courses.checkout', $course->id) }}"
                        class="btn btn-warning text-dark btn-block py-2 font-weight-bold"
                        style="border-radius: 8px;">
-                        <i class="fas fa-bolt mr-1"></i> Unlock Complete Course
+                        <i class="fas fa-bolt mr-1"></i> Enroll / Pay Online
                     </a>
                 </div>
             </div>

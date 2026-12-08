@@ -85,7 +85,12 @@ class MediaStreamController extends Controller
         $course = $lesson?->topic?->course ?? ($asset->course_id ? Course::find($asset->course_id) : null);
 
         $isPublicPreview = $asset->kind === MediaAsset::KIND_INTRO_VIDEO
-            || ($lesson && ($lesson->is_preview || $lesson->is_free || ($lesson->topic && ($lesson->topic->is_free || (float) $lesson->topic->price <= 0))));
+            || ($lesson && (
+                $lesson->is_preview
+                || $lesson->is_free
+                || ($lesson->topic && $lesson->topic->is_free)
+                || ($course && $course->pricing_model === 'free')
+            ));
 
         $courseUrl = $course ? route('courses.show', $course->id) : url('/');
         $shareUrl = $course
@@ -250,12 +255,12 @@ class MediaStreamController extends Controller
                 ->orWhere('attachment_media_asset_id', $asset->id)
                 ->first();
 
-        // Free / preview lessons are accessible
+        // Free / preview lessons are accessible (topic->price == 0 on a paid course is NOT free)
         if ($lesson) {
             if ($lesson->is_preview || $lesson->is_free) {
                 return;
             }
-            if ($lesson->topic && ($lesson->topic->is_free || (float) $lesson->topic->price <= 0)) {
+            if ($lesson->topic && $lesson->topic->is_free) {
                 return;
             }
         }

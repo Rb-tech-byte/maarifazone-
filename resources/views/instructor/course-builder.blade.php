@@ -575,14 +575,14 @@
                                         <label>Visibility</label>
                                         <select name="visibility" class="form-control">
                                             <option value="public"
-                                                @isset($course){{ old('visibility', $course->visibility) === 'public' ? 'selected' : '' }}@else{{ old('visibility') === 'public' ? 'selected' : '' }}@endisset>
-                                                <i class="fa-solid fa-eye"></i> Public
+                                                @isset($course){{ old('visibility', $course->visibility) === 'public' ? 'selected' : '' }}@else{{ old('visibility', 'public') === 'public' ? 'selected' : '' }}@endisset>
+                                                Public
                                             </option>
                                             <option value="private"
-                                                @isset($course){{ old('visibility', $course->visibility) === 'private' ? 'selected' : '' }}@else{{ old('visibility') === 'private' ? 'selected' : '' }}@endisset>
+                                                @isset($course){{ old('visibility', $course->visibility) === 'private' ? 'selected' : '' }}@else{{ old('visibility', 'public') === 'private' ? 'selected' : '' }}@endisset>
                                                 Private</option>
                                             <option value="draft"
-                                                @isset($course){{ old('visibility', $course->visibility) === 'draft' ? 'selected' : '' }}@else{{ old('visibility') === 'draft' ? 'selected' : '' }}@endisset>
+                                                @isset($course){{ old('visibility', $course->visibility) === 'draft' ? 'selected' : '' }}@else{{ old('visibility', 'public') === 'draft' ? 'selected' : '' }}@endisset>
                                                 Draft</option>
                                         </select>
                                     </div>

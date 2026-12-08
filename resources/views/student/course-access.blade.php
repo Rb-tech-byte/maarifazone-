@@ -206,14 +206,6 @@
                 <!-- Main Content -->
                 <div class="course-main-content-wrapper" id="main-content-wrapper">
                     <div class="course-main-content" id="main-content">
-                        @if (isset($isCompleted) && $isCompleted)
-                            <div style="margin-bottom: 30px;">
-                                @include('student.course-access.partials.completion-notice', [
-                                    'course' => $course,
-                                ])
-                            </div>
-                        @endif
-
                         @if (!empty($isCurrentItemLocked) && $currentItem)
                             @include('student.course-access.partials.locked-content', [
                                 'course' => $course,

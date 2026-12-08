@@ -9,9 +9,10 @@
         $accessUrl = $enrollment['course_id'] ? route('student.courses.access', $enrollment['course_id']) : '#';
         $courseUrl = $enrollment['course_id'] ? route('courses.show', $enrollment['course_id']) : '#';
         $discussionsUrl = $enrollment['course_id'] ? route('student.courses.discussions.index', $enrollment['course_id']) : '#';
-        $imagePath = $enrollment['featured_image']
-            ? asset('storage/' . $enrollment['featured_image'])
-            : asset('assets/front/img/home-1/courses/courses-01.jpg');
+        $imagePath = $enrollment['thumbnail_url']
+            ?? ($enrollment['featured_image']
+                ? asset('storage/' . $enrollment['featured_image'])
+                : asset('assets/front/img/home-1/courses/courses-01.jpg'));
     @endphp
     <div class="student-course-row"
          data-status="{{ $statusKey }}"
@@ -100,19 +101,11 @@
                             <i class="fa-solid fa-comments text-info me-2"></i> Study Discussion
                         </a>
                     </li>
-                    @if ($enrollment['is_completed'])
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li>
-                            <a class="dropdown-item py-2 text-success" href="{{ route('student.certificates') }}" style="font-size: 13px;">
-                                <i class="fa-solid fa-certificate me-2"></i> View Certificate
-                            </a>
-                        </li>
-                    @endif
                     @if ($enrollment['enrolled_at'])
                         <li><hr class="dropdown-divider my-1"></li>
                         <li class="px-3 py-1">
                             <span class="text-muted" style="font-size: 11px;">
-                                Enrolled: {{ $enrollment['enrolled_at']->format('M d, Y') }}
+                                Enrolled: {{ \Illuminate\Support\Carbon::parse($enrollment['enrolled_at'])->format('M d, Y') }}
                             </span>
                         </li>
                     @endif

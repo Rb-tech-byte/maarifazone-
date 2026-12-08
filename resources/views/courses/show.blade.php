@@ -1757,9 +1757,9 @@
                                                             $lStreamUrl = $lVideoAsset
                                                                 ? route('media.stream', ['uuid' => $lVideoAsset->uuid])
                                                                 : ($lesson->video_path ? url('/api/video/stream?path=' . urlencode(ltrim($lesson->video_path, '/'))) : '');
-                                                            $isLessonOpenPreview = $lesson->is_preview || $lesson->is_free || $topic->is_free || (float) $topic->price <= 0;
-                                                            $canPlayPreview = $isLessonOpenPreview && (!empty($lHlsUrl) || !empty($lStreamUrl));
-                                                            $canViewPreviewDoc = $isLessonOpenPreview && $lDocAsset !== null;
+                                                            $isLessonOpenPreview = $isFree || $lesson->is_preview || $lesson->is_free || $topic->is_free;
+                                                            $canPlayPreview = ($isLessonOpenPreview || $isEnrolled) && (!empty($lHlsUrl) || !empty($lStreamUrl));
+                                                            $canViewPreviewDoc = ($isLessonOpenPreview || $isEnrolled) && $lDocAsset !== null;
                                                             $lessonMins = (int) ($lesson->duration ?: 15);
                                                             $lType = $lesson->lesson_type ?: 'video';
                                                             $lIcon = match($lType) {
@@ -1773,7 +1773,7 @@
                                                         @endphp
                                                         <li class="maarifazone-cd-lesson-item">
                                                             <div class="maarifazone-cd-lesson-item__left">
-                                                                @if($topic->is_free || $lesson->is_preview || $lesson->is_free || $isEnrolled || $lessonIdx === 0)
+                                                                @if($isLessonOpenPreview || $isEnrolled)
                                                                     <i class="{{ $lIcon }} maarifazone-cd-lesson-item__icon-play"></i>
                                                                 @else
                                                                     <i class="fa-solid fa-lock maarifazone-cd-lesson-item__icon-lock"></i>
@@ -1800,7 +1800,7 @@
                                                                     <span class="maarifazone-cd-lesson-item__name">{{ $lesson->title }}</span>
                                                                 @endif
 
-                                                                @if($topic->is_free || $lesson->is_preview || $lesson->is_free || $lessonIdx === 0)
+                                                                @if($isLessonOpenPreview && !$isFree)
                                                                     <span class="maarifazone-cd-lesson-item__preview-badge">{{ __('frontend.preview') }}</span>
                                                                 @endif
 

@@ -435,12 +435,9 @@ $(document).ready(function() {
                     }
                     
                     if (response.course_completed) {
-                        setTimeout(function() {
-                            if (window.toastMagic) {
-                                window.toastMagic.success('Course Completed!', 'Congratulations! You have completed the entire course!');
-                            }
-                            window.location.href = appUrl(`student/courses/${targetCourseId}/completion`);
-                        }, 2000);
+                        if (window.toastMagic) {
+                            window.toastMagic.success('All Lessons Completed', 'You have completed all lessons in this course.');
+                        }
                     } else if (autoNavigate && response.next_item) {
                         setTimeout(function() {
                             if (response.next_item.item_id && response.next_item.type) {
@@ -605,12 +602,9 @@ $(document).ready(function() {
                         }
                         
                         if (response.course_completed) {
-                            setTimeout(function() {
-                                if (window.toastMagic) {
-                                    window.toastMagic.success('Course Completed!', 'Congratulations! You have completed the entire course!');
-                                }
-                                window.location.href = appUrl(`student/courses/${targetCourseId}/completion`);
-                            }, 3000);
+                            if (window.toastMagic) {
+                                window.toastMagic.success('All Lessons Completed', 'You have completed all lessons in this course.');
+                            }
                         } else if (response.next_item && response.next_item.item_id) {
                             setTimeout(function() {
                                 loadItem(response.next_item.item_id, response.next_item.type, targetCourseId);
@@ -698,12 +692,9 @@ $(document).ready(function() {
                     refreshSidebarAccessibility();
                     
                     if (response.course_completed) {
-                        setTimeout(function() {
-                            if (window.toastMagic) {
-                                window.toastMagic.success('Course Completed!', 'Congratulations! You have completed the entire course!');
-                            }
-                            window.location.href = appUrl(`student/courses/${targetCourseId}/completion`);
-                        }, 2500);
+                        if (window.toastMagic) {
+                            window.toastMagic.success('All Lessons Completed', 'You have completed all lessons in this course.');
+                        }
                     } else if (response.next_item && response.next_item.item_id) {
                         setTimeout(function() {
                             loadItem(response.next_item.item_id, response.next_item.type, targetCourseId);

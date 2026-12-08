@@ -22,11 +22,17 @@
                         <span class="mz-topic-pill mz-pill-free">Free</span>
                     @elseif ($topicData['is_topic_unlocked'] ?? false)
                         <span class="mz-topic-pill mz-pill-owned"><i class="fas fa-unlock"></i> Unlocked</span>
-                    @else
+                    @elseif ((float) ($topicData['price'] ?? 0) > 0)
                         <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topicData['topic']->id]) }}"
                            class="mz-topic-pill mz-pill-paid" onclick="event.stopPropagation();"
-                           title="Pay for this topic only">
-                            <i class="fas fa-lock"></i> {{ $course->formatPrice($topicData['price'] ?? 0) }}
+                           title="Pay to unlock this module">
+                            <i class="fas fa-lock"></i> {{ $course->formatPrice($topicData['price']) }}
+                        </a>
+                    @else
+                        <a href="{{ route('courses.checkout', $course->id) }}"
+                           class="mz-topic-pill mz-pill-paid" onclick="event.stopPropagation();"
+                           title="Enroll to unlock this module">
+                            <i class="fas fa-lock"></i> Locked
                         </a>
                     @endif
                 </div>

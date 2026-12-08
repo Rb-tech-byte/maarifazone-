@@ -136,6 +136,7 @@ class CourseController extends Controller
         $reason = $request->input('reason', '');
 
         $course->status = 'published';
+        $course->visibility = 'public';
         $course->approval_reason = $reason;
         $course->rejection_reason = null;
         $course->save();
@@ -239,6 +240,9 @@ class CourseController extends Controller
         }
 
         $course->status = $newStatus;
+        if ($newStatus === 'published') {
+            $course->visibility = 'public';
+        }
 
         if ($newStatus === 'archived') {
             $course->deleted_date = now();

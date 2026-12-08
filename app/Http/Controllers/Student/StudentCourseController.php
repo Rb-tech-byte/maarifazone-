@@ -53,9 +53,12 @@ class StudentCourseController extends Controller
             ->whereIn('status', ['approved', 'completed'])
             ->get();
 
+        $enrollment = null;
+        $isCourseFree = $this->isCourseFree($course);
+        $canBypassPaywall = $this->canBypassPaywall($user, $course);
+
         if ($userEnrollments->isEmpty()) {
-            $hasFreeTopic = $course->topics->contains(fn($t) => $t->is_free || (float)$t->price <= 0);
-            if ($course->pricing_model === 'free' || $hasFreeTopic) {
+            if ($isCourseFree) {
                 $enrollment = Enrollment::create([
                     'user_id' => $user->id,
                     'course_id' => $courseId,
@@ -63,18 +66,27 @@ class StudentCourseController extends Controller
                     'enrolled_at' => now(),
                 ]);
                 $userEnrollments = collect([$enrollment]);
-            } else {
-                ToastMagic::warning('Please enroll in this course or a topic module to access course learning.');
-                return redirect()->route('courses.show', $courseId);
+            } elseif (! $canBypassPaywall) {
+                // Paid course: NEVER auto-create a full-course enrollment.
+                // Allow entering only if preview content exists or a specific lesson was requested (which renders the paywall if locked).
+                $hasPreviewContent = $course->topics->contains(function ($t) {
+                    return (bool) $t->is_free || $t->lessons->contains(fn ($l) => (bool) $l->is_free || (bool) $l->is_preview);
+                });
+                if (! $hasPreviewContent && ! $request->integer('item_id')) {
+                    ToastMagic::warning('Please enroll in this course or unlock a module to access learning content.');
+                    return redirect()->route('courses.checkout', $courseId);
+                }
             }
         } else {
             $enrollment = $userEnrollments->first();
         }
 
-        $userProgress = $user->lessonProgress()
-            ->whereIn('enrollment_id', $userEnrollments->pluck('id'))
-            ->get()
-            ->keyBy('lesson_id');
+        $userProgress = $userEnrollments->isNotEmpty()
+            ? $user->lessonProgress()
+                ->whereIn('enrollment_id', $userEnrollments->pluck('id'))
+                ->get()
+                ->keyBy('lesson_id')
+            : collect();
 
         $allItems = $this->getAllCourseItems($course);
         $accessibleItems = [];
@@ -119,8 +131,8 @@ class StudentCourseController extends Controller
             }
         }
 
-        // Ensure initial progress record exists for accessible lessons
-        if ($currentItem instanceof Lesson && !$isCurrentItemLocked) {
+        // Ensure initial progress record exists for enrolled accessible lessons
+        if ($enrollment && $currentItem instanceof Lesson && ! $isCurrentItemLocked) {
             $initialProgress = LessonProgress::firstOrCreate(
                 [
                     'user_id' => $user->id,
@@ -136,10 +148,14 @@ class StudentCourseController extends Controller
             $userProgress[$currentItem->id] = $initialProgress;
         }
 
-        // Check if all lessons are completed
+        // Track completion status only on full-course enrollments (no certificate ceremony)
         $progressSummary = $this->buildProgressSummary($allItems, $userProgress);
-        $isCompleted = $enrollment->status === Enrollment::STATUS_COMPLETED || ($progressSummary['total_items'] > 0 && $progressSummary['percentage'] >= 100);
-        if ($isCompleted && $enrollment->status !== Enrollment::STATUS_COMPLETED) {
+        $hasFullCourseEnrollment = $userEnrollments->contains(fn ($e) => empty($e->course_topic_id));
+        $isCompleted = $enrollment && $hasFullCourseEnrollment && (
+            $enrollment->status === Enrollment::STATUS_COMPLETED
+            || ($progressSummary['total_items'] > 0 && $progressSummary['percentage'] >= 100)
+        );
+        if ($isCompleted && $enrollment && $enrollment->status !== Enrollment::STATUS_COMPLETED) {
             $enrollment->update(['status' => Enrollment::STATUS_COMPLETED]);
             $enrollment->refresh();
         }
@@ -150,9 +166,10 @@ class StudentCourseController extends Controller
             $progressStats = $topic->getProgressStats($userProgress);
             $itemsData = [];
 
-            $isTopicUnlocked = $topic->is_free
-                || (float)$topic->price <= 0
-                || $userEnrollments->contains(fn($e) => empty($e->course_topic_id) || (int)$e->course_topic_id === (int)$topic->id);
+            $isTopicFree = $this->isTopicFreeForCourse($course, $topic);
+            $isTopicUnlocked = $canBypassPaywall
+                || $isTopicFree
+                || $userEnrollments->contains(fn ($e) => empty($e->course_topic_id) || (int) $e->course_topic_id === (int) $topic->id);
 
             foreach ($topic->lessons as $lesson) {
                 $progress = $userProgress[$lesson->id] ?? null;
@@ -167,7 +184,7 @@ class StudentCourseController extends Controller
                     'is_completed'       => (bool) ($progress && $progress->is_completed),
                     'is_active'          => $currentItem && $currentItem->id == $lesson->id,
                     'is_accessible'      => $isLessonAccessible,
-                    'is_free'            => (bool) ($lesson->is_free || $lesson->is_preview || $topic->is_free || (float)$topic->price <= 0),
+                    'is_free'            => (bool) ($lesson->is_free || $lesson->is_preview || $isTopicFree),
                     'price'              => (float) ($lesson->price ?? 0),
                     'is_live'            => (bool) $lesson->is_live,
                     'live_status'        => $lesson->liveClass?->status,
@@ -182,7 +199,7 @@ class StudentCourseController extends Controller
                 'index'             => $index,
                 'progress'          => $progressStats,
                 'items'             => $itemsData,
-                'is_free'           => (bool) ($topic->is_free || (float)$topic->price <= 0),
+                'is_free'           => $isTopicFree,
                 'price'             => (float) $topic->price,
                 'is_topic_unlocked' => $isTopicUnlocked,
             ];
@@ -236,11 +253,7 @@ class StudentCourseController extends Controller
             ->whereIn('status', ['approved', 'completed'])
             ->get();
 
-        if ($userEnrollments->isEmpty()) {
-            return response()->json(['error' => 'You are not enrolled in this course.'], 403);
-        }
-
-        $lesson = Lesson::with(['topic.course', 'liveClass', 'videoMediaAsset', 'attachmentMediaAsset'])->findOrFail($lessonId);
+        $lesson = Lesson::with(['topic.course.topics', 'liveClass', 'videoMediaAsset', 'attachmentMediaAsset'])->findOrFail($lessonId);
 
         if ($lesson->topic->course_id != $courseId) {
             return response()->json(['error' => 'Lesson does not belong to this course'], 403);
@@ -266,27 +279,32 @@ class StudentCourseController extends Controller
                 'navigation'         => ['has_previous' => false, 'has_next' => false, 'next_accessible' => false, 'previous_item' => null, 'next_item' => null],
                 'topic_title'        => $lesson->topic->title,
                 'topic_price'        => $lesson->topic->price,
-                'checkout_topic_url' => route('courses.checkout', ['id' => $courseId, 'topic_id' => $lesson->course_topic_id]),
+                'checkout_topic_url' => (float) ($lesson->topic->price ?? 0) > 0
+                    ? route('courses.checkout', ['id' => $courseId, 'topic_id' => $lesson->course_topic_id])
+                    : route('courses.checkout', $courseId),
                 'checkout_course_url'=> route('courses.checkout', $courseId),
             ]);
         }
 
         $enrollment = $userEnrollments->first();
+        $progress = null;
 
-        $progress = LessonProgress::firstOrCreate(
-            [
-                'user_id' => $user->id,
-                'lesson_id' => $lessonId,
-                'enrollment_id' => $enrollment->id,
-            ],
-            [
-                'is_completed' => false,
-                'progress_percentage' => 0,
-                'last_accessed_at' => now(),
-            ]
-        );
+        if ($enrollment) {
+            $progress = LessonProgress::firstOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'lesson_id' => $lessonId,
+                    'enrollment_id' => $enrollment->id,
+                ],
+                [
+                    'is_completed' => false,
+                    'progress_percentage' => 0,
+                    'last_accessed_at' => now(),
+                ]
+            );
 
-        $progress->update(['last_accessed_at' => now()]);
+            $progress->update(['last_accessed_at' => now()]);
+        }
 
         $videoData = $this->prepareLessonVideoData($lesson);
         $navigation = $this->buildNavigationState($user, $enrollment, $courseId, null, 'lesson', $lesson->id);
@@ -333,6 +351,11 @@ class StudentCourseController extends Controller
             $query->where('course_id', $courseId);
         })->findOrFail($lessonId);
 
+        $course = Course::with('topics.lessons')->findOrFail($courseId);
+        if (! $this->isItemAccessible($user, $userEnrollments, $courseId, 'lesson', (int) $lessonId, $course)) {
+            return response()->json(['error' => 'Please unlock this module or enroll in the course first.', 'locked' => true], 403);
+        }
+
         $progress = LessonProgress::firstOrCreate(
             [
                 'user_id' => $user->id,
@@ -348,7 +371,6 @@ class StudentCourseController extends Controller
         $progress->markComplete();
 
         // Check if full course is complete
-        $course = Course::with('topics.lessons')->findOrFail($courseId);
         $allItems = $this->getAllCourseItems($course);
         $userProgress = $user->lessonProgress()
             ->whereIn('enrollment_id', $userEnrollments->pluck('id'))
@@ -357,7 +379,8 @@ class StudentCourseController extends Controller
         $progressSummary = $this->buildProgressSummary($allItems, $userProgress);
 
         $courseCompleted = false;
-        if ($progressSummary['total_items'] > 0 && $progressSummary['percentage'] >= 100) {
+        $hasFullCourseEnrollment = $userEnrollments->contains(fn ($e) => empty($e->course_topic_id));
+        if ($hasFullCourseEnrollment && $progressSummary['total_items'] > 0 && $progressSummary['percentage'] >= 100) {
             $enrollment->update(['status' => Enrollment::STATUS_COMPLETED]);
             $courseCompleted = true;
         }
@@ -394,10 +417,25 @@ class StudentCourseController extends Controller
         $percentage = (int) $request->input('percentage', 0);
         $courseId = $request->input('course_id');
 
-        $enrollment = Enrollment::where('user_id', $user->id)
+        $userEnrollments = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
-            ->firstOrFail();
+            ->get();
+
+        $course = Course::with('topics.lessons')->findOrFail($courseId);
+        if (! $this->isItemAccessible($user, $userEnrollments, $courseId, 'lesson', (int) $lessonId, $course)) {
+            return response()->json(['error' => 'Locked content.', 'locked' => true], 403);
+        }
+
+        $enrollment = $userEnrollments->first();
+        if (! $enrollment) {
+            return response()->json([
+                'success' => true,
+                'progress_percentage' => $percentage,
+                'is_completed' => false,
+                'preview_only' => true,
+            ]);
+        }
 
         $progress = LessonProgress::firstOrCreate(
             [
@@ -550,17 +588,16 @@ class StudentCourseController extends Controller
             ->whereIn('status', ['approved', 'completed'])
             ->get();
 
-        if ($userEnrollments->isEmpty()) {
-            abort(404);
-        }
-
         $activeId = (int) $request->input('active_id', 0);
         $course = Course::with(['topics.lessons.liveClass'])->findOrFail($courseId);
+        $canBypassPaywall = $this->canBypassPaywall($user, $course);
 
-        $userProgress = $user->lessonProgress()
-            ->whereIn('enrollment_id', $userEnrollments->pluck('id'))
-            ->get()
-            ->keyBy('lesson_id');
+        $userProgress = $userEnrollments->isNotEmpty()
+            ? $user->lessonProgress()
+                ->whereIn('enrollment_id', $userEnrollments->pluck('id'))
+                ->get()
+                ->keyBy('lesson_id')
+            : collect();
         $allItems = $this->getAllCourseItems($course);
         $accessibleItems = [];
         foreach ($allItems as $item) {
@@ -570,8 +607,9 @@ class StudentCourseController extends Controller
         $topicsData = [];
         foreach ($course->topics as $index => $topic) {
             $itemsData = [];
-            $isTopicUnlocked = $topic->is_free
-                || (float) $topic->price <= 0
+            $isTopicFree = $this->isTopicFreeForCourse($course, $topic);
+            $isTopicUnlocked = $canBypassPaywall
+                || $isTopicFree
                 || $userEnrollments->contains(fn ($e) => empty($e->course_topic_id) || (int) $e->course_topic_id === (int) $topic->id);
 
             foreach ($topic->lessons as $lesson) {
@@ -585,7 +623,7 @@ class StudentCourseController extends Controller
                     'is_completed'       => (bool) ($progress && $progress->is_completed),
                     'is_active'          => $activeId === (int) $lesson->id,
                     'is_accessible'      => $accessibleItems['lesson_' . $lesson->id] ?? false,
-                    'is_free'            => (bool) ($lesson->is_free || $lesson->is_preview || $topic->is_free || (float) $topic->price <= 0),
+                    'is_free'            => (bool) ($lesson->is_free || $lesson->is_preview || $isTopicFree),
                     'price'              => (float) ($lesson->price ?? 0),
                     'is_live'            => (bool) $lesson->is_live,
                     'live_status'        => $lesson->liveClass?->status,
@@ -599,7 +637,7 @@ class StudentCourseController extends Controller
                 'index'             => $index,
                 'progress'          => $topic->getProgressStats($userProgress),
                 'items'             => $itemsData,
-                'is_free'           => (bool) ($topic->is_free || (float) $topic->price <= 0),
+                'is_free'           => $isTopicFree,
                 'price'             => (float) $topic->price,
                 'is_topic_unlocked' => $isTopicUnlocked,
             ];
@@ -618,30 +656,53 @@ class StudentCourseController extends Controller
     }
 
     /**
-     * Show course completion page.
+     * Completion/certificate page is not part of the active business flow; redirect back to course access.
      */
     public function showCompletionPage($courseId)
     {
-        $user = $this->currentUser();
-        $enrollment = Enrollment::where('user_id', $user->id)
-            ->where('course_id', $courseId)
-            ->where('status', Enrollment::STATUS_COMPLETED)
-            ->firstOrFail();
+        return redirect()->route('student.courses.access', $courseId);
+    }
 
-        $course = Course::with(['topics.lessons', 'instructor'])->findOrFail($courseId);
-        $totalLessons = $course->topics->flatMap->lessons->count();
-        $completedLessons = $user->lessonProgress()
-            ->where('enrollment_id', $enrollment->id)
-            ->where('is_completed', true)
-            ->count();
+    /**
+     * Determine whether a course is strictly free (never treats a paid course as free).
+     */
+    private function isCourseFree(Course $course): bool
+    {
+        if ($course->pricing_model === 'paid') {
+            return false;
+        }
 
-        return view('student.course-completion', compact(
-            'course',
-            'enrollment',
-            'user',
-            'totalLessons',
-            'completedLessons'
-        ));
+        if ($course->pricing_model === 'free') {
+            return true;
+        }
+
+        $hasPaidPrice = ((float) ($course->regular_price ?? 0) > 0) || ((float) ($course->sale_price ?? 0) > 0);
+        $hasPaidTopics = $course->relationLoaded('topics')
+            ? $course->topics->contains(fn ($t) => (float) ($t->price ?? 0) > 0)
+            : $course->topics()->where('price', '>', 0)->exists();
+
+        return ! $hasPaidPrice && ! $hasPaidTopics;
+    }
+
+    /**
+     * Determine whether a topic is genuinely free without requiring payment.
+     * Note: topic->price == 0 on a paid course means "included in full course purchase", NOT free.
+     */
+    private function isTopicFreeForCourse(Course $course, $topic): bool
+    {
+        return $this->isCourseFree($course) || (bool) ($topic && $topic->is_free);
+    }
+
+    /**
+     * Admins and the course's assigned instructors can inspect all lessons without paying.
+     */
+    private function canBypassPaywall($user, Course $course): bool
+    {
+        return $user instanceof User && (
+            $user->isAdmin()
+            || $user->role === 'admin'
+            || $course->canUserManageCurriculum($user)
+        );
     }
 
     /**
@@ -677,17 +738,27 @@ class StudentCourseController extends Controller
 
         // Find the lesson and its topic
         $lesson = Lesson::with('topic')->find($itemId);
-        if (!$lesson) {
+        if (! $lesson) {
+            return false;
+        }
+
+        // Admins and course instructors can always inspect lessons
+        if ($this->canBypassPaywall($user, $course)) {
             return true;
         }
 
-        // If lesson is marked preview or free, open to all
+        // Entirely free courses are accessible
+        if ($this->isCourseFree($course)) {
+            return true;
+        }
+
+        // Explicitly marked free/preview lessons are open
         if ($lesson->is_preview || $lesson->is_free) {
             return true;
         }
 
-        // If the topic itself is free, all lessons in this topic are open
-        if ($lesson->topic && ($lesson->topic->is_free || (float)$lesson->topic->price <= 0)) {
+        // Explicitly marked free topics (is_free = true) are open; topic->price == 0 on a paid course is NOT free
+        if ($lesson->topic && $lesson->topic->is_free) {
             return true;
         }
 
