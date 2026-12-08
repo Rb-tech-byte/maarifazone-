@@ -148,13 +148,13 @@ $(document).ready(function () {
             window.mzIntroMediaAsset = a;
             $('#introMediaAssetId').val(a.id);
             $('#introVideoPreview').html(`
-                <i class="fa-solid fa-circle-check text-success"></i>
+                <i class="fas fa-check-circle text-success"></i>
                 <span>${a.original_filename || 'Intro Video'}</span>
                 <small class="text-success fw-semibold">${a.status_label || 'Ready to Stream'} &bull; Click to replace</small>
             `);
         } else if (courseData.intro_video) {
             $('#introVideoPreview').html(`
-                <i class="fa-solid fa-play-circle"></i>
+                <i class="fas fa-play-circle"></i>
                 <span>Current intro video</span>
                 <small>Click to replace</small>
             `);
@@ -256,7 +256,7 @@ $(document).ready(function () {
             const label = targetCode === 'USD' ? 'USD ($)' : 'TSH (TZS)';
             $('#maarifazone-price-conversion-preview').html(
                 parts.length
-                    ? `<i class="fa-solid fa-right-left mr-1"></i> Equivalent in ${label}: ${parts.join(' &middot; ')}`
+                    ? `<i class="fas fa-exchange-alt mr-1"></i> Equivalent in ${label}: ${parts.join(' &middot; ')}`
                     : ''
             );
         };
@@ -308,7 +308,7 @@ $(document).ready(function () {
         $status.text(`Uploading ${file.name} (0%)...`);
 
         $('#introVideoPreview').html(`
-            <i class="fa-solid fa-spinner fa-spin text-primary"></i>
+            <i class="fas fa-spinner fa-spin text-primary"></i>
             <span>${file.name}</span>
             <small>Uploading...</small>
         `);
@@ -321,7 +321,7 @@ $(document).ready(function () {
                 },
                 onStatusUpdate: (updated) => {
                     $('#introVideoPreview').html(`
-                        <i class="fa-solid fa-circle-check text-success"></i>
+                        <i class="fas fa-check-circle text-success"></i>
                         <span>${updated.original_filename || file.name}</span>
                         <small class="text-success fw-semibold">${updated.status_label || 'Ready to Stream'} &bull; Click to replace</small>
                     `);
@@ -333,7 +333,7 @@ $(document).ready(function () {
             $bar.css('width', '100%').removeClass('progress-bar-animated');
             $status.text(asset.status_label || 'Uploaded');
             $('#introVideoPreview').html(`
-                <i class="fa-solid fa-circle-check text-success"></i>
+                <i class="fas fa-check-circle text-success"></i>
                 <span>${asset.original_filename || file.name}</span>
                 <small class="text-success fw-semibold">${asset.status_label || 'Ready'} &bull; Click to replace</small>
             `);
@@ -344,7 +344,7 @@ $(document).ready(function () {
             $progressWrap.hide();
             alert(err.message || 'Failed to upload intro video.');
             $('#introVideoPreview').html(`
-                <i class="fa-solid fa-video"></i>
+                <i class="fas fa-video"></i>
                 <span>Click to upload intro video</span>
                 <small class="text-danger">Upload failed — please try again</small>
             `);
@@ -379,11 +379,11 @@ function changeStep(step) {
     }
 
     if (step === 3) {
-        $('.btn-next').html('<i class="fa-solid fa-save"></i> Save as Draft');
+        $('.btn-next').html('<i class="fas fa-save"></i> Save as Draft');
         $('.btn-next').attr('onclick', 'submitForm(false)');
         $('#publishBtn').show();
     } else {
-        $('.btn-next').html('Next <i class="fa-solid fa-chevron-right"></i>');
+        $('.btn-next').html('Next <i class="fas fa-chevron-right"></i>');
         $('.btn-next').attr('onclick', 'nextStep()');
         $('#publishBtn').hide();
     }
@@ -563,9 +563,9 @@ function submitForm(publish = false) {
     publishBtn.prop('disabled', true);
 
     if (isPublishing) {
-        publishBtn.html('<i class="fa-solid fa-spinner fa-spin"></i> Publishing...');
+        publishBtn.html('<i class="fas fa-spinner fa-spin"></i> Publishing...');
     } else {
-        submitBtn.html('<i class="fa-solid fa-spinner fa-spin"></i> Saving...');
+        submitBtn.html('<i class="fas fa-spinner fa-spin"></i> Saving...');
     }
 
     $.ajax({
@@ -583,7 +583,7 @@ function submitForm(publish = false) {
         },
         success: function (response) {
             mzClearBuilderDraft();
-            const successText = isPublishing ? '<i class="fa-solid fa-clock"></i> Submitted for Review!' : '<i class="fa-solid fa-check"></i> Course Saved!';
+            const successText = isPublishing ? '<i class="fas fa-clock"></i> Submitted for Review!' : '<i class="fas fa-check"></i> Course Saved!';
             submitBtn.prop('disabled', false).html(successText);
             publishBtn.prop('disabled', false).html(isPublishing ? successText : originalPublishText);
             submitBtn.css('background', isPublishing ? '#f99f1e' : '#10b981');
@@ -599,7 +599,7 @@ function submitForm(publish = false) {
 
             const successHtml = `
                 <div class="alert alert-success" style="background: ${isPublishing ? '#f99f1e' : '#10b981'}; color: white; border: none; border-radius: 8px; padding: 15px 20px; margin-bottom: 20px;">
-                    <i class="fa-solid fa-${isPublishing ? 'rocket' : 'check-circle'} me-2"></i>
+                    <i class="fas fa-${isPublishing ? 'rocket' : 'check-circle'} me-2"></i>
                     <strong>Success!</strong> ${successMessage}
                 </div>
             `;
@@ -655,7 +655,7 @@ function submitForm(publish = false) {
 
                 const errorHtml = `
                     <div class="alert alert-danger" style="background: #ef4444; color: white; border: none; border-radius: 8px; padding: 15px 20px; margin-bottom: 20px;">
-                        <i class="fa-solid fa-exclamation-circle me-2"></i>
+                        <i class="fas fa-exclamation-circle me-2"></i>
                         <strong>Error!</strong> ${errorMessage}
                     </div>
                 `;
@@ -720,7 +720,7 @@ function renderTopics() {
             <div class="topic-card" data-topic-id="${topic.id}">
                 <div class="topic-header">
                     <div class="topic-drag-handle" title="Drag to reorder topic">
-                        <i class="fa-solid fa-grip-vertical"></i>
+                        <i class="fas fa-grip-vertical"></i>
                     </div>
                     <span class="badge rounded-pill" style="background: #0f172a; color: #ffffff; font-size: 11px; padding: 6px 10px; font-weight: 600;">
                         Topic ${index + 1}
@@ -731,15 +731,15 @@ function renderTopics() {
                     </span>
                     <div class="topic-actions">
                         <button type="button" class="topic-action-btn btn-copy" onclick="copyTopic(${topic.id})" title="Duplicate this topic">
-                            <i class="fa-solid fa-copy"></i>
+                            <i class="fas fa-copy"></i>
                             <span>Copy</span>
                         </button>
                         <button type="button" class="topic-action-btn btn-delete" onclick="deleteTopic(${topic.id})" title="Delete this topic">
-                            <i class="fa-solid fa-trash-can"></i>
+                            <i class="fas fa-trash-alt"></i>
                             <span>Delete</span>
                         </button>
                         <button type="button" class="topic-action-btn btn-toggle ${isTopicExpanded ? '' : 'is-collapsed'}" data-topic-toggle="${topic.id}" onclick="toggleTopic(${topic.id})" title="${isTopicExpanded ? 'Collapse topic' : 'Expand topic'}">
-                            <i class="fa-solid fa-chevron-${isTopicExpanded ? 'up' : 'down'}"></i>
+                            <i class="fas fa-chevron-${isTopicExpanded ? 'up' : 'down'}"></i>
                             <span>${isTopicExpanded ? 'Collapse' : 'Expand'}</span>
                         </button>
                     </div>
@@ -751,34 +751,34 @@ function renderTopics() {
                     <div class="topic-pricing-row" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 15px;">
                         <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: 13px; color: #0f172a; cursor: pointer;">
                             <input type="checkbox" ${isFree ? 'checked' : ''} onchange="updateTopic(${topic.id}, 'is_free', this.checked); renderTopics();" style="width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;">
-                            <span><i class="fa-solid fa-gift text-success me-1"></i> Free Topic</span>
+                            <span><i class="fas fa-gift text-success me-1"></i> Free Topic</span>
                         </label>
                         <div style="display: inline-flex; align-items: center; gap: 8px;">
                             <span style="font-size: 13px; font-weight: 600; color: #475569;">Standalone Price (TZS):</span>
                             <input type="number" min="0" step="1000" class="form-control form-control-sm" style="width: 160px; font-weight: 600;" placeholder="e.g. 50000" value="${topic.price || ''}" ${isFree ? 'disabled' : ''} onchange="updateTopic(${topic.id}, 'price', this.value)">
                         </div>
                         <span style="font-size: 12px; color: #64748b; flex: 1 1 200px;">
-                            ${isFree ? '<span class="text-success fw-bold"><i class="fa-solid fa-circle-check"></i> Free for all scholars</span>' : (topic.price && topic.price > 0 ? `<span class="text-primary fw-bold">TZS ${Number(topic.price).toLocaleString()}</span> (Scholars can purchase only this topic)` : 'Included in full course enrollment')}
+                            ${isFree ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Free for all scholars</span>' : (topic.price && topic.price > 0 ? `<span class="text-primary fw-bold">TZS ${Number(topic.price).toLocaleString()}</span> (Scholars can purchase only this topic)` : 'Included in full course enrollment')}
                         </span>
                     </div>
                     <div class="topic-actions-row" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'video')">
-                            <i class="fa-solid fa-video text-primary"></i> Video Lecture
+                            <i class="fas fa-video text-primary"></i> Video Lecture
                         </button>
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'text')">
-                            <i class="fa-solid fa-file-lines text-info"></i> Text / Notes
+                            <i class="fas fa-file-alt text-info"></i> Text / Notes
                         </button>
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'pdf')">
-                            <i class="fa-solid fa-file-pdf text-danger"></i> PDF Document
+                            <i class="fas fa-file-pdf text-danger"></i> PDF Document
                         </button>
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'ppt')">
-                            <i class="fa-solid fa-file-powerpoint text-warning"></i> Presentation (PPT)
+                            <i class="fas fa-file-powerpoint text-warning"></i> Presentation (PPT)
                         </button>
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'attachment')">
-                            <i class="fa-solid fa-paperclip text-secondary"></i> Learning Material
+                            <i class="fas fa-paperclip text-secondary"></i> Learning Material
                         </button>
                         <button type="button" class="btn-add-content" onclick="addLiveLesson(${topic.id})" style="background: rgba(229,62,62,0.1); color:#e53e3e; border-color:#e53e3e;">
-                            <i class="fa-solid fa-circle" style="font-size:0.6rem;"></i> Live Session
+                            <i class="fas fa-circle" style="font-size:0.6rem;"></i> Live Session
                         </button>
                     </div>
                     <div class="topic-content-list" data-content-list="${topic.id}">
@@ -786,7 +786,7 @@ function renderTopics() {
                     </div>
                     <div class="topic-footer">
                         <button type="button" class="btn-ok" onclick="saveTopic(${topic.id})" style="background: #0f172a; color: #ffffff; border: 1px solid #0f172a; padding: 8px 18px; border-radius: 7px; font-weight: 600; font-size: 13px;">
-                            <i class="fa-solid fa-check me-1"></i> Done Editing Topic
+                            <i class="fas fa-check me-1"></i> Done Editing Topic
                         </button>
                     </div>
                 </div>
@@ -874,7 +874,7 @@ function toggleTopic(topicId) {
     if (btn.length) {
         btn.toggleClass('is-collapsed', !willExpand);
         btn.attr('title', willExpand ? 'Collapse topic' : 'Expand topic');
-        btn.html(`<i class="fa-solid fa-chevron-${willExpand ? 'up' : 'down'}"></i><span>${willExpand ? 'Collapse' : 'Expand'}</span>`);
+        btn.html(`<i class="fas fa-chevron-${willExpand ? 'up' : 'down'}"></i><span>${willExpand ? 'Collapse' : 'Expand'}</span>`);
     }
 }
 
@@ -973,7 +973,7 @@ function renderTopicContent(topicId) {
         let iconClass = 'fa-play-circle text-primary';
         let typeBadge = 'Video';
         if (cType === 'text') {
-            iconClass = 'fa-file-lines text-info';
+            iconClass = 'fa-file-alt text-info';
             typeBadge = 'Text / Notes';
         } else if (cType === 'pdf') {
             iconClass = 'fa-file-pdf text-danger';
@@ -985,7 +985,7 @@ function renderTopicContent(topicId) {
             iconClass = 'fa-paperclip text-secondary';
             typeBadge = 'Material';
         } else if (cType === 'live') {
-            iconClass = 'fa-satellite-dish text-danger';
+            iconClass = 'fa-broadcast-tower text-danger';
             typeBadge = 'Live Session';
         }
 
@@ -1002,7 +1002,7 @@ function renderTopicContent(topicId) {
         if (cType === 'text') {
             optionsHtml += `
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-file-lines text-info me-1"></i> Text / Article Content (Full Lesson Notes)</label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fas fa-file-alt text-info me-1"></i> Text / Article Content (Full Lesson Notes)</label>
                     <textarea class="form-control" rows="8" placeholder="Type or paste lecture notes, concepts, code, or article content here..." onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'contentText', this.value)">${item.contentText || ''}</textarea>
                     <small class="text-muted">Scholars can read this content directly inside the Maarifazone learning viewer.</small>
                 </div>
@@ -1017,10 +1017,10 @@ function renderTopicContent(topicId) {
             const uploadPct = item.materialUploadProgress;
             optionsHtml += `
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-file-pdf text-danger me-1"></i> PDF Document File</label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fas fa-file-pdf text-danger me-1"></i> PDF Document File</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('pdf-upload-${item.id}').click()">
                         <input type="file" id="pdf-upload-${item.id}" accept=".pdf,application/pdf" style="display: none;" onclick="event.stopPropagation()" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'pdf')">
-                        <i class="fa-solid fa-file-pdf fa-2x text-danger mb-2"></i>
+                        <i class="fas fa-file-pdf fa-2x text-danger mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload PDF document</p>
                         <small class="text-muted">PDF files up to 200MB</small>
                         ${uploadPct !== null && uploadPct !== undefined ? `
@@ -1030,9 +1030,9 @@ function renderTopicContent(topicId) {
                             </div>
                         ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
-                                <i class="fa-solid fa-check-circle me-1"></i> ${fileName}
+                                <i class="fas fa-check-circle me-1"></i> ${fileName}
                                 <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">${item.attachmentMediaAsset?.status_label || 'Ready'}</span>
-                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fas fa-times"></i> Remove</button>
                             </div>
                         ` : '')}
                     </div>
@@ -1048,10 +1048,10 @@ function renderTopicContent(topicId) {
             const uploadPct = item.materialUploadProgress;
             optionsHtml += `
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-file-powerpoint text-warning me-1"></i> Presentation Slide Deck (PPT/PPTX)</label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fas fa-file-powerpoint text-warning me-1"></i> Presentation Slide Deck (PPT/PPTX)</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('ppt-upload-${item.id}').click()">
                         <input type="file" id="ppt-upload-${item.id}" accept=".ppt,.pptx,.odp,.pdf" style="display: none;" onclick="event.stopPropagation()" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'ppt')">
-                        <i class="fa-solid fa-file-powerpoint fa-2x text-warning mb-2"></i>
+                        <i class="fas fa-file-powerpoint fa-2x text-warning mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload PowerPoint / Slide Deck</p>
                         <small class="text-muted">PPT, PPTX, ODP, PDF up to 200MB</small>
                         ${uploadPct !== null && uploadPct !== undefined ? `
@@ -1061,9 +1061,9 @@ function renderTopicContent(topicId) {
                             </div>
                         ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
-                                <i class="fa-solid fa-check-circle me-1"></i> ${fileName}
+                                <i class="fas fa-check-circle me-1"></i> ${fileName}
                                 <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">${item.attachmentMediaAsset?.status_label || 'Ready'}</span>
-                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fas fa-times"></i> Remove</button>
                             </div>
                         ` : '')}
                     </div>
@@ -1079,10 +1079,10 @@ function renderTopicContent(topicId) {
             const uploadPct = item.materialUploadProgress;
             optionsHtml += `
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-paperclip text-secondary me-1"></i> Learning Material / Resource File</label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fas fa-paperclip text-secondary me-1"></i> Learning Material / Resource File</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('mat-upload-${item.id}').click()">
                         <input type="file" id="mat-upload-${item.id}" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.zip,.txt,.md,.epub,.mp3,.wav" style="display: none;" onclick="event.stopPropagation()" onchange="handleLessonMaterial(${topicId}, ${item.id}, this.files, 'attachment')">
-                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+                        <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload document, spreadsheet, audio, or ZIP archive</p>
                         <small class="text-muted">PDF, DOC, DOCX, PPT, XLS, CSV, ZIP, MP3 up to 200MB</small>
                         ${uploadPct !== null && uploadPct !== undefined ? `
@@ -1092,9 +1092,9 @@ function renderTopicContent(topicId) {
                             </div>
                         ` : (hasFile ? `
                             <div class="mt-2 text-success fw-bold" style="font-size: 13px;">
-                                <i class="fa-solid fa-check-circle me-1"></i> ${fileName}
+                                <i class="fas fa-check-circle me-1"></i> ${fileName}
                                 <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">${item.attachmentMediaAsset?.status_label || 'Ready'}</span>
-                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" onclick="event.stopPropagation(); removeLessonMaterial(${topicId}, ${item.id});"><i class="fas fa-times"></i> Remove</button>
                             </div>
                         ` : '')}
                     </div>
@@ -1103,7 +1103,7 @@ function renderTopicContent(topicId) {
         } else if (cType === 'live') {
             optionsHtml += `
                 <div style="padding:14px 16px;background:rgba(229,62,62,0.06);border:1px dashed #e53e3e;border-radius:8px; margin-bottom: 15px;">
-                    <p style="margin:0;color:#e53e3e;font-size:13px;font-weight:700;"><i class="fa-solid fa-satellite-dish me-2"></i> Live Interactive Session</p>
+                    <p style="margin:0;color:#e53e3e;font-size:13px;font-weight:700;"><i class="fas fa-broadcast-tower me-2"></i> Live Interactive Session</p>
                     <p style="margin:4px 0 0;color:#555;font-size:12px;">This is a scheduled live interactive class. Scholars will receive joining links and live broadcast in their portal.</p>
                 </div>
                 <div class="form-group mb-3">
@@ -1121,10 +1121,10 @@ function renderTopicContent(topicId) {
             const isOptimizing = vAsset && (vAsset.status === 'transcoding' || vAsset.status === 'uploaded');
             optionsHtml += `
                 <div class="form-group mb-3">
-                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fa-solid fa-film text-primary me-1"></i> Video Lecture Upload</label>
+                    <label style="font-weight: 600; font-size: 13px; color: #334155;"><i class="fas fa-film text-primary me-1"></i> Video Lecture Upload</label>
                     <div class="file-upload-area p-3 text-center" style="border: 2px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;" onclick="document.getElementById('lesson-video-${item.id}').click()">
                         <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm,.m4v,.mkv" style="display: none;" onclick="event.stopPropagation()" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
-                        <i class="fa-solid fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+                        <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
                         <p class="mb-1" style="font-size: 14px; font-weight: 600; color: #334155;">Click to upload video lecture</p>
                         <small class="text-muted">MP4, MOV, WEBM, MKV up to 2GB</small>
                         ${vPct !== null && vPct !== undefined ? `
@@ -1136,12 +1136,12 @@ function renderTopicContent(topicId) {
                             </div>
                         ` : (hasVideo ? `
                             <div class="mt-2 fw-bold d-flex align-items-center justify-content-center flex-wrap gap-2" style="font-size: 13px;">
-                                <span class="text-success"><i class="fa-solid fa-check-circle me-1"></i> ${vName}</span>
+                                <span class="text-success"><i class="fas fa-check-circle me-1"></i> ${vName}</span>
                                 <span class="badge ${isOptimizing ? 'bg-warning text-dark' : 'bg-success'}">
-                                    ${isOptimizing ? '<i class="fa-solid fa-spinner fa-spin me-1"></i>' : '<i class="fa-solid fa-shield-halved me-1"></i>'}
+                                    ${isOptimizing ? '<i class="fas fa-spinner fa-spin me-1"></i>' : '<i class="fas fa-shield-alt me-1"></i>'}
                                     ${vStatusLabel}
                                 </span>
-                                <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="event.stopPropagation(); removeLessonVideo(${topicId}, ${item.id});"><i class="fa-solid fa-times"></i> Remove</button>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="event.stopPropagation(); removeLessonVideo(${topicId}, ${item.id});"><i class="fas fa-times"></i> Remove</button>
                             </div>
                         ` : '')}
                     </div>
@@ -1159,14 +1159,14 @@ function renderTopicContent(topicId) {
                     <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
                         <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: 13px; color: #0f172a; cursor: pointer;">
                             <input type="checkbox" ${isFree ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'isPreview', this.checked); updateContentItem(${topicId}, ${item.id}, 'lesson', 'isFree', this.checked); renderTopicContent(${topicId});" style="width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;">
-                            <span><i class="fa-solid fa-gift text-success me-1"></i> Free Preview (Scholars can access free)</span>
+                            <span><i class="fas fa-gift text-success me-1"></i> Free Preview (Scholars can access free)</span>
                         </label>
                         <div style="display: inline-flex; align-items: center; gap: 8px;">
                             <span style="font-size: 13px; font-weight: 600; color: #475569;">Lesson Standalone Price (TZS):</span>
                             <input type="number" min="0" step="500" class="form-control form-control-sm" style="width: 150px; font-weight: 600;" placeholder="Optional" value="${item.price || ''}" ${isFree ? 'disabled' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'price', this.value)">
                         </div>
                         <small style="color: #64748b; font-size: 11px; flex: 1 1 200px;">
-                            ${isFree ? '<span class="text-success fw-bold"><i class="fa-solid fa-circle-check"></i> Free lesson</span>' : (item.price && item.price > 0 ? `<span class="text-primary fw-bold">TZS ${Number(item.price).toLocaleString()}</span> (scholars can purchase this lesson individually)` : 'Included in topic or full course enrollment')}
+                            ${isFree ? '<span class="text-success fw-bold"><i class="fas fa-check-circle"></i> Free lesson</span>' : (item.price && item.price > 0 ? `<span class="text-primary fw-bold">TZS ${Number(item.price).toLocaleString()}</span> (scholars can purchase this lesson individually)` : 'Included in topic or full course enrollment')}
                         </small>
                     </div>
                 </div>
@@ -1176,18 +1176,18 @@ function renderTopicContent(topicId) {
         const itemHtml = `
             <div class="content-item" data-item-id="${item.id}" data-item-type="lesson" style="margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;">
                 <div class="content-item-header" style="display: flex; flex-wrap: wrap; align-items: center; padding: 10px 14px; gap: 10px;">
-                    <i class="fa-solid fa-grip-vertical text-muted" style="cursor: move; font-size: 13px;" title="Drag to reorder lesson"></i>
-                    <i class="fa-solid ${iconClass}" style="font-size: 16px;"></i>
+                    <i class="fas fa-grip-vertical text-muted" style="cursor: move; font-size: 13px;" title="Drag to reorder lesson"></i>
+                    <i class="fas ${iconClass}" style="font-size: 16px;"></i>
                     <span class="badge bg-light text-dark border" style="font-size: 11px; font-weight: 600;">${typeBadge}</span>
                     <input type="text" class="content-item-title form-control form-control-sm" style="font-weight: 600; flex: 1 1 200px; color: #0f172a;" value="${item.title || ''}" placeholder="Lesson Title" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'title', this.value)">
                     ${isFree ? '<span class="badge bg-success" style="font-size: 10px;">FREE</span>' : (item.price && item.price > 0 ? `<span class="badge bg-primary" style="font-size: 10px;">TZS ${Number(item.price).toLocaleString()}</span>` : '')}
                     <div class="content-item-actions" style="display: flex; align-items: center; gap: 6px;">
                         <button type="button" class="lesson-cud-btn btn-edit ${isExpanded ? 'is-expanded' : ''}" onclick="toggleContentEdit(${topicId}, ${item.id}, 'lesson')" title="${isExpanded ? 'Collapse lesson details' : 'Edit lesson details'}">
-                            <i class="fa-solid fa-${isExpanded ? 'chevron-up' : 'pen-to-square'}"></i>
+                            <i class="fas fa-${isExpanded ? 'chevron-up' : 'pen-to-square'}"></i>
                             <span>${isExpanded ? 'Collapse' : 'Edit'}</span>
                         </button>
                         <button type="button" class="lesson-cud-btn btn-delete" onclick="deleteContentItem(${topicId}, ${item.id}, 'lesson')" title="Delete this lesson">
-                            <i class="fa-solid fa-trash-can"></i>
+                            <i class="fas fa-trash-alt"></i>
                             <span>Delete</span>
                         </button>
                     </div>
@@ -1259,7 +1259,7 @@ function saveTopic(topicId) {
     const toggleBtn = topicCard.find(`.topic-action-btn[data-topic-toggle="${topicId}"]`);
     if (toggleBtn.length) {
         toggleBtn.addClass('is-collapsed').attr('title', 'Expand topic')
-            .html('<i class="fa-solid fa-chevron-down"></i><span>Expand</span>');
+            .html('<i class="fas fa-chevron-down"></i><span>Expand</span>');
     }
 
     topicCard.css('border', '2px solid var(--theme)');
@@ -1906,11 +1906,11 @@ function mzShowSessionExpiredBanner(loginUrl) {
     const html = `
         <div class="alert alert-warning mz-session-expired-banner d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: #fffbeb; color: #92400e; border: 1px solid #f59e0b; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px;">
             <div>
-                <i class="fa-solid fa-clock-rotate-left me-2"></i>
+                <i class="fas fa-history me-2"></i>
                 <strong>Your session ended.</strong> All your course details, curriculum, and uploaded media are saved — sign in to continue right where you left off.
             </div>
             <a href="${safeUrl}" class="btn btn-sm btn-warning fw-bold text-dark">
-                <i class="fa-solid fa-right-to-bracket me-1"></i> Sign in &amp; Resume
+                <i class="fas fa-sign-in-alt me-1"></i> Sign in &amp; Resume
             </a>
         </div>
     `;
@@ -1979,7 +1979,7 @@ function mzRestoreBuilderDraftIfPresent() {
             if (draft.introMediaAsset) {
                 window.mzIntroMediaAsset = draft.introMediaAsset;
                 $('#introVideoPreview').html(`
-                    <i class="fa-solid fa-circle-check text-success"></i>
+                    <i class="fas fa-check-circle text-success"></i>
                     <span>${draft.introMediaAsset.original_filename || 'Intro Video'}</span>
                     <small class="text-success fw-semibold">${draft.introMediaAsset.status_label || 'Ready to Stream'} &bull; Click to replace</small>
                 `);
@@ -2010,7 +2010,7 @@ function mzRestoreBuilderDraftIfPresent() {
         $('.course-builder-form').prepend(`
             <div class="alert alert-info mz-draft-restored-banner d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;">
                 <div class="small">
-                    <i class="fa-solid fa-rotate-left me-1"></i>
+                    <i class="fas fa-undo me-1"></i>
                     <strong>Resumed where you left off</strong> (auto-saved at ${savedLabel}).
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="mzDiscardBuilderDraftBtn">

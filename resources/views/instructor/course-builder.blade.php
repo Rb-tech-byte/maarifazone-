@@ -19,8 +19,8 @@
                     <!-- Course Builder Header -->
                     <div class="course-builder-header">
                         <div class="builder-title">
-                            <i class="fa-solid fa-arrow-left" onclick="window.history.back()"
-                                style="cursor: pointer; margin-right: 15px;"></i>
+                            <i class="fas fa-arrow-left" onclick="window.history.back()"
+                                style="cursor: pointer; margin-right: 14px;"></i>
                             <h2>
                                 @isset($course)
                                     Edit Course
@@ -44,16 +44,82 @@
                             </div>
                         </div>
                         <div class="builder-actions d-flex flex-wrap gap-2 align-items-center">
-                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="openBuilderModal('aiCourseBuilderModal')">
-                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>AI Course Builder
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openBuilderModal('aiStudioModal')">
-                                <i class="fa-solid fa-robot me-1"></i>AI Studio
+                            <button type="button" class="btn btn-sm btn-primary mz-ai-toggle-btn" id="toggleCreateCourseAiBtn" onclick="toggleCreateCourseAiCard()">
+                                <i class="fas fa-magic mr-1"></i> Create Course with AI
                             </button>
                             <button type="button" class="btn-publish" id="publishBtn" style="display: none;">
-                                <i class="fa-solid fa-rocket"></i>
+                                <i class="fas fa-rocket mr-1"></i>
                                 Publish
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Unified Native Card: Create Course with AI (Course Builder + Studio merged) -->
+                    <div id="createCourseWithAiCard" class="card mz-ai-unified-card mb-4" style="display: none;">
+                        <div class="card-header d-flex flex-wrap align-items-center justify-content-between py-2 px-3">
+                            <div class="d-flex align-items-center" style="gap: 8px;">
+                                <span class="mz-ai-icon-badge"><i class="fas fa-magic"></i></span>
+                                <div>
+                                    <h6 class="mb-0 font-weight-bold" style="font-size: 0.92rem; color: #0f172a;">Create Course with AI</h6>
+                                    <small class="text-muted" id="aiContextSummary" style="font-size: 0.75rem;">Reads your course title, category, language &amp; level automatically</small>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-light border mz-cud-icon-btn" onclick="toggleCreateCourseAiCard(false)" title="Close AI assistant">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="mz-ai-mode-pills mb-3" role="tablist" aria-label="AI generation modes">
+                                <button type="button" class="mz-ai-pill is-active" data-ai-mode="full_course" onclick="selectCreateCourseAiMode('full_course')">
+                                    <i class="fas fa-layer-group mr-1"></i> Full Course Draft
+                                </button>
+                                <button type="button" class="mz-ai-pill" data-ai-mode="outline" onclick="selectCreateCourseAiMode('outline')">
+                                    <i class="fas fa-list-ol mr-1"></i> Curriculum Outline
+                                </button>
+                                <button type="button" class="mz-ai-pill" data-ai-mode="lesson_text" onclick="selectCreateCourseAiMode('lesson_text')">
+                                    <i class="fas fa-file-alt mr-1"></i> Lesson Notes
+                                </button>
+                                <button type="button" class="mz-ai-pill" data-ai-mode="learning_materials" onclick="selectCreateCourseAiMode('learning_materials')">
+                                    <i class="fas fa-book-open mr-1"></i> Reading Materials
+                                </button>
+                                <button type="button" class="mz-ai-pill" data-ai-mode="slide_deck_outline" onclick="selectCreateCourseAiMode('slide_deck_outline')">
+                                    <i class="fas fa-chalkboard mr-1"></i> Slide Deck
+                                </button>
+                                <button type="button" class="mz-ai-pill" data-ai-mode="faqs" onclick="selectCreateCourseAiMode('faqs')">
+                                    <i class="fas fa-question-circle mr-1"></i> Course FAQs
+                                </button>
+                                <button type="button" class="mz-ai-pill" data-ai-mode="marketing_copy" onclick="selectCreateCourseAiMode('marketing_copy')">
+                                    <i class="fas fa-bullhorn mr-1"></i> Marketing &amp; SEO
+                                </button>
+                            </div>
+                            <input type="hidden" id="createCourseAiMode" value="full_course">
+
+                            <div class="row">
+                                <div class="col-md-8 mb-2">
+                                    <label for="createCourseAiPrompt" class="small font-weight-bold text-dark mb-1">Course Topic or Prompt</label>
+                                    <textarea id="createCourseAiPrompt" class="form-control form-control-sm" rows="2"
+                                        placeholder="Describe the course subject, target learners, or leave blank to use your Course Title..."></textarea>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <label for="createCourseAiDoc" class="small font-weight-bold text-dark mb-1">Reference Doc <span class="text-muted font-weight-normal">(Optional)</span></label>
+                                    <input type="file" id="createCourseAiDoc" class="form-control form-control-sm" accept=".txt,.md,.csv,.html,.json">
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">.txt, .md, .csv, .html, .json (max 2MB)</small>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center justify-content-between mt-2" style="gap: 8px;">
+                                <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                                    <button type="button" class="btn btn-sm btn-primary" id="runCreateCourseAiBtn" onclick="runCreateCourseWithAi()">
+                                        <i class="fas fa-magic mr-1"></i> Generate with AI
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-success" id="applyCreateCourseAiBtn" disabled onclick="applyCreateCourseWithAi()">
+                                        <i class="fas fa-check mr-1"></i> Apply to Course
+                                    </button>
+                                </div>
+                                <span id="createCourseAiStatus" class="small text-muted"></span>
+                            </div>
+
+                            <div id="createCourseAiPreview" class="mt-3" style="display: none;"></div>
                         </div>
                     </div>
 
@@ -78,7 +144,7 @@
                                     <div class="form-group">
                                         <label>
                                             Title
-                                            <i class="fa-solid fa-sparkles" style="color: #e0860a; margin-left: 5px;"></i>
+                                            <span class="text-danger">*</span>
                                         </label>
                                         <input type="text" name="title" class="form-control"
                                             placeholder="Enter course title"
@@ -88,12 +154,11 @@
 
                                     <!-- Description -->
                                     <div class="form-group">
-                                        <label>
-                                            Description
-                                            <i class="fa-solid fa-sparkles" style="color: #e0860a; margin-left: 5px;"></i>
-                                            <button type="button" class="btn btn-sm btn-outline-primary ml-2"
-                                                id="generateDescriptionBtn" style="font-size: 0.7rem; padding: 2px 8px;">
-                                                <i class="fa-solid fa-wand-magic-sparkles"></i> Generate with AI
+                                        <label class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                                            <span>Description</span>
+                                            <button type="button" class="btn btn-sm btn-outline-primary"
+                                                id="generateDescriptionBtn" style="font-size: 0.75rem; padding: 2px 10px;">
+                                                <i class="fas fa-magic mr-1"></i> Generate with AI
                                             </button>
                                         </label>
                                         <div class="rich-editor-toolbar">
@@ -105,34 +170,34 @@
                                                     <option value="Heading 3">Heading 3</option>
                                                 </select>
                                                 <button type="button" class="toolbar-btn" data-command="bold"
-                                                    title="Bold"><i class="fa-solid fa-bold"></i></button>
+                                                    title="Bold"><i class="fas fa-bold"></i></button>
                                                 <button type="button" class="toolbar-btn" data-command="italic"
-                                                    title="Italic"><i class="fa-solid fa-italic"></i></button>
+                                                    title="Italic"><i class="fas fa-italic"></i></button>
                                                 <button type="button" class="toolbar-btn" data-command="underline"
-                                                    title="Underline"><i class="fa-solid fa-underline"></i></button>
+                                                    title="Underline"><i class="fas fa-underline"></i></button>
                                                 <button type="button" class="toolbar-btn" data-command="link"
-                                                    title="Link"><i class="fa-solid fa-link"></i></button>
+                                                    title="Link"><i class="fas fa-link"></i></button>
                                             </div>
                                             <div class="toolbar-group">
                                                 <button type="button" class="toolbar-btn" data-command="align" data-value=""
-                                                    title="Align Left"><i class="fa-solid fa-align-left"></i></button>
+                                                    title="Align Left"><i class="fas fa-align-left"></i></button>
                                                 <button type="button" class="toolbar-btn" data-command="align"
                                                     data-value="center" title="Align Center"><i
-                                                        class="fa-solid fa-align-center"></i></button>
+                                                        class="fas fa-align-center"></i></button>
                                                 <button type="button" class="toolbar-btn" data-command="align"
                                                     data-value="right" title="Align Right"><i
-                                                        class="fa-solid fa-align-right"></i></button>
+                                                        class="fas fa-align-right"></i></button>
                                                 <button type="button" class="toolbar-btn" data-command="align"
                                                     data-value="justify" title="Justify"><i
-                                                        class="fa-solid fa-align-justify"></i></button>
+                                                        class="fas fa-align-justify"></i></button>
                                             </div>
                                             <div class="toolbar-group">
                                                 <button type="button" class="toolbar-btn" data-command="list"
                                                     data-value="bullet" title="Bullet List"><i
-                                                        class="fa-solid fa-list-ul"></i></button>
+                                                        class="fas fa-list-ul"></i></button>
                                                 <button type="button" class="toolbar-btn" data-command="list"
                                                     data-value="ordered" title="Numbered List"><i
-                                                        class="fa-solid fa-list-ol"></i></button>
+                                                        class="fas fa-list-ol"></i></button>
 
                                             </div>
                                         </div>
@@ -148,7 +213,7 @@
                                     <div class="options-tabs">
                                         <div class="tab-header">
                                             <button type="button" class="tab-btn active" data-tab="general">
-                                                <i class="fa-solid fa-gear"></i>
+                                                <i class="fas fa-cog"></i>
                                                 General
                                             </button>
                                         </div>
@@ -398,7 +463,7 @@
                                                     <div class="px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2"
                                                         style="background: #0f172a; color: #ffffff; border-radius: 7px 7px 0 0;">
                                                         <div class="d-flex align-items-center gap-2">
-                                                            <i class="fa-solid fa-chalkboard-user" style="color: #f99f1e;"></i>
+                                                            <i class="fas fa-chalkboard-teacher" style="color: #f99f1e;"></i>
                                                             <span class="fw-semibold" style="font-size: 0.9rem;">Course Teaching Team</span>
                                                         </div>
                                                         <span id="primaryShareBadge" class="badge rounded-pill px-3 py-1"
@@ -424,12 +489,12 @@
                                                                             <span class="mz-inst-email d-block" data-slot="email">{{ $selectedPrimary ? $selectedPrimary['email'] : 'Search registered instructors...' }}</span>
                                                                         </span>
                                                                         <span class="mz-inst-actions">
-                                                                            <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                                                            <i class="fas fa-chevron-down mz-inst-chevron"></i>
                                                                         </span>
                                                                     </button>
                                                                     <div class="mz-inst-menu">
                                                                         <div class="mz-inst-search-wrap">
-                                                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                                                            <i class="fas fa-search"></i>
                                                                             <input type="text" class="mz-inst-search" placeholder="Search by name or email..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
                                                                         </div>
                                                                         <div class="mz-inst-list"></div>
@@ -455,14 +520,14 @@
                                                                         </span>
                                                                         <span class="mz-inst-actions">
                                                                             <span class="mz-inst-clear {{ $selectedAssistant ? '' : 'd-none' }}" data-slot="clear" title="Clear selection" onclick="event.stopPropagation(); clearInstructorPicker(this.closest('.mz-inst-picker'))">
-                                                                                <i class="fa-solid fa-xmark"></i>
+                                                                                <i class="fas fa-times"></i>
                                                                             </span>
-                                                                            <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                                                            <i class="fas fa-chevron-down mz-inst-chevron"></i>
                                                                         </span>
                                                                     </button>
                                                                     <div class="mz-inst-menu">
                                                                         <div class="mz-inst-search-wrap">
-                                                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                                                            <i class="fas fa-search"></i>
                                                                             <input type="text" class="mz-inst-search" placeholder="Search by name or email..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
                                                                         </div>
                                                                         <div class="mz-inst-list"></div>
@@ -477,7 +542,7 @@
                                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                                                 <div>
                                                                     <strong class="d-inline-flex align-items-center gap-1" style="font-size: 0.84rem; color: #0f172a;">
-                                                                        <i class="fa-solid fa-user-group" style="color: #475569;"></i>
+                                                                        <i class="fas fa-users" style="color: #475569;"></i>
                                                                         Co-Instructors &amp; Revenue Share
                                                                     </strong>
                                                                     <small class="text-muted d-block" style="font-size: 0.74rem;">
@@ -488,7 +553,7 @@
                                                                     <button type="button" class="btn btn-sm px-3 py-1 fw-semibold"
                                                                         style="background: #0f172a; color: #ffffff; border-radius: 6px; font-size: 0.78rem;"
                                                                         onclick="addCoInstructorRow()">
-                                                                        <i class="fa-solid fa-plus me-1"></i>Add Co-Instructor
+                                                                        <i class="fas fa-plus me-1"></i>Add Co-Instructor
                                                                     </button>
                                                                 @endif
                                                             </div>
@@ -526,12 +591,12 @@
                                                                                         <span class="mz-inst-email d-block" data-slot="email">{{ $coDisplaySub }}</span>
                                                                                     </span>
                                                                                     <span class="mz-inst-actions">
-                                                                                        <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                                                                        <i class="fas fa-chevron-down mz-inst-chevron"></i>
                                                                                     </span>
                                                                                 </button>
                                                                                 <div class="mz-inst-menu">
                                                                                     <div class="mz-inst-search-wrap">
-                                                                                        <i class="fa-solid fa-magnifying-glass"></i>
+                                                                                        <i class="fas fa-search"></i>
                                                                                         <input type="text" class="mz-inst-search" placeholder="Search approved instructor..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
                                                                                     </div>
                                                                                     <div class="mz-inst-list"></div>
@@ -554,7 +619,7 @@
                                                                         @if(!empty($canManagePricingAndTeam))
                                                                             <div class="col-md-1 text-end">
                                                                                 <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Remove co-instructor" onclick="removeCoInstructorRow(this)">
-                                                                                    <i class="fa-solid fa-xmark"></i>
+                                                                                    <i class="fas fa-times"></i>
                                                                                 </button>
                                                                             </div>
                                                                         @endif
@@ -626,13 +691,12 @@
                                     <div class="form-group">
                                         <label>
                                             Featured Image
-                                            <i class="fa-solid fa-sparkles" style="color: #e0860a; margin-left: 5px;"></i>
                                         </label>
                                         <div class="image-upload-area">
                                             <input type="file" name="featured_image" id="featuredImage" accept="image/*"
                                                 style="display: none;">
                                             <div class="image-preview" id="featuredImagePreview">
-                                                <i class="fa-solid fa-image"></i>
+                                                <i class="fas fa-image"></i>
                                                 <span>Click to upload</span>
                                             </div>
                                         </div>
@@ -647,7 +711,7 @@
                                             <input type="hidden" name="intro_media_asset_id" id="introMediaAssetId"
                                                 value="{{ old('intro_media_asset_id', isset($course) ? $course->intro_media_asset_id : '') }}">
                                             <div class="video-preview" id="introVideoPreview">
-                                                <i class="fa-solid fa-video"></i>
+                                                <i class="fas fa-video"></i>
                                                 <span>Click to upload intro video</span>
                                                 <small class="text-muted">MP4, MOV, WEBM (Max 2GB)</small>
                                             </div>
@@ -692,7 +756,7 @@
                                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-2 rounded border bg-light">
                                                 <div class="d-flex align-items-center gap-3 flex-wrap">
                                                     <span class="font-weight-bold text-dark" style="font-size: 13px;">
-                                                        <i class="fa-solid fa-coins mr-1 text-primary"></i> Price Currency:
+                                                        <i class="fas fa-coins mr-1 text-primary"></i> Price Currency:
                                                     </span>
                                                     <label class="mb-0 d-inline-flex align-items-center" style="cursor: pointer; gap: 6px; font-size: 13px; font-weight: 600;">
                                                         <input type="radio" name="price_currency" value="TZS" {{ $selectedPriceCurrency === 'TZS' ? 'checked' : '' }}>
@@ -737,13 +801,13 @@
                         <!-- Step 2: Curriculum -->
                         <div class="builder-step" data-step="2">
                             <div class="step-header">
-                                <i class="fa-solid fa-arrow-left" onclick="changeStep(1)"
+                                <i class="fas fa-arrow-left" onclick="changeStep(1)"
                                     style="cursor: pointer; margin-right: 10px;"></i>
                                 <h3>Curriculum</h3>
                             </div>
 
                             <div class="alert alert-light border d-flex align-items-center gap-2 py-2 px-3 mb-3 text-muted small" style="border-radius: 8px;">
-                                <i class="fa-solid fa-circle-info text-primary fs-6"></i>
+                                <i class="fas fa-info-circle text-primary fs-6"></i>
                                 <div>
                                     <strong>Modular Online Curriculum:</strong> Add video lectures, reading notes, PDF documents, PowerPoint slide decks, and downloadable materials. Topics and lessons unlock immediately once a scholar enrolls or pays for a specific topic or the full course.
                                 </div>
@@ -755,11 +819,11 @@
 
                             <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-3">
                                 <button type="button" class="btn-add-topic" onclick="addTopic()">
-                                    <i class="fa-solid fa-plus"></i>
+                                    <i class="fas fa-plus"></i>
                                     Add Topic
                                 </button>
                                 <span class="text-muted small">
-                                    <i class="fa-solid fa-shield-halved text-success me-1"></i>
+                                    <i class="fas fa-shield-alt text-success me-1"></i>
                                     All videos, PDFs, slides, and materials are securely hosted &amp; streamed natively by Maarifazone.
                                 </span>
                             </div>
@@ -768,7 +832,7 @@
                         <!-- Step 3: Additional -->
                         <div class="builder-step" data-step="3">
                             <div class="step-header">
-                                <i class="fa-solid fa-arrow-left" onclick="changeStep(2)"
+                                <i class="fas fa-arrow-left" onclick="changeStep(2)"
                                     style="cursor: pointer; margin-right: 10px;"></i>
                                 <h3>Additional Settings</h3>
                             </div>
@@ -801,9 +865,9 @@
 
                                 <div class="form-group border rounded p-3 bg-light">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <label class="mb-0"><i class="fa-solid fa-circle-question me-1 text-primary"></i>Course FAQs</label>
+                                        <label class="mb-0"><i class="fas fa-question-circle me-1 text-primary"></i>Course FAQs</label>
                                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="addFaqRow()">
-                                            <i class="fa-solid fa-plus me-1"></i>Add FAQ
+                                            <i class="fas fa-plus me-1"></i>Add FAQ
                                         </button>
                                     </div>
                                     <div id="courseFaqsList">
@@ -812,7 +876,7 @@
                                             <div class="border rounded bg-white p-2 mb-2 faq-row">
                                                 <div class="d-flex justify-content-between gap-2 mb-1">
                                                     <input type="text" name="faqs[{{ $fIdx }}][question]" class="form-control form-control-sm" placeholder="Question" value="{{ $faq['question'] ?? '' }}">
-                                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.faq-row').remove()"><i class="fa-solid fa-xmark"></i></button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.faq-row').remove()"><i class="fas fa-times"></i></button>
                                                 </div>
                                                 <textarea name="faqs[{{ $fIdx }}][answer]" class="form-control form-control-sm" rows="2" placeholder="Answer">{{ $faq['answer'] ?? '' }}</textarea>
                                             </div>
@@ -898,12 +962,12 @@
                         <!-- Navigation Buttons -->
                         <div class="builder-navigation">
                             <button type="button" class="btn-nav btn-prev" onclick="previousStep()" style="display: none;">
-                                <i class="fa-solid fa-chevron-left"></i>
+                                <i class="fas fa-chevron-left"></i>
                                 Previous
                             </button>
                             <button type="button" class="btn-nav btn-next" onclick="nextStep()">
                                 Next
-                                <i class="fa-solid fa-chevron-right"></i>
+                                <i class="fas fa-chevron-right"></i>
                             </button>
                         </div>
                     </form>
@@ -916,11 +980,11 @@
         @if(!empty($isAdminBuilder))
             <link rel="stylesheet" href="{{ asset('assets/front/css/instructor/style.css') }}?v={{ file_exists(public_path('assets/front/css/instructor/style.css')) ? filemtime(public_path('assets/front/css/instructor/style.css')) : time() }}">
             <style>
-                /* Admin Bootstrap 4 + Stisla compatibility for shared Course Builder */
+                /* Admin Bootstrap 4 + Stisla native card styling & crisp CRUD icons */
                 .section-bg { background: transparent; padding: 0; }
                 .course-builder-layout { padding: 0; margin: 0; }
-                .course-builder-main { width: 100%; background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-                .course-builder-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #e9ecef; }
+                .course-builder-main { width: 100%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 22px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
+                .course-builder-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0; }
                 .gap-2 { gap: 0.5rem !important; }
                 .me-1 { margin-right: 0.25rem !important; }
                 .ms-1 { margin-left: 0.25rem !important; }
@@ -928,6 +992,47 @@
                 .btn-close::before { content: "\00d7"; }
                 .form-select { display: block; width: 100%; height: calc(1.5em + .75rem + 2px); padding: .375rem .75rem; font-size: .875rem; color: #495057; background-color: #fff; border: 1px solid #ced4da; border-radius: .25rem; }
                 .form-select-sm { height: calc(1.5em + .5rem + 2px); padding: .25rem .5rem; font-size: .8125rem; }
+
+                /* Unified Create Course with AI native card */
+                .mz-ai-unified-card { border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
+                .mz-ai-unified-card > .card-header { background: #f8fafc; border-bottom: 1px solid #e2e8f0; border-radius: 10px 10px 0 0; min-height: auto; }
+                .mz-ai-icon-badge { width: 32px; height: 32px; border-radius: 8px; background: #eff6ff; color: #2563eb; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+                .mz-ai-mode-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+                .mz-ai-pill { border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; }
+                .mz-ai-pill:hover { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; }
+                .mz-ai-pill.is-active { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+                .mz-ai-preview-box { border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; padding: 12px 14px; font-size: 13px; color: #1e293b; max-height: 280px; overflow-y: auto; }
+
+                /* Clean, crisp, always-visible CUD buttons for Topics & Lessons */
+                .topic-card { border: 1px solid #cbd5e1 !important; border-radius: 10px !important; background: #ffffff !important; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); margin-bottom: 14px; }
+                .topic-header { background: #f8fafc !important; border-bottom: 1px solid #e2e8f0; border-radius: 10px 10px 0 0; padding: 10px 14px !important; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+                .topic-drag-handle { color: #64748b; padding: 4px 6px; border-radius: 6px; cursor: move; display: inline-flex; align-items: center; justify-content: center; }
+                .topic-drag-handle:hover { background: #e2e8f0; color: #0f172a; }
+                .topic-actions, .content-item-actions { display: inline-flex !important; align-items: center; gap: 6px !important; flex-shrink: 0; }
+                .topic-action-btn, .lesson-cud-btn {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    gap: 5px !important;
+                    padding: 5px 10px !important;
+                    font-size: 12px !important;
+                    font-weight: 600 !important;
+                    line-height: 1.2 !important;
+                    border-radius: 6px !important;
+                    border: 1px solid #cbd5e1 !important;
+                    background: #ffffff !important;
+                    color: #334155 !important;
+                    cursor: pointer !important;
+                    transition: all 0.15s ease !important;
+                    white-space: nowrap !important;
+                }
+                .topic-action-btn i, .lesson-cud-btn i { font-size: 12px !important; display: inline-block !important; opacity: 1 !important; }
+                .topic-action-btn.btn-copy:hover, .lesson-cud-btn.btn-edit:hover { background: #eff6ff !important; border-color: #3b82f6 !important; color: #1d4ed8 !important; }
+                .lesson-cud-btn.btn-edit.is-expanded { background: #eff6ff !important; border-color: #93c5fd !important; color: #1d4ed8 !important; }
+                .topic-action-btn.btn-delete, .lesson-cud-btn.btn-delete { border-color: #fecaca !important; color: #dc2626 !important; background: #fff5f5 !important; }
+                .topic-action-btn.btn-delete:hover, .lesson-cud-btn.btn-delete:hover { background: #dc2626 !important; border-color: #dc2626 !important; color: #ffffff !important; }
+                .topic-action-btn.btn-toggle:hover { background: #0f172a !important; border-color: #0f172a !important; color: #ffffff !important; }
+                .mz-cud-icon-btn { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
             </style>
         @endif
         <style>
@@ -1026,34 +1131,57 @@
                     });
                 }
 
-                // AI Description Generation
+                // Collect rich live course context so Wolinet AI understands the title, domain & language
+                window.getBuilderCourseAiContext = function () {
+                    const title = (document.querySelector('input[name="title"]')?.value || '').trim();
+                    const catSel = document.getElementById('course_category_id');
+                    const catRaw = catSel && catSel.selectedIndex > 0 ? catSel.options[catSel.selectedIndex].text.trim() : '';
+                    let category = catRaw;
+                    let subcategory = '';
+                    if (catRaw.includes('›')) {
+                        const parts = catRaw.replace(/^[\s↳]+/, '').split('›').map(s => s.trim());
+                        category = parts[0] || '';
+                        subcategory = parts[1] || '';
+                    }
+                    const langSel = document.getElementById('course_language_id');
+                    const language = langSel && langSel.selectedIndex > 0 ? langSel.options[langSel.selectedIndex].text.trim() : '';
+                    const difficulty = (document.querySelector('select[name="difficulty"]')?.value || '').trim();
+                    const existingDescription = window.quillEditor
+                        ? (window.quillEditor.root.innerText || '').trim()
+                        : (document.querySelector('textarea[name="description"]')?.value || '').trim();
+                    const topicTitles = (typeof topics !== 'undefined' && Array.isArray(topics))
+                        ? topics.map(t => (t && t.title ? String(t.title).trim() : '')).filter(Boolean)
+                        : [];
+
+                    return { title, category, subcategory, language, difficulty, existingDescription, topics: topicTitles };
+                };
+
+                // AI Description Generation (title-aware, domain-specific)
                 const generateBtn = document.getElementById('generateDescriptionBtn');
                 if (generateBtn) {
                     generateBtn.addEventListener('click', function () {
+                        const ctx = window.getBuilderCourseAiContext();
                         const titleInput = document.querySelector('input[name="title"]');
-                        const title = titleInput.value.trim();
 
-                        if (!title) {
-                            alert('Please enter a course title first.');
-                            titleInput.focus();
+                        if (!ctx.title) {
+                            alert('Please enter a course title first so AI understands your course topic.');
+                            titleInput?.focus();
                             return;
                         }
 
-                        // Show button loading state
                         const originalText = generateBtn.innerHTML;
-                        generateBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+                        generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Analyzing title...';
                         generateBtn.disabled = true;
 
-                        // Show editor loading overlay
                         const editorWrapper = document.querySelector('.rich-editor-wrapper');
                         let overlay = editorWrapper.querySelector('.rich-editor-loading-overlay');
                         if (!overlay) {
                             overlay = document.createElement('div');
                             overlay.className = 'rich-editor-loading-overlay';
                             overlay.innerHTML = `
-                                                                        <div class="ai-spinner"></div>
-                                                                        <div class="ai-loading-text">Generating Description with AI...</div>
-                                                                    `;
+                                <div class="ai-spinner"></div>
+                                <div class="ai-loading-text">Writing a unique description for this course...</div>
+                            `;
                             editorWrapper.appendChild(overlay);
                         }
                         overlay.style.display = 'flex';
@@ -1067,41 +1195,49 @@
                                 'X-Requested-With': 'XMLHttpRequest',
                                 'Accept': 'application/json'
                             },
-                            body: JSON.stringify({ title: title })
+                            body: JSON.stringify({
+                                title: ctx.title,
+                                category: ctx.category || null,
+                                subcategory: ctx.subcategory || null,
+                                language: ctx.language || null,
+                                difficulty: ctx.difficulty || null,
+                                existing_description: ctx.existingDescription || null,
+                                topics: ctx.topics
+                            })
                         })
-                            .then(response => response.json())
+                            .then(async response => {
+                                const data = await response.json().catch(() => ({}));
+                                if (!response.ok || !data.success) {
+                                    throw new Error(data.message || 'Failed to generate description.');
+                                }
+                                return data;
+                            })
                             .then(data => {
-                                if (data.success) {
-                                    // Update Quill editor
-                                    if (window.quillEditor) {
-                                        // Use Quill API to set content
-                                        window.quillEditor.clipboard.dangerouslyPasteHTML(data.description);
-                                    } else {
-                                        // Fallback to DOM manipulation
-                                        const quill = document.querySelector('.ql-editor');
-                                        if (quill) {
-                                            quill.innerHTML = data.description;
-                                        }
-                                    }
-
-                                    // Update textarea
-                                    const textarea = document.querySelector('textarea[name="description"]');
-                                    if (textarea) {
-                                        textarea.value = data.description;
-                                    }
+                                if (window.quillEditor) {
+                                    window.quillEditor.setText('');
+                                    window.quillEditor.clipboard.dangerouslyPasteHTML(data.description);
                                 } else {
-                                    alert(data.message || 'Failed to generate description.');
+                                    const quill = document.querySelector('.ql-editor');
+                                    if (quill) {
+                                        quill.innerHTML = data.description;
+                                    }
+                                }
+
+                                const textarea = document.querySelector('textarea[name="description"]');
+                                if (textarea) {
+                                    textarea.value = data.description;
+                                }
+                                if (typeof mzScheduleDraftSave === 'function') {
+                                    mzScheduleDraftSave();
                                 }
                             })
                             .catch(error => {
-                                console.error('Error:', error);
-                                alert('An error occurred while generating the description.');
+                                console.error('AI description error:', error);
+                                alert(error.message || 'An error occurred while generating the description.');
                             })
                             .finally(() => {
-                                // Reset button
                                 generateBtn.innerHTML = originalText;
                                 generateBtn.disabled = false;
-                                // Hide overlay
                                 if (overlay) {
                                     overlay.style.display = 'none';
                                 }
@@ -1225,7 +1361,7 @@
                                 <span class="mz-inst-name d-block">${mzEscapeHtml(picker.dataset.placeholder || 'None')}</span>
                                 <span class="mz-inst-email d-block">Leave unassigned</span>
                             </span>
-                            ${currentVal === '' ? '<i class="fa-solid fa-check text-primary small"></i>' : ''}
+                            ${currentVal === '' ? '<i class="fas fa-check text-primary small"></i>' : ''}
                         </button>
                     `);
                 }
@@ -1233,7 +1369,7 @@
                 if (visible.length === 0) {
                     itemsHtml.push(`
                         <div class="text-center text-muted py-3 px-2" style="font-size: 0.78rem;">
-                            <i class="fa-solid fa-user-slash d-block mb-1 opacity-50"></i>
+                            <i class="fas fa-user-slash d-block mb-1 opacity-50"></i>
                             No instructor matched "${mzEscapeHtml(rawQuery)}"
                         </div>
                     `);
@@ -1252,7 +1388,7 @@
                                     <span class="mz-inst-email d-block">${mzEscapeHtml(inst.email)}</span>
                                 </span>
                                 <span class="mz-inst-status ${inst.approved ? 'is-approved' : 'is-pending'}">${inst.approved ? 'Approved' : 'Pending'}</span>
-                                ${isSel ? '<i class="fa-solid fa-check text-primary small ms-1"></i>' : ''}
+                                ${isSel ? '<i class="fas fa-check text-primary small ms-1"></i>' : ''}
                             </button>
                         `);
                     });
@@ -1394,12 +1530,12 @@
                                     <span class="mz-inst-email d-block" data-slot="email">Search by name or email...</span>
                                 </span>
                                 <span class="mz-inst-actions">
-                                    <i class="fa-solid fa-chevron-down mz-inst-chevron"></i>
+                                    <i class="fas fa-chevron-down mz-inst-chevron"></i>
                                 </span>
                             </button>
                             <div class="mz-inst-menu">
                                 <div class="mz-inst-search-wrap">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <i class="fas fa-search"></i>
                                     <input type="text" class="mz-inst-search" placeholder="Search approved instructor..." oninput="renderInstructorPickerOptions(this.closest('.mz-inst-picker'), this.value)">
                                 </div>
                                 <div class="mz-inst-list"></div>
@@ -1421,7 +1557,7 @@
                     </div>
                     <div class="col-md-1 text-end">
                         <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Remove co-instructor" onclick="removeCoInstructorRow(this)">
-                            <i class="fa-solid fa-xmark"></i>
+                            <i class="fas fa-times"></i>
                         </button>
                     </div>
                 `;
@@ -1444,7 +1580,7 @@
                 row.innerHTML = `
                     <div class="d-flex justify-content-between gap-2 mb-1">
                         <input type="text" name="faqs[${faqIdx}][question]" class="form-control form-control-sm" placeholder="Question" value="${q.replace(/"/g, '&quot;')}">
-                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.faq-row').remove()"><i class="fa-solid fa-xmark"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="this.closest('.faq-row').remove()"><i class="fas fa-times"></i></button>
                     </div>
                     <textarea name="faqs[${faqIdx}][answer]" class="form-control form-control-sm" rows="2" placeholder="Answer">${a}</textarea>
                 `;
@@ -1452,196 +1588,286 @@
                 faqIdx++;
             }
 
-            let lastAiCourseDraft = null;
-            async function runAiCourseBuilder() {
-                const promptEl = document.getElementById('aiCoursePrompt');
-                const docEl = document.getElementById('aiCourseDoc');
-                const previewEl = document.getElementById('aiCoursePreview');
-                const applyBtn = document.getElementById('applyAiCourseBtn');
-                const prompt = promptEl?.value.trim();
-                if (!prompt) { alert('Enter a course prompt.'); return; }
-                const fd = new FormData();
-                fd.append('prompt', prompt);
-                if (docEl?.files?.[0]) fd.append('document', docEl.files[0]);
-                previewEl.innerHTML = '<div class="text-muted small"><i class="fa-solid fa-spinner fa-spin me-1"></i>Drafting full course...</div>';
-                try {
-                    const res = await fetch(window.courseBuilderRoutes.aiBuilder, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: { 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
-                        body: fd
-                    });
-                    const data = await res.json();
-                    if (!data.success || !data.draft) { previewEl.innerHTML = '<div class="text-danger small">Failed to draft course.</div>'; return; }
-                    lastAiCourseDraft = data.draft;
-                    previewEl.innerHTML = `
-                        <div class="border rounded p-2 bg-light small">
-                            <div><strong>Title:</strong> ${data.draft.title || ''}</div>
-                            <div class="mt-1"><strong>SEO Tags:</strong> ${data.draft.seo_tags || ''}</div>
-                            <div class="mt-1"><strong>Modules:</strong> ${(data.draft.topics || []).length}</div>
+            let lastUnifiedAiResult = null;
+
+            function escapeAiPreviewHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function refreshCreateCourseAiContextBadge() {
+                const summaryEl = document.getElementById('aiContextSummary');
+                if (!summaryEl || typeof window.getBuilderCourseAiContext !== 'function') return;
+                const ctx = window.getBuilderCourseAiContext();
+                const parts = [];
+                if (ctx.title) parts.push(`Title: "${ctx.title}"`);
+                if (ctx.category) parts.push(ctx.subcategory ? `${ctx.category} › ${ctx.subcategory}` : ctx.category);
+                if (ctx.language) parts.push(ctx.language);
+                if (ctx.difficulty) parts.push(ctx.difficulty);
+                summaryEl.textContent = parts.length
+                    ? parts.join(' • ')
+                    : 'Enter a Course Title or describe your topic below — Wolinet AI tailors output to your subject.';
+            }
+
+            function toggleCreateCourseAiCard(forceState) {
+                const card = document.getElementById('createCourseWithAiCard');
+                if (!card) return;
+                const willOpen = typeof forceState === 'boolean' ? forceState : card.style.display === 'none';
+                card.style.display = willOpen ? 'block' : 'none';
+                if (willOpen) {
+                    refreshCreateCourseAiContextBadge();
+                    const promptEl = document.getElementById('createCourseAiPrompt');
+                    const ctx = typeof window.getBuilderCourseAiContext === 'function' ? window.getBuilderCourseAiContext() : { title: '' };
+                    if (promptEl && !promptEl.value.trim() && ctx.title) {
+                        promptEl.value = ctx.title;
+                    }
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+
+            function selectCreateCourseAiMode(mode) {
+                const modeInput = document.getElementById('createCourseAiMode');
+                if (modeInput) modeInput.value = mode;
+                document.querySelectorAll('.mz-ai-pill').forEach(btn => {
+                    btn.classList.toggle('is-active', btn.getAttribute('data-ai-mode') === mode);
+                });
+                const applyBtn = document.getElementById('applyCreateCourseAiBtn');
+                if (applyBtn) applyBtn.disabled = true;
+                lastUnifiedAiResult = null;
+            }
+
+            function renderUnifiedAiPreview(mode, data) {
+                if (mode === 'full_course') {
+                    const topicsList = (data.topics || []).map((t, idx) =>
+                        `<li><strong>${escapeAiPreviewHtml(t.title || ('Module ' + (idx + 1)))}</strong> (${(t.lessons || []).length} lessons)</li>`
+                    ).join('');
+                    return `
+                        <div class="mz-ai-preview-box">
+                            <div class="font-weight-bold mb-1">${escapeAiPreviewHtml(data.title || '')}</div>
+                            ${data.subtitle ? `<div class="text-muted small mb-2">${escapeAiPreviewHtml(data.subtitle)}</div>` : ''}
+                            ${topicsList ? `<div class="small font-weight-bold mb-1">Curriculum (${(data.topics || []).length} modules):</div><ul class="pl-3 mb-2 small">${topicsList}</ul>` : ''}
+                            ${data.seo_tags ? `<div class="small text-muted"><strong>Tags:</strong> ${escapeAiPreviewHtml(data.seo_tags)}</div>` : ''}
                         </div>`;
-                    applyBtn.disabled = false;
-                } catch (e) {
-                    previewEl.innerHTML = '<div class="text-danger small">Error connecting to AI Course Builder.</div>';
                 }
+
+                if (mode === 'outline') {
+                    const items = (data.topics || []).map((t, idx) => {
+                        const lessons = (t.lessons || []).map(l => `<li>${escapeAiPreviewHtml(l.title)} (${l.duration_minutes || 10}m)</li>`).join('');
+                        return `<div class="mb-2"><strong>${idx + 1}. ${escapeAiPreviewHtml(t.title)}</strong><ul class="pl-3 mb-0 small">${lessons}</ul></div>`;
+                    }).join('');
+                    return `<div class="mz-ai-preview-box">${items || 'Outline generated.'}</div>`;
+                }
+
+                if (mode === 'faqs') {
+                    const items = (data.faqs || []).map(f =>
+                        `<div class="mb-2"><strong>Q: ${escapeAiPreviewHtml(f.question)}</strong><div class="small text-muted">${escapeAiPreviewHtml(f.answer)}</div></div>`
+                    ).join('');
+                    return `<div class="mz-ai-preview-box">${items || 'FAQs generated.'}</div>`;
+                }
+
+                if (mode === 'marketing_copy') {
+                    return `
+                        <div class="mz-ai-preview-box small">
+                            ${data.seo_title ? `<div class="mb-1"><strong>SEO Title:</strong> ${escapeAiPreviewHtml(data.seo_title)}</div>` : ''}
+                            ${data.seo_description ? `<div class="mb-1"><strong>SEO Description:</strong> ${escapeAiPreviewHtml(data.seo_description)}</div>` : ''}
+                            ${data.seo_tags ? `<div class="mb-1"><strong>SEO Tags:</strong> ${escapeAiPreviewHtml(data.seo_tags)}</div>` : ''}
+                            ${data.social ? `<div class="mt-2"><strong>Social Post:</strong><div class="text-muted">${escapeAiPreviewHtml(data.social)}</div></div>` : ''}
+                        </div>`;
+                }
+
+                if (mode === 'slide_deck_outline') {
+                    const slides = (data.slides || []).map(s =>
+                        `<div class="mb-2"><strong>Slide ${escapeAiPreviewHtml(s.slide_number)}: ${escapeAiPreviewHtml(s.headline)}</strong><ul class="pl-3 mb-0 small">${(s.talking_points || []).map(p => `<li>${escapeAiPreviewHtml(p)}</li>`).join('')}</ul></div>`
+                    ).join('');
+                    return `<div class="mz-ai-preview-box">${slides || 'Slide outline generated.'}</div>`;
+                }
+
+                if (mode === 'lesson_text' || mode === 'learning_materials') {
+                    const bodyText = data.content_text || data.reading_notes || data.summary || '';
+                    return `
+                        <div class="mz-ai-preview-box">
+                            <div class="font-weight-bold mb-1">${escapeAiPreviewHtml(data.title || '')}</div>
+                            <div class="small">${bodyText}</div>
+                        </div>`;
+                }
+
+                return `<div class="mz-ai-preview-box"><pre class="mb-0 small">${escapeAiPreviewHtml(JSON.stringify(data, null, 2))}</pre></div>`;
             }
 
-            function applyAiCourseDraft() {
-                if (!lastAiCourseDraft) return;
-                const d = lastAiCourseDraft;
-                const titleInput = document.querySelector('input[name="title"]');
-                if (titleInput && d.title) titleInput.value = d.title;
-                if (window.quillEditor && d.description) window.quillEditor.root.innerHTML = d.description;
-                const descArea = document.querySelector('textarea[name="description"]');
-                if (descArea && d.description) descArea.value = d.description;
-                const reqArea = document.querySelector('textarea[name="requirements"]');
-                if (reqArea && Array.isArray(d.requirements)) reqArea.value = d.requirements.join('\n');
-                const objArea = document.querySelector('textarea[name="objectives"]');
-                if (objArea && Array.isArray(d.outcomes)) objArea.value = d.outcomes.join('\n');
-                if (document.getElementById('seo_title_input') && d.seo_title) document.getElementById('seo_title_input').value = d.seo_title;
-                if (document.getElementById('seo_description_input') && d.seo_description) document.getElementById('seo_description_input').value = d.seo_description;
-                if (document.getElementById('seo_tags_input') && d.seo_tags) document.getElementById('seo_tags_input').value = d.seo_tags;
-                if (document.getElementById('course_tags_input') && d.seo_tags) document.getElementById('course_tags_input').value = d.seo_tags;
-                if (Array.isArray(d.topics) && typeof topics !== 'undefined') {
-                    d.topics.forEach(t => {
-                        topics.push({
-                            id: null,
-                            title: t.title || 'Module',
-                            description: t.description || '',
-                            lessons: (t.lessons || []).map(l => ({
-                                id: null,
-                                title: l.title || 'Lesson',
-                                description: l.content_text || '',
-                                video_type: 'url',
-                                video_url: '',
-                                duration: (l.duration_minutes || 10) + 'm',
-                                is_preview: !!l.is_preview,
-                                is_live: false
-                            }))
-                        });
-                    });
-                    if (typeof renderTopics === 'function') renderTopics();
-                    else if (typeof renderCurriculum === 'function') renderCurriculum();
-                }
-                closeBuilderModal('aiCourseBuilderModal');
-            }
+            async function runCreateCourseWithAi() {
+                const mode = document.getElementById('createCourseAiMode')?.value || 'full_course';
+                const promptEl = document.getElementById('createCourseAiPrompt');
+                const docEl = document.getElementById('createCourseAiDoc');
+                const previewEl = document.getElementById('createCourseAiPreview');
+                const statusEl = document.getElementById('createCourseAiStatus');
+                const runBtn = document.getElementById('runCreateCourseAiBtn');
+                const applyBtn = document.getElementById('applyCreateCourseAiBtn');
 
-            let lastAiStudioPayload = null;
-            async function runAiStudio() {
-                const mode = document.getElementById('aiStudioMode')?.value || 'outline';
-                const prompt = document.getElementById('aiStudioPrompt')?.value.trim();
-                const docEl = document.getElementById('aiStudioDoc');
-                const previewEl = document.getElementById('aiStudioPreview');
-                const applyBtn = document.getElementById('applyAiStudioBtn');
-                if (!prompt) { alert('Enter a prompt for AI Studio.'); return; }
+                const ctx = typeof window.getBuilderCourseAiContext === 'function' ? window.getBuilderCourseAiContext() : { title: '' };
+                const prompt = (promptEl?.value.trim()) || ctx.title;
+
+                if (!prompt) {
+                    alert('Enter a course title or topic prompt for AI.');
+                    promptEl?.focus();
+                    return;
+                }
+
                 const fd = new FormData();
-                fd.append('mode', mode);
                 fd.append('prompt', prompt);
+                if (ctx.title) fd.append('course_title', ctx.title);
+                if (ctx.category) fd.append('category', ctx.category);
+                if (ctx.subcategory) fd.append('subcategory', ctx.subcategory);
+                if (ctx.language) fd.append('language', ctx.language);
+                if (ctx.difficulty) fd.append('difficulty', ctx.difficulty);
                 if (docEl?.files?.[0]) fd.append('document', docEl.files[0]);
-                previewEl.innerHTML = '<div class="text-muted small"><i class="fa-solid fa-spinner fa-spin me-1"></i>Generating...</div>';
+
+                let endpoint = window.courseBuilderRoutes.aiBuilder;
+                if (mode !== 'full_course') {
+                    endpoint = window.courseBuilderRoutes.aiStudio;
+                    fd.append('mode', mode);
+                }
+
+                runBtn.disabled = true;
+                applyBtn.disabled = true;
+                statusEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1 text-primary"></i> Understanding course context &amp; drafting with Wolinet AI...';
+                previewEl.style.display = 'none';
+
                 try {
-                    const res = await fetch(window.courseBuilderRoutes.aiStudio, {
+                    const res = await fetch(endpoint, {
                         method: 'POST',
                         credentials: 'same-origin',
-                        headers: { 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                        headers: {
+                            'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        },
                         body: fd
                     });
-                    const data = await res.json();
-                    if (!data.success) { previewEl.innerHTML = '<div class="text-danger small">Generation failed.</div>'; return; }
-                    lastAiStudioPayload = { mode, data: data.data };
-                    previewEl.innerHTML = `<pre class="bg-light p-2 rounded small mb-0" style="max-height:220px;overflow:auto;">${JSON.stringify(data.data, null, 2)}</pre>`;
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.message || 'Wolinet AI could not complete this request.');
+                    }
+
+                    const payload = mode === 'full_course' ? data.draft : data.data;
+                    lastUnifiedAiResult = { mode, data: payload };
+                    previewEl.innerHTML = renderUnifiedAiPreview(mode, payload);
+                    previewEl.style.display = 'block';
+                    statusEl.innerHTML = '<span class="text-success"><i class="fas fa-check-circle mr-1"></i> Ready — review and click Apply to Course.</span>';
                     applyBtn.disabled = false;
                 } catch (e) {
-                    previewEl.innerHTML = '<div class="text-danger small">Error calling AI Studio.</div>';
+                    statusEl.innerHTML = `<span class="text-danger"><i class="fas fa-exclamation-circle mr-1"></i> ${escapeAiPreviewHtml(e.message || 'Error connecting to Wolinet AI.')}</span>`;
+                } finally {
+                    runBtn.disabled = false;
                 }
             }
 
-            function applyAiStudio() {
-                if (!lastAiStudioPayload) return;
-                const { mode, data } = lastAiStudioPayload;
-                if (mode === 'faqs' && Array.isArray(data.faqs)) {
+            function applyCreateCourseWithAi() {
+                if (!lastUnifiedAiResult) return;
+                const { mode, data } = lastUnifiedAiResult;
+
+                if (mode === 'full_course') {
+                    const titleInput = document.querySelector('input[name="title"]');
+                    if (titleInput && data.title) titleInput.value = data.title;
+                    if (window.quillEditor && data.description) {
+                        window.quillEditor.setText('');
+                        window.quillEditor.clipboard.dangerouslyPasteHTML(data.description);
+                    }
+                    const descArea = document.querySelector('textarea[name="description"]');
+                    if (descArea && data.description) descArea.value = data.description;
+                    const reqArea = document.querySelector('textarea[name="requirements"]');
+                    if (reqArea && Array.isArray(data.requirements)) reqArea.value = data.requirements.join('\n');
+                    const objArea = document.querySelector('textarea[name="objectives"]');
+                    if (objArea && Array.isArray(data.outcomes)) objArea.value = data.outcomes.join('\n');
+                    if (document.getElementById('seo_title_input') && data.seo_title) document.getElementById('seo_title_input').value = data.seo_title;
+                    if (document.getElementById('seo_description_input') && data.seo_description) document.getElementById('seo_description_input').value = data.seo_description;
+                    if (document.getElementById('seo_tags_input') && data.seo_tags) document.getElementById('seo_tags_input').value = data.seo_tags;
+                    if (document.getElementById('course_tags_input') && data.seo_tags) document.getElementById('course_tags_input').value = data.seo_tags;
+                    if (Array.isArray(data.topics) && typeof topics !== 'undefined') {
+                        data.topics.forEach((t, idx) => {
+                            const tid = Date.now() + idx;
+                            topics.push({
+                                id: tid,
+                                title: t.title || 'Module',
+                                description: t.description || '',
+                                is_free: idx === 0,
+                                price: '',
+                                lessons: (t.lessons || []).map((l, lIdx) => ({
+                                    id: tid * 100 + lIdx + 1,
+                                    title: l.title || 'Lesson',
+                                    description: l.content_text || '',
+                                    lesson_type: 'video',
+                                    video_type: 'vault',
+                                    video_url: '',
+                                    duration: Number(l.duration_minutes) || 10,
+                                    isPreview: !!l.is_preview,
+                                    isFree: !!l.is_preview,
+                                    is_live: false
+                                })),
+                                items: []
+                            });
+                        });
+                        if (typeof renderTopics === 'function') renderTopics();
+                    }
+                } else if (mode === 'faqs' && Array.isArray(data.faqs)) {
                     data.faqs.forEach(f => addFaqRow(f.question || '', f.answer || ''));
                 } else if (mode === 'marketing_copy') {
                     if (document.getElementById('seo_title_input') && data.seo_title) document.getElementById('seo_title_input').value = data.seo_title;
                     if (document.getElementById('seo_description_input') && data.seo_description) document.getElementById('seo_description_input').value = data.seo_description;
                     if (document.getElementById('seo_tags_input') && data.seo_tags) document.getElementById('seo_tags_input').value = data.seo_tags;
+                    if (document.getElementById('course_tags_input') && data.seo_tags) document.getElementById('course_tags_input').value = data.seo_tags;
                 } else if (mode === 'outline' && Array.isArray(data.topics) && typeof topics !== 'undefined') {
-                    data.topics.forEach(t => topics.push({
-                        id: null, title: t.title, description: t.description || '',
-                        lessons: (t.lessons || []).map(l => ({ id: null, title: l.title, description: '', video_type: 'url', video_url: '', duration: (l.duration_minutes || 10) + 'm', is_preview: !!l.is_preview, is_live: false }))
-                    }));
+                    data.topics.forEach((t, idx) => {
+                        const tid = Date.now() + idx;
+                        topics.push({
+                            id: tid,
+                            title: t.title || 'Module',
+                            description: t.description || '',
+                            is_free: false,
+                            price: '',
+                            lessons: (t.lessons || []).map((l, lIdx) => ({
+                                id: tid * 100 + lIdx + 1,
+                                title: l.title || 'Lesson',
+                                description: '',
+                                lesson_type: 'video',
+                                video_type: 'vault',
+                                video_url: '',
+                                duration: Number(l.duration_minutes) || 10,
+                                isPreview: !!l.is_preview,
+                                isFree: !!l.is_preview,
+                                is_live: false
+                            })),
+                            items: []
+                        });
+                    });
                     if (typeof renderTopics === 'function') renderTopics();
-                    else if (typeof renderCurriculum === 'function') renderCurriculum();
-                } else if (mode === 'lesson_text' && window.quillEditor && data.content_text) {
-                    window.quillEditor.root.innerHTML += data.content_text;
+                } else if ((mode === 'lesson_text' || mode === 'learning_materials') && window.quillEditor) {
+                    const htmlChunk = data.content_text || data.reading_notes || '';
+                    if (htmlChunk) {
+                        window.quillEditor.clipboard.dangerouslyPasteHTML(window.quillEditor.getLength(), htmlChunk);
+                        const descArea = document.querySelector('textarea[name="description"]');
+                        if (descArea) descArea.value = window.quillEditor.root.innerHTML;
+                    }
+                } else if (mode === 'slide_deck_outline' && window.quillEditor && Array.isArray(data.slides)) {
+                    const slidesHtml = '<h3>' + escapeAiPreviewHtml(data.title || 'Slide Outline') + '</h3><ul>'
+                        + data.slides.map(s => `<li><strong>Slide ${escapeAiPreviewHtml(s.slide_number)}: ${escapeAiPreviewHtml(s.headline)}</strong> — ${(s.talking_points || []).map(escapeAiPreviewHtml).join('; ')}</li>`).join('')
+                        + '</ul>';
+                    window.quillEditor.clipboard.dangerouslyPasteHTML(window.quillEditor.getLength(), slidesHtml);
+                    const descArea = document.querySelector('textarea[name="description"]');
+                    if (descArea) descArea.value = window.quillEditor.root.innerHTML;
                 }
-                closeBuilderModal('aiStudioModal');
+
+                if (typeof mzScheduleDraftSave === 'function') {
+                    mzScheduleDraftSave();
+                }
+
+                const statusEl = document.getElementById('createCourseAiStatus');
+                if (statusEl) {
+                    statusEl.innerHTML = '<span class="text-success"><i class="fas fa-check-circle mr-1"></i> Applied to your course!</span>';
+                }
             }
         </script>
-
-        <div class="modal fade" id="aiCourseBuilderModal" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header py-2">
-                        <h5 class="modal-title h6"><i class="fa-solid fa-wand-magic-sparkles text-primary me-1"></i>AI Course Builder (One-Prompt Full Course Draft)</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeBuilderModal('aiCourseBuilderModal')"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Course Prompt</label>
-                            <textarea id="aiCoursePrompt" class="form-control form-control-sm" rows="3" placeholder="Describe your course topic, target audience, and goals..."></textarea>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Optional Reference Document (.txt, .md, .csv)</label>
-                            <input type="file" id="aiCourseDoc" class="form-control form-control-sm" accept=".txt,.md,.csv,.html">
-                        </div>
-                        <div id="aiCoursePreview" class="mt-2"></div>
-                    </div>
-                    <div class="modal-footer py-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="runAiCourseBuilder()"><i class="fa-solid fa-sparkles me-1"></i>Generate Draft</button>
-                        <button type="button" class="btn btn-sm btn-primary" id="applyAiCourseBtn" disabled onclick="applyAiCourseDraft()">Apply Draft to Course</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="modal fade" id="aiStudioModal" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header py-2">
-                        <h5 class="modal-title h6"><i class="fa-solid fa-robot text-primary me-1"></i>AI Studio (Review Before Applying)</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeBuilderModal('aiStudioModal')"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="row g-2 mb-2">
-                            <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Studio Tool</label>
-                                <select id="aiStudioMode" class="form-select form-select-sm">
-                                    <option value="outline">Course Outline (Prompt / Doc)</option>
-                                    <option value="lesson_text">Lesson Text</option>
-                                    <option value="learning_materials">Topic Reading Materials & Notes</option>
-                                    <option value="slide_deck_outline">Presentation & Slide Outline</option>
-                                    <option value="faqs">Course FAQs</option>
-                                    <option value="marketing_copy">Marketing Copy &amp; SEO</option>
-                                </select>
-                            </div>
-                            <div class="col-md-8">
-                                <label class="form-label small fw-semibold">Optional Document (.txt, .md, .csv)</label>
-                                <input type="file" id="aiStudioDoc" class="form-control form-control-sm" accept=".txt,.md,.csv,.html">
-                            </div>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Prompt</label>
-                            <textarea id="aiStudioPrompt" class="form-control form-control-sm" rows="2" placeholder="What would you like AI Studio to draft?"></textarea>
-                        </div>
-                        <div id="aiStudioPreview" class="mt-2"></div>
-                    </div>
-                    <div class="modal-footer py-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="runAiStudio()"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Generate Preview</button>
-                        <button type="button" class="btn btn-sm btn-primary" id="applyAiStudioBtn" disabled onclick="applyAiStudio()">Apply to Builder</button>
-                    </div>
-                </div>
-            </div>
-        </div>
     @endpush
 @endsection

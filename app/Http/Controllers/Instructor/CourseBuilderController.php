@@ -12,6 +12,7 @@ use App\Models\CourseLanguage;
 use App\Models\CourseTopic;
 use App\Models\Lesson;
 use App\Models\MediaAsset;
+use App\Exceptions\WolinetException;
 use App\Services\FileUploadService;
 use App\Services\WolinetService;
 use App\Services\NotificationPreferenceService;
@@ -1006,51 +1007,44 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * Generate course description using AI
+     * Generate a unique, title-aware course description using Wolinet AI.
      *
      * @param \Illuminate\Http\Request $request
      * @param \App\Services\WolinetService $wolinetService
      * @return \Illuminate\Http\JsonResponse
      */
-    public function generateDescription(Request $request, WolinetService $wolinetService)
+    public function generateDescription(Request $request, WolinetService $wolinetService): JsonResponse
     {
         if (Auth::user()?->role !== 'admin') {
             abort(403, 'AI tools are restricted to Maarifazone Administration.');
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'category' => 'nullable|string|max:120',
+            'subcategory' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:80',
+            'difficulty' => 'nullable|string|max:60',
+            'existing_description' => 'nullable|string|max:4000',
+            'topics' => 'nullable|array|max:20',
+            'topics.*' => 'nullable|string|max:200',
         ]);
 
         try {
-            $prompt = "Write a comprehensive and engaging course description for a course titled '{$request->title}'. 
-                      The description should be structured with HTML tags suitable for a rich text editor.
-                      
-                      **Requirements:**
-                      1. **Structure:**
-                         - Start with a compelling **Introduction** (use <p>).
-                         - Include a **What You Will Learn** section with a bulleted list (<ul><li>...</li></ul>).
-                         - Include a **Target Audience** section (use <p>).
-                         - End with a **Conclusion** or call to action (use <p>).
-                      2. **Formatting:**
-                         - Use <h2> for section headings.
-                         - Use <strong> for emphasis.
-                         - Do NOT use markdown code blocks (like ```html ... ```). Return raw HTML only.
-                      3. **Tone:** Professional, encouraging, and informative.
-                      4. **Length:** detailed enough to sell the course (approx. 300-500 words).";
-
-            $description = $wolinetService->generateContent($prompt);
-
-            // Clean up any potential markdown code blocks if the AI still includes them
-            $description = preg_replace('/^```html\s*|\s*```$/', '', trim($description));
-            // Also remove just ``` if it appears
-            $description = preg_replace('/^```\s*|\s*```$/', '', trim($description));
+            $description = $wolinetService->generateCourseDescription($validated);
 
             return response()->json([
                 'success' => true,
                 'description' => $description,
             ]);
-        } catch (\Exception $e) {
+        } catch (WolinetException $e) {
+            $status = $e->statusCode >= 400 && $e->statusCode < 600 ? $e->statusCode : 503;
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], $status);
+        } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to generate description: ' . $e->getMessage(),
@@ -1059,7 +1053,7 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * AI Course Builder: one prompt (and optional document) drafts full course + curriculum.
+     * Create Course with AI: one prompt (and optional document/context) drafts full course + curriculum.
      */
     public function aiCourseBuilder(Request $request, WolinetService $wolinetService): JsonResponse
     {
@@ -1067,8 +1061,13 @@ class CourseBuilderController extends Controller
             abort(403, 'AI tools are restricted to Maarifazone Administration.');
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'prompt' => 'required|string|max:2000',
+            'course_title' => 'nullable|string|max:255',
+            'category' => 'nullable|string|max:120',
+            'subcategory' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:80',
+            'difficulty' => 'nullable|string|max:60',
             'document' => 'nullable|file|mimes:txt,md,csv,html,json|max:2048',
         ]);
 
@@ -1077,17 +1076,32 @@ class CourseBuilderController extends Controller
             $docText = @file_get_contents($request->file('document')->getRealPath()) ?: null;
         }
 
-        $result = $wolinetService->draftFullCourse($request->input('prompt'), $docText);
+        try {
+            $result = $wolinetService->draftFullCourse($validated['prompt'], $docText, [
+                'course_title' => $validated['course_title'] ?? null,
+                'category' => $validated['category'] ?? null,
+                'subcategory' => $validated['subcategory'] ?? null,
+                'language' => $validated['language'] ?? null,
+                'difficulty' => $validated['difficulty'] ?? null,
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'source' => $result['source'],
-            'draft' => $result['data'],
-        ]);
+            return response()->json([
+                'success' => true,
+                'source' => $result['source'],
+                'draft' => $result['data'],
+            ]);
+        } catch (WolinetException $e) {
+            $status = $e->statusCode >= 400 && $e->statusCode < 600 ? $e->statusCode : 503;
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], $status);
+        }
     }
 
     /**
-     * AI Studio: outline, lesson_text, learning_materials, slide_deck_outline, faqs, marketing_copy.
+     * Create Course with AI (focused modes): outline, lesson_text, learning_materials, slide_deck_outline, faqs, marketing_copy.
      */
     public function aiStudio(Request $request, WolinetService $wolinetService): JsonResponse
     {
@@ -1095,10 +1109,13 @@ class CourseBuilderController extends Controller
             abort(403, 'AI tools are restricted to Maarifazone Administration.');
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'mode' => 'required|in:outline,lesson_text,learning_materials,slide_deck_outline,faqs,marketing_copy',
             'prompt' => 'required|string|max:2000',
             'course_title' => 'nullable|string|max:255',
+            'category' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:80',
+            'difficulty' => 'nullable|string|max:60',
             'document' => 'nullable|file|mimes:txt,md,csv,html,json|max:2048',
         ]);
 
@@ -1107,17 +1124,29 @@ class CourseBuilderController extends Controller
             $docText = @file_get_contents($request->file('document')->getRealPath()) ?: null;
         }
 
-        $result = $wolinetService->generateStudioContent($request->input('mode'), $request->input('prompt'), [
-            'course_title' => $request->input('course_title'),
-            'document_text' => $docText,
-        ]);
+        try {
+            $result = $wolinetService->generateStudioContent($validated['mode'], $validated['prompt'], [
+                'course_title' => $validated['course_title'] ?? null,
+                'category' => $validated['category'] ?? null,
+                'language' => $validated['language'] ?? null,
+                'difficulty' => $validated['difficulty'] ?? null,
+                'document_text' => $docText,
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'mode' => $request->input('mode'),
-            'source' => $result['source'],
-            'data' => $result['data'],
-        ]);
+            return response()->json([
+                'success' => true,
+                'mode' => $validated['mode'],
+                'source' => $result['source'],
+                'data' => $result['data'],
+            ]);
+        } catch (WolinetException $e) {
+            $status = $e->statusCode >= 400 && $e->statusCode < 600 ? $e->statusCode : 503;
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], $status);
+        }
     }
 
     /**

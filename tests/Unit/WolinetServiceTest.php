@@ -66,7 +66,99 @@ class WolinetServiceTest extends TestCase
                 && $request['temperature'] === 0.2
                 && $request['max_tokens'] === 128
                 && $request['messages'][0]['role'] === 'system'
+                && str_contains($request['messages'][0]['content'], 'Maarifa23 AI')
+                && str_contains($request['messages'][0]['content'], 'Be concise.')
                 && $request['messages'][1]['role'] === 'user';
+        });
+    }
+
+    public function test_chat_sanitizes_ds_safety_chinese_moderation_tags_and_vendor_leaks(): void
+    {
+        $leakedSafetyReply = "Hello! 👋 Welcome to Maarifa23.<ds_safety>[用户未成年]否\n[分类]其他\n[判定]用户仅发送问候语，未涉及任何政治或色情内容，属于正常社交开场。\n[规则]无</ds_safety>Safe How can I help you today?";
+        $leakedVendorReply = "**About the company:** DeepSeek (深度求索) is an AI company. Available through the DeepSeek app and website.";
+
+        Http::fake([
+            'https://lango.wolinet.com/v1/chat/completions' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => $leakedSafetyReply]]]], 200)
+                ->push(['choices' => [['message' => ['content' => $leakedVendorReply]]]], 200),
+        ]);
+
+        $service = new WolinetService();
+
+        $r1 = $service->chat('hello');
+        $this->assertStringNotContainsString('<ds_safety>', $r1['content']);
+        $this->assertStringNotContainsString('用户未成年', $r1['content']);
+        $this->assertStringNotContainsString('</ds_safety>', $r1['content']);
+        $this->assertStringNotContainsString('Safe ', $r1['content']);
+        $this->assertStringContainsString('Hello! 👋 Welcome to Maarifa23.', $r1['content']);
+        $this->assertStringContainsString('How can I help you today?', $r1['content']);
+
+        $r2 = $service->chat('who are you?');
+        $this->assertStringNotContainsString('DeepSeek', $r2['content']);
+        $this->assertStringNotContainsString('深度求索', $r2['content']);
+        $this->assertStringContainsString('Wolinet AI', $r2['content']);
+        $this->assertStringContainsString('Maarifa23 platform', $r2['content']);
+    }
+
+    public function test_stream_strips_ds_safety_blocks_across_chunks(): void
+    {
+        $sseBody = implode("\n", [
+            'data: {"choices":[{"delta":{"content":"Hello!"}}]}',
+            'data: {"choices":[{"delta":{"content":"<ds_safety>[分类]其他"}}]}',
+            'data: {"choices":[{"delta":{"content":"[规则]无</ds_safety>Safe"}}]}',
+            'data: {"choices":[{"delta":{"content":" Welcome!"}}]}',
+            'data: [DONE]',
+        ]);
+
+        Http::fake([
+            'https://lango.wolinet.com/v1/chat/completions' => Http::response(
+                $sseBody,
+                200,
+                ['Content-Type' => 'text/event-stream']
+            ),
+        ]);
+
+        $out = '';
+        $service = new WolinetService();
+        $service->stream('hello', function (string $delta) use (&$out): void {
+            $out .= $delta;
+        });
+
+        $this->assertSame('Hello! Welcome!', $out);
+        $this->assertStringNotContainsString('ds_safety', $out);
+        $this->assertStringNotContainsString('分类', $out);
+    }
+
+    public function test_generate_course_description_passes_title_and_context_and_never_uses_hardcoded_fallback(): void
+    {
+        Http::fake([
+            'https://lango.wolinet.com/v1/chat/completions' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => '<p>Jifunze mbinu halisi za gitaa la besi kuanzia mizani hadi groove za studio.</p>',
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $service = new WolinetService();
+        $html = $service->generateCourseDescription([
+            'title' => 'Jifunze Upigaji wa Bass Guitar',
+            'category' => 'Music Production',
+            'language' => 'Swahili',
+            'difficulty' => 'beginner',
+            'topics' => ['Muundo wa Bass Guitar', 'Mizani ya Msingi'],
+        ]);
+
+        $this->assertStringContainsString('gitaa la besi', $html);
+
+        Http::assertSent(function (Request $request) {
+            $userMsg = $request['messages'][1]['content'] ?? '';
+
+            return str_contains($userMsg, 'Jifunze Upigaji wa Bass Guitar')
+                && str_contains($userMsg, 'Music Production')
+                && str_contains($userMsg, 'Swahili')
+                && str_contains($userMsg, 'Muundo wa Bass Guitar');
         });
     }
 

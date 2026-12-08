@@ -184,5 +184,45 @@ class WolinetAiIntegrationTest extends TestCase
         $afterBlank = app(SettingsRepository::class)->get('ai.config', []);
         $this->assertSame('saved-admin-wolinet-key', $afterBlank['wolinet_api_key']);
     }
+
+    public function test_admin_course_builder_and_details_views_use_unified_ai_card_and_fa5_icons(): void
+    {
+        $admin = User::where('role', 'admin')->first()
+            ?? User::factory()->create(['role' => 'admin']);
+        $course = \App\Models\Course::first();
+
+        $createResp = $this->actingAs($admin)->get(route('admin.courses.create'));
+        $createResp->assertOk()
+            ->assertSee('Create Course with AI')
+            ->assertDontSee('aiCourseBuilderModal')
+            ->assertDontSee('aiStudioModal')
+            ->assertDontSee('fa-solid');
+
+        if ($course) {
+            $editResp = $this->actingAs($admin)->get(route('admin.courses.edit', $course->id));
+            $editResp->assertOk()
+                ->assertSee('Create Course with AI')
+                ->assertDontSee('fa-solid');
+
+            $showResp = $this->actingAs($admin)->get(route('admin.courses.show', $course->id));
+            $showResp->assertOk()
+                ->assertSee($course->title)
+                ->assertSee('mz-cd-card')
+                ->assertDontSee('fa-solid');
+        }
+    }
+
+    public function test_ai_course_builder_returns_honest_error_instead_of_hardcoded_template_when_unconfigured(): void
+    {
+        config(['wolinet.api_key' => null]);
+
+        $admin = User::where('role', 'admin')->first()
+            ?? User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.courses.ai-builder'), ['prompt' => 'Solar Energy Engineering'])
+            ->assertStatus(401)
+            ->assertJsonPath('success', false);
+    }
 }
 

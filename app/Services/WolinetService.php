@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Wolinet AI service — OpenAI-compatible client for chat completions, SSE streaming,
- * embeddings, browser search/fetch, image generation, and Maarifazone AI course tools.
+ * embeddings, browser search/fetch, image generation, and Maarifa23 AI course authoring.
  */
 class WolinetService
 {
@@ -75,6 +75,76 @@ class WolinetService
     }
 
     /**
+     * Core brand identity & clean-output guardrail injected into Wolinet AI chat requests.
+     */
+    public function defaultSystemPrompt(): string
+    {
+        return implode("\n", [
+            'You are Maarifa23 AI, powered by Wolinet AI — the official learning and course-authoring assistant on Maarifa23 (https://maarifa23.com).',
+            'Identity & Brand Rules:',
+            '- If asked who you are, what model you are, or who built you, state concisely that you are Maarifa23 AI, powered by Wolinet AI.',
+            '- Never mention, claim to be, or reference DeepSeek, OpenAI, Anthropic, Google, Meta, Qwen, or any third-party AI company, app, or website.',
+            'Output Quality & Safety Hygiene:',
+            '- Respond directly to the user in the exact language they write in (English or Swahili by default). Never emit unrequested Chinese text.',
+            '- Never output internal safety tags, moderation verdicts, XML/HTML scratchpad tags (such as <ds_safety>, <think>, <safety>, <reasoning>), or classification labels (such as [用户未成年], [分类], [判定], [规则], or stray "Safe" tokens).',
+            '- Provide helpful, original, domain-accurate, and concise answers.',
+        ]);
+    }
+
+    /**
+     * Strip leaked upstream safety/reasoning tags, Chinese moderation blocks, and third-party vendor self-references.
+     */
+    public function sanitizeOutput(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+
+        $clean = str_replace(["\r\n", "\r"], "\n", $text);
+
+        // 1. Remove paired internal safety / reasoning / thinking XML blocks (including glued trailing "Safe"/"Unsafe" tokens)
+        $clean = (string) preg_replace(
+            '/<(ds_safety|safety|moderation|think|thinking|reasoning|thought|analysis)\b[^>]*>.*?<\/\1>(?:\s*(?:Safe|Unsafe)\b)?/is',
+            ' ',
+            $clean
+        );
+
+        // 2. Remove any unclosed opening internal safety / reasoning tag to end of string
+        $clean = (string) preg_replace(
+            '/<(ds_safety|safety|moderation|think|thinking|reasoning|thought|analysis)\b[^>]*>.*$/is',
+            '',
+            $clean
+        );
+
+        // 3. Remove any stray closing internal tags + glued "Safe"/"Unsafe" token
+        $clean = (string) preg_replace(
+            '/<\/(?:ds_safety|safety|moderation|think|thinking|reasoning|thought|analysis)>(?:\s*(?:Safe|Unsafe)\b)?/i',
+            ' ',
+            $clean
+        );
+
+        // 4. Remove leaked Chinese moderation metadata lines (e.g. [用户未成年]否, [分类]其他, [判定]..., [规则]无)
+        $clean = (string) preg_replace(
+            '/^\s*\[(?:用户未成年|分类|判定|规则|安全|风险|标签|审核)\][^\n]*$/mu',
+            '',
+            $clean
+        );
+
+        // 5. Neutralize accidental third-party upstream vendor disclosures
+        $clean = (string) preg_replace('/\s*\(\s*深度求索\s*\)/u', '', $clean);
+        $clean = (string) preg_replace('/深度求索/u', 'Wolinet AI', $clean);
+        $clean = (string) preg_replace('/\bDeepSeek\s+(?:app\s+and\s+website|website|app)\b/i', 'Maarifa23 platform', $clean);
+        $clean = (string) preg_replace('/\bDeepSeek\b/i', 'Wolinet AI', $clean);
+
+        // 6. Clean up spacing artifacts created where inline tags were removed
+        $clean = (string) preg_replace('/[ \t]{2,}/', ' ', $clean);
+        $clean = (string) preg_replace('/ *\n */', "\n", $clean);
+        $clean = (string) preg_replace('/\n{3,}/', "\n\n", $clean);
+
+        return trim($clean);
+    }
+
+    /**
      * Send a single-turn chat completion request to Wolinet AI.
      *
      * @param  array<string, mixed>  $options
@@ -108,7 +178,10 @@ class WolinetService
      */
     public function chatMessages(array $messages, array $options = []): array
     {
-        $payload = $this->buildChatPayload($messages, $options, false);
+        $applyGuardrail = ($options['inject_guardrail'] ?? true) !== false;
+        $preparedMessages = $applyGuardrail ? $this->withBrandGuardrail($messages) : array_values($messages);
+
+        $payload = $this->buildChatPayload($preparedMessages, $options, false);
         $timeout = isset($options['timeout']) ? (int) $options['timeout'] : null;
 
         try {
@@ -123,7 +196,10 @@ class WolinetService
         }
 
         $data = $this->ensureSuccessful($response, '/chat/completions');
-        $content = (string) ($data['choices'][0]['message']['content'] ?? '');
+        $rawContent = (string) ($data['choices'][0]['message']['content'] ?? '');
+        $content = ($options['sanitize'] ?? true) !== false
+            ? $this->sanitizeOutput($rawContent)
+            : $rawContent;
 
         return [
             'content' => $content,
@@ -133,7 +209,7 @@ class WolinetService
     }
 
     /**
-     * Stream a chat completion via Server-Sent Events (SSE), invoking $onChunk for each content delta.
+     * Stream a chat completion via Server-Sent Events (SSE), invoking $onChunk for each clean content delta.
      *
      * @param  callable(string): void  $onChunk
      * @param  array<string, mixed>  $options
@@ -148,7 +224,10 @@ class WolinetService
             $messages[] = ['role' => 'user', 'content' => $prompt];
         }
 
-        $payload = $this->buildChatPayload($messages, $options, true);
+        $applyGuardrail = ($options['inject_guardrail'] ?? true) !== false;
+        $preparedMessages = $applyGuardrail ? $this->withBrandGuardrail($messages) : array_values($messages);
+
+        $payload = $this->buildChatPayload($preparedMessages, $options, true);
         $timeout = isset($options['timeout']) ? (int) $options['timeout'] : null;
 
         try {
@@ -171,6 +250,60 @@ class WolinetService
 
         $body = $response->toPsrResponse()->getBody();
         $buffer = '';
+        $pendingTagBuffer = '';
+        $insideBlockedTag = false;
+
+        $emitClean = function (string $delta) use ($onChunk, &$pendingTagBuffer, &$insideBlockedTag): void {
+            $pendingTagBuffer .= $delta;
+
+            if ($insideBlockedTag) {
+                if (preg_match('/<\/(?:ds_safety|safety|moderation|think|thinking|reasoning|thought|analysis)>(?:\s*(?:Safe|Unsafe)\b)?/i', $pendingTagBuffer, $m, PREG_OFFSET_CAPTURE)) {
+                    $afterPos = $m[0][1] + strlen($m[0][0]);
+                    $pendingTagBuffer = substr($pendingTagBuffer, $afterPos);
+                    $insideBlockedTag = false;
+                } else {
+                    return;
+                }
+            }
+
+            if (preg_match('/<(ds_safety|safety|moderation|think|thinking|reasoning|thought|analysis)\b/i', $pendingTagBuffer, $m, PREG_OFFSET_CAPTURE)) {
+                $before = substr($pendingTagBuffer, 0, $m[0][1]);
+                if ($before !== '') {
+                    $onChunk($this->sanitizeStreamPiece($before));
+                }
+                $pendingTagBuffer = substr($pendingTagBuffer, $m[0][1]);
+                $insideBlockedTag = true;
+
+                // Handle case where opening and closing tag arrived in the same chunk
+                if (preg_match('/<\/(?:ds_safety|safety|moderation|think|thinking|reasoning|thought|analysis)>(?:\s*(?:Safe|Unsafe)\b)?/i', $pendingTagBuffer, $endMatch, PREG_OFFSET_CAPTURE)) {
+                    $afterPos = $endMatch[0][1] + strlen($endMatch[0][0]);
+                    $remainder = substr($pendingTagBuffer, $afterPos);
+                    $pendingTagBuffer = '';
+                    $insideBlockedTag = false;
+                    if ($remainder !== '') {
+                        $onChunk($this->sanitizeStreamPiece($remainder));
+                    }
+                }
+
+                return;
+            }
+
+            // Hold a partial opening tag at the end of a chunk (e.g. "<ds_")
+            if (preg_match('/<[a-z_]{0,16}$/i', $pendingTagBuffer, $partial, PREG_OFFSET_CAPTURE)) {
+                $safePrefix = substr($pendingTagBuffer, 0, $partial[0][1]);
+                if ($safePrefix !== '') {
+                    $onChunk($this->sanitizeStreamPiece($safePrefix));
+                }
+                $pendingTagBuffer = substr($pendingTagBuffer, $partial[0][1]);
+
+                return;
+            }
+
+            if ($pendingTagBuffer !== '') {
+                $onChunk($this->sanitizeStreamPiece($pendingTagBuffer));
+                $pendingTagBuffer = '';
+            }
+        };
 
         while (! $body->eof()) {
             $chunk = $body->read(1024);
@@ -184,7 +317,14 @@ class WolinetService
                 $line = trim(substr($buffer, 0, $newlinePos));
                 $buffer = substr($buffer, $newlinePos + 1);
 
-                if ($this->processSseLine($line, $onChunk) === false) {
+                if ($this->processSseLine($line, $emitClean) === false) {
+                    if (! $insideBlockedTag && $pendingTagBuffer !== '') {
+                        $flushed = $this->sanitizeStreamPiece($pendingTagBuffer);
+                        if ($flushed !== '') {
+                            $onChunk($flushed);
+                        }
+                    }
+
                     return;
                 }
             }
@@ -192,7 +332,14 @@ class WolinetService
 
         $remaining = trim($buffer);
         if ($remaining !== '') {
-            $this->processSseLine($remaining, $onChunk);
+            $this->processSseLine($remaining, $emitClean);
+        }
+
+        if (! $insideBlockedTag && $pendingTagBuffer !== '') {
+            $flushed = $this->sanitizeStreamPiece($pendingTagBuffer);
+            if ($flushed !== '') {
+                $onChunk($flushed);
+            }
         }
     }
 
@@ -341,7 +488,7 @@ class WolinetService
     }
 
     /**
-     * Generate chat content with optional conversation history (Student AI Chat & Course description generator).
+     * Generate chat content with optional conversation history (Student AI Study Assistant).
      *
      * @param  array<int, object>  $history
      */
@@ -386,207 +533,351 @@ class WolinetService
     }
 
     /**
-     * Request structured JSON from Wolinet AI, falling back to a deterministic draft when unconfigured or offline.
+     * Generate a deeply tailored, title-aware HTML course description using real Wolinet AI intelligence.
+     * Analyzes the course title, category, language, difficulty, and existing curriculum so every course gets unique copy.
      *
+     * @param  array<string, mixed>  $context
+     */
+    public function generateCourseDescription(array $context): string
+    {
+        $title = trim((string) ($context['title'] ?? ''));
+        if ($title === '') {
+            throw new WolinetException('Please enter a course title before generating a description.', 400, 'validation');
+        }
+
+        $details = ["Course Title: {$title}"];
+        if (filled($context['category'] ?? null)) {
+            $details[] = 'Category: ' . trim((string) $context['category']);
+        }
+        if (filled($context['subcategory'] ?? null)) {
+            $details[] = 'Subcategory: ' . trim((string) $context['subcategory']);
+        }
+        if (filled($context['language'] ?? null)) {
+            $details[] = 'Course Language: ' . trim((string) $context['language']);
+        }
+        if (filled($context['difficulty'] ?? null)) {
+            $details[] = 'Difficulty Level: ' . trim((string) $context['difficulty']);
+        }
+        if (! empty($context['topics']) && is_array($context['topics'])) {
+            $topicNames = array_values(array_filter(array_map('trim', $context['topics'])));
+            if ($topicNames !== []) {
+                $details[] = 'Existing Curriculum Modules: ' . implode('; ', array_slice($topicNames, 0, 12));
+            }
+        }
+        if (filled($context['existing_description'] ?? null)) {
+            $excerpt = mb_substr(trim(strip_tags((string) $context['existing_description'])), 0, 500);
+            if ($excerpt !== '') {
+                $details[] = "Existing Notes to Improve/Expand: {$excerpt}";
+            }
+        }
+
+        $contextBlock = implode("\n", $details);
+
+        $prompt = <<<PROMPT
+Analyze the course details below carefully BEFORE writing a single word:
+{$contextBlock}
+
+Your task:
+1. First identify the exact subject domain, real-world techniques/tools/vocabulary unique to "{$title}", the intended learner level, and the language of the title (write naturally in Swahili if the title or language is Swahili; otherwise write in English).
+2. Write a genuinely original, compelling HTML course description tailored EXCLUSIVELY to "{$title}".
+3. NEVER use generic boilerplate templates or clichés like "In this comprehensive course...", "Master X with step-by-step lessons and measurable checkpoints", or copy-paste structure that could apply to any other course. Every sentence must reflect concrete skills, concepts, or practical outcomes specific to "{$title}".
+4. Use clean semantic HTML suitable for a rich text editor:
+   - Opening hook paragraph (<p>) anchored in the real craft/discipline of "{$title}".
+   - Concrete learning breakdown (<h3> + <ul><li>...</li></ul>) naming specific techniques, concepts, or projects from this exact subject.
+   - Who this course fits best (<p>) and what learners will be able to do after finishing (<p>).
+   - Use <strong> sparingly for key phrases.
+5. Output raw HTML ONLY — no markdown fences (```html), no preamble, no meta-commentary, and no internal tags.
+PROMPT;
+
+        $result = $this->chatMessages([
+            [
+                'role' => 'system',
+                'content' => $this->defaultSystemPrompt() . "\nYou are also a senior instructional designer who writes authentic, domain-specific course descriptions without generic filler.",
+            ],
+            [
+                'role' => 'user',
+                'content' => $prompt,
+            ],
+        ], [
+            'temperature' => 0.75,
+            'max_tokens' => 1400,
+            'inject_guardrail' => false,
+        ]);
+
+        $description = trim($result['content']);
+        $description = (string) preg_replace('/^```(?:html)?\s*|\s*```$/m', '', $description);
+        $description = trim($description);
+
+        if ($description === '') {
+            throw new WolinetException('Wolinet AI returned an empty course description. Please try again.', 502, 'retry');
+        }
+
+        return $description;
+    }
+
+    /**
+     * Request structured JSON from Wolinet AI.
+     * When $fallbackBuilder is null, throws WolinetException on failure instead of returning hardcoded templates.
+     *
+     * @param  array<string, mixed>  $options
      * @return array{source: string, data: array<string, mixed>}
      */
-    public function generateJson(string $prompt, callable $fallbackBuilder, int $maxOutputTokens = 4096): array
-    {
+    public function generateJson(
+        string $prompt,
+        ?callable $fallbackBuilder = null,
+        int $maxOutputTokens = 4096,
+        array $options = []
+    ): array {
         if (! $this->isConfigured()) {
-            return ['source' => 'template', 'data' => $fallbackBuilder()];
+            if ($fallbackBuilder !== null) {
+                return ['source' => 'template', 'data' => $fallbackBuilder()];
+            }
+
+            throw new WolinetException(
+                'Wolinet AI is not configured. Add your WOLINET_API_KEY in Admin → Settings → AI Configuration or .env.',
+                401,
+                'auth'
+            );
         }
 
         try {
             $result = $this->chatMessages([
                 [
                     'role' => 'system',
-                    'content' => 'You are an expert educational content architect. Respond with strictly valid JSON only — no markdown code fences or extra prose.',
+                    'content' => $this->defaultSystemPrompt()
+                        . "\nYou are an expert curriculum architect. Analyze the user's subject and title deeply and respond with strictly valid JSON only — no markdown code fences, no commentary, and no generic filler.",
                 ],
                 [
                     'role' => 'user',
                     'content' => $prompt,
                 ],
             ], [
-                'temperature' => 0.5,
+                'temperature' => $options['temperature'] ?? 0.65,
                 'max_tokens' => $maxOutputTokens,
-                'timeout' => min($this->timeout, 45),
+                'timeout' => min($this->timeout, 55),
+                'inject_guardrail' => false,
             ]);
 
-            $raw = $result['content'];
-            $cleaned = trim((string) preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $raw));
-            $decoded = json_decode($cleaned, true);
+            $decoded = $this->decodeJsonFromText($result['content']);
 
             if (is_array($decoded)) {
-                return ['source' => 'wolinet', 'data' => $decoded];
+                return [
+                    'source' => 'wolinet',
+                    'data' => $this->sanitizeArrayStrings($decoded),
+                ];
             }
 
-            Log::warning('Wolinet JSON generation returned non-JSON payload; using template fallback.');
+            Log::warning('Wolinet JSON generation returned non-JSON payload.');
+
+            if ($fallbackBuilder !== null) {
+                return ['source' => 'template', 'data' => $fallbackBuilder()];
+            }
+
+            throw new WolinetException(
+                'Wolinet AI returned a malformed response while drafting structured course content. Please retry.',
+                502,
+                'retry'
+            );
+        } catch (WolinetException $e) {
+            if ($fallbackBuilder !== null) {
+                Log::warning('Wolinet JSON generation fallback used', ['error' => $e->getMessage()]);
+
+                return ['source' => 'template', 'data' => $fallbackBuilder()];
+            }
+
+            throw $e;
         } catch (\Throwable $e) {
             Log::warning('Wolinet JSON generation exception', ['error' => $e->getMessage()]);
-        }
 
-        return ['source' => 'template', 'data' => $fallbackBuilder()];
+            if ($fallbackBuilder !== null) {
+                return ['source' => 'template', 'data' => $fallbackBuilder()];
+            }
+
+            throw new WolinetException('Wolinet AI request failed: ' . $e->getMessage(), 502, 'retry', '', $e);
+        }
     }
 
     /**
-     * AI Course Builder: one prompt drafts title, sales copy, outcomes, requirements, SEO tags, and full curriculum.
+     * Create Course with AI (Full Course Draft): drafts title, unique HTML sales copy,
+     * outcomes, requirements, SEO metadata, marketing copy, and full curriculum using live Wolinet AI.
      *
+     * @param  array<string, mixed>  $context
      * @return array{source: string, data: array<string, mixed>}
      */
-    public function draftFullCourse(string $prompt, ?string $documentText = null): array
+    public function draftFullCourse(string $prompt, ?string $documentText = null, array $context = []): array
     {
-        $topic = trim($prompt) ?: 'Modern Practical Mastery';
+        $topic = trim($prompt);
+        if ($topic === '' && filled($context['course_title'] ?? null)) {
+            $topic = trim((string) $context['course_title']);
+        }
+        if ($topic === '') {
+            throw new WolinetException('Please provide a course title or brief for AI to draft.', 400, 'validation');
+        }
+
+        $contextLines = [];
+        if (filled($context['course_title'] ?? null)) {
+            $contextLines[] = 'Current Course Title: ' . trim((string) $context['course_title']);
+        }
+        if (filled($context['category'] ?? null)) {
+            $contextLines[] = 'Category: ' . trim((string) $context['category']);
+        }
+        if (filled($context['subcategory'] ?? null)) {
+            $contextLines[] = 'Subcategory: ' . trim((string) $context['subcategory']);
+        }
+        if (filled($context['language'] ?? null)) {
+            $contextLines[] = 'Course Language: ' . trim((string) $context['language']);
+        }
+        if (filled($context['difficulty'] ?? null)) {
+            $contextLines[] = 'Difficulty Level: ' . trim((string) $context['difficulty']);
+        }
+        $contextBlock = $contextLines !== [] ? "\nCourse Context:\n" . implode("\n", $contextLines) : '';
         $docSnippet = $documentText ? "\n\nReference document excerpt:\n" . mb_substr(trim($documentText), 0, 6000) : '';
 
-        $aiPrompt = "You are an expert curriculum architect. Based on the following request{$docSnippet}, return a JSON object with keys: "
-            . 'title (string), subtitle (string), description (string, 2-3 paragraphs HTML-safe sales copy), '
-            . 'outcomes (array of 5 strings), requirements (array of 3 strings), '
+        $aiPrompt = "First analyze the exact course topic, language (write in Swahili if the prompt/title or language is Swahili; otherwise English), skill domain, and audience before drafting.{$contextBlock}{$docSnippet}\n\n"
+            . 'Return ONE valid JSON object with these exact keys (every value must be deeply specific to this subject — never generic filler): '
+            . 'title (string), subtitle (string), description (string: 2-3 rich, unique HTML paragraphs using <p>, <h3>, <ul><li>, <strong>), '
+            . 'outcomes (array of 4-5 concrete skill strings), requirements (array of 2-3 realistic prerequisite strings), '
             . 'seo_title (string), seo_description (string), seo_tags (comma-separated string), '
             . 'marketing_copy (object with email and social strings), '
-            . 'topics (array of 3-4 objects, each with title, description, lessons: array of objects with title, duration_minutes, is_preview (bool), content_text (string)). '
-            . "Request: {$topic}";
+            . 'topics (array of 3-5 topic objects, each with title, description, lessons: array of 2-4 objects with title, duration_minutes (int), is_preview (bool), content_text (string HTML summary)). '
+            . "\nBrief / Request: {$topic}";
 
-        return $this->generateJson($aiPrompt, function () use ($topic, $documentText) {
-            $cleanTitle = ucwords(mb_substr($topic, 0, 72));
-            $excerpt = $documentText ? ' Built from your uploaded reference material.' : '';
-
-            return [
-                'title' => $cleanTitle,
-                'subtitle' => "A structured, hands-on program on {$cleanTitle} from fundamentals to real-world execution.",
-                'description' => "<p>Master <strong>{$cleanTitle}</strong> with step-by-step lessons, guided practice, and measurable checkpoints.{$excerpt}</p><p>Designed for learners who want clear frameworks, practical templates, and immediate application.</p>",
-                'outcomes' => [
-                    "Explain core principles and architecture behind {$cleanTitle}",
-                    'Apply structured workflows to solve real-world scenarios',
-                    'Evaluate trade-offs, troubleshoot bottlenecks, and verify quality',
-                    'Build and present a complete capstone deliverable',
-                ],
-                'requirements' => [
-                    'Basic computer literacy and willingness to practice',
-                    'No prior advanced experience required; fundamentals are covered in Module 1',
-                ],
-                'seo_title' => "{$cleanTitle} — Complete Course & Practical Guide",
-                'seo_description' => "Learn {$cleanTitle} with structured video lessons, reading notes, and practical materials.",
-                'seo_tags' => strtolower(implode(', ', array_slice(preg_split('/\s+/', preg_replace('/[^a-zA-Z0-9\s]/', '', $cleanTitle)), 0, 6))) . ', online course, maarifazone',
-                'marketing_copy' => [
-                    'email' => "Subject: New Course Open — {$cleanTitle}\n\nReady to master {$cleanTitle}? Enroll today for step-by-step video lectures, reading notes, and downloadable templates.",
-                    'social' => "Launch alert: {$cleanTitle} is now live with interactive video lessons, articles, and downloadable resources. Start Module 1 free preview today!",
-                ],
-                'topics' => [
-                    [
-                        'title' => 'Module 1: Foundations & Core Mental Models',
-                        'description' => 'Establish terminology, setup, and core principles.',
-                        'lessons' => [
-                            ['title' => "Welcome & Roadmap for {$cleanTitle}", 'duration_minutes' => 8, 'is_preview' => true, 'content_text' => '<p>Course overview, learning milestones, and how to get the most from each module.</p>'],
-                            ['title' => 'Core Concepts & Key Terminology', 'duration_minutes' => 14, 'is_preview' => false, 'content_text' => '<p>Essential definitions and foundational patterns.</p>'],
-                        ],
-                    ],
-                    [
-                        'title' => 'Module 2: Practical Implementation',
-                        'description' => 'Step-by-step workflows and guided exercises.',
-                        'lessons' => [
-                            ['title' => 'Guided Walkthrough & Setup', 'duration_minutes' => 18, 'is_preview' => false, 'content_text' => '<p>Hands-on implementation steps with checkpoints.</p>'],
-                            ['title' => 'Common Pitfalls & Best Practices', 'duration_minutes' => 15, 'is_preview' => false, 'content_text' => '<p>How to avoid frequent mistakes and validate results.</p>'],
-                        ],
-                    ],
-                    [
-                        'title' => 'Module 3: Mastery & Capstone Review',
-                        'description' => 'Apply everything in a realistic scenario.',
-                        'lessons' => [
-                            ['title' => 'Capstone Brief & Evaluation Rubric', 'duration_minutes' => 12, 'is_preview' => false, 'content_text' => '<p>Capstone instructions and grading criteria.</p>'],
-                        ],
-                    ],
-                ],
-            ];
-        });
+        return $this->generateJson($aiPrompt, null, 4096, ['temperature' => 0.7]);
     }
 
     /**
-     * AI Studio: generate reviewable artifacts for curriculum, lessons, reading notes, slides, FAQs, or marketing copy.
+     * Create Course with AI (Focused Studio Tools): outline, lesson_text, learning_materials,
+     * slide_deck_outline, faqs, or marketing_copy using live Wolinet AI with zero hardcoded fallbacks.
      *
      * @param  array<string, mixed>  $context
      * @return array{source: string, data: array<string, mixed>}
      */
     public function generateStudioContent(string $mode, string $prompt, array $context = []): array
     {
-        $topic = trim($prompt) ?: ($context['course_title'] ?? 'Course Topic');
+        $topic = trim($prompt) ?: trim((string) ($context['course_title'] ?? ''));
+        if ($topic === '') {
+            throw new WolinetException('Please enter a prompt or course title first.', 400, 'validation');
+        }
+
         $docText = $context['document_text'] ?? null;
-        $docPart = $docText ? "\n\nUploaded Document Content:\n" . mb_substr((string) $docText, 0, 6000) : '';
+        $docPart = $docText ? "\n\nUploaded Reference Content:\n" . mb_substr((string) $docText, 0, 6000) : '';
+
+        $metaLines = [];
+        if (filled($context['course_title'] ?? null)) {
+            $metaLines[] = 'Course Title: ' . trim((string) $context['course_title']);
+        }
+        if (filled($context['category'] ?? null)) {
+            $metaLines[] = 'Category: ' . trim((string) $context['category']);
+        }
+        if (filled($context['language'] ?? null)) {
+            $metaLines[] = 'Language: ' . trim((string) $context['language']);
+        }
+        if (filled($context['difficulty'] ?? null)) {
+            $metaLines[] = 'Difficulty: ' . trim((string) $context['difficulty']);
+        }
+        $metaPart = $metaLines !== [] ? "\nCourse Context:\n" . implode("\n", $metaLines) : '';
 
         $instructions = match ($mode) {
-            'outline' => 'Return JSON { "topics": [ { "title": string, "description": string, "lessons": [ { "title": string, "duration_minutes": int, "is_preview": bool } ] } ] }.',
-            'lesson_text' => 'Return JSON { "title": string, "content_text": string (rich HTML), "key_takeaways": [string] }.',
+            'outline' => 'Return JSON { "topics": [ { "title": string, "description": string, "lessons": [ { "title": string, "duration_minutes": int, "is_preview": bool } ] } ] } with 3-5 domain-specific modules.',
+            'lesson_text' => 'Return JSON { "title": string, "content_text": string (rich, domain-specific HTML), "key_takeaways": [string] }.',
             'learning_materials' => 'Return JSON { "title": string, "summary": string, "reading_notes": string (rich HTML), "resource_checklist": [string] }.',
             'slide_deck_outline' => 'Return JSON { "title": string, "slides": [ { "slide_number": int, "headline": string, "talking_points": [string] } ] }.',
-            'faqs' => 'Return JSON { "faqs": [ { "question": string, "answer": string } ] } with 5 items.',
+            'faqs' => 'Return JSON { "faqs": [ { "question": string, "answer": string } ] } with 5 realistic, subject-specific questions and answers.',
             'marketing_copy' => 'Return JSON { "titles": [string, string, string], "seo_title": string, "seo_description": string, "seo_tags": string, "email": string, "social": string }.',
             default => 'Return JSON { "text": string }.',
         };
 
-        $fullPrompt = "AI Studio Mode: {$mode}. {$instructions}\nTopic/Prompt: {$topic}{$docPart}";
+        $fullPrompt = "Mode: {$mode}. Match the language of the course title/prompt (Swahili if Swahili, English if English). "
+            . "Produce authentic, subject-specific output — never generic boilerplate.\n{$instructions}{$metaPart}\nPrompt: {$topic}{$docPart}";
 
-        return $this->generateJson($fullPrompt, function () use ($mode, $topic) {
-            return match ($mode) {
-                'outline' => [
-                    'topics' => [
-                        ['title' => "Section 1: Introduction to {$topic}", 'description' => 'Core foundations', 'lessons' => [
-                            ['title' => "Overview of {$topic}", 'duration_minutes' => 10, 'is_preview' => true],
-                            ['title' => 'Key Principles & Setup', 'duration_minutes' => 15, 'is_preview' => false],
-                        ]],
-                        ['title' => "Section 2: Applied {$topic}", 'description' => 'Hands-on execution', 'lessons' => [
-                            ['title' => 'Practical Case Study', 'duration_minutes' => 20, 'is_preview' => false],
-                            ['title' => 'Review & Next Steps', 'duration_minutes' => 12, 'is_preview' => false],
-                        ]],
-                    ],
-                ],
-                'lesson_text' => [
-                    'title' => $topic,
-                    'content_text' => "<h3>{$topic}</h3><p>In this lesson, we break down the essential concepts behind <strong>{$topic}</strong> and walk through practical steps you can apply immediately.</p><ul><li>Understand the primary objective and constraints.</li><li>Follow the repeatable workflow checklist.</li><li>Verify your output against quality benchmarks.</li></ul>",
-                    'key_takeaways' => [
-                        "Core mechanism of {$topic}",
-                        'Step-by-step execution checklist',
-                        'Verification and troubleshooting tips',
-                    ],
-                ],
-                'learning_materials' => [
-                    'title' => "Reference Guide & Notes: {$topic}",
-                    'summary' => "Key theoretical principles, frameworks, and reference architecture for {$topic}.",
-                    'reading_notes' => "<p>This reference guide synthesizes core principles and architectural patterns for <strong>{$topic}</strong>.</p>",
-                    'resource_checklist' => [
-                        "Core architecture documentation for {$topic}",
-                        'Step-by-step implementation notes',
-                        'Best practices and troubleshooting checklist',
-                    ],
-                ],
-                'slide_deck_outline' => [
-                    'title' => "Slide Deck: Master {$topic}",
-                    'slides' => [
-                        ['slide_number' => 1, 'headline' => "Introduction to {$topic}", 'talking_points' => ['Welcome and objectives', 'Foundational terminology', 'Roadmap overview']],
-                        ['slide_number' => 2, 'headline' => 'Core Concepts & Mechanisms', 'talking_points' => ['How the workflow operates', 'Key inputs and outputs', 'Common misconceptions']],
-                        ['slide_number' => 3, 'headline' => 'Real-World Application & Review', 'talking_points' => ['Live scenario walkthrough', 'Measuring success', 'Recommended next modules']],
-                    ],
-                ],
-                'faqs' => [
-                    'faqs' => [
-                        ['question' => "Who is this {$topic} course designed for?", 'answer' => 'Learners seeking practical, step-by-step mastery from foundational concepts to real-world execution.'],
-                        ['question' => 'Do I get lifetime access and updates?', 'answer' => 'Yes, once enrolled you retain full access to all video lessons, notes, and downloadable materials.'],
-                        ['question' => 'What learning materials are provided?', 'answer' => 'Every topic includes video lectures, readable lecture notes, and downloadable PDF/PPT presentation materials.'],
-                    ],
-                ],
-                'marketing_copy' => [
-                    'titles' => [
-                        "{$topic}: Complete Practical Bootcamp",
-                        "Mastering {$topic} From First Principles",
-                        "Applied {$topic} for Real-World Results",
-                    ],
-                    'seo_title' => "{$topic} | Online Course & Maarifa",
-                    'seo_description' => "Build real-world skills in {$topic} with structured video lessons, reading notes, and downloadable materials.",
-                    'seo_tags' => strtolower($topic) . ', online learning, practical course, maarifazone',
-                    'email' => "Hi there,\n\nEnrollment is open for {$topic}. Inside you will find structured modules, video lectures, and downloadable templates.\n\nSee you inside!",
-                    'social' => "Level up your skills with {$topic} — hands-on video lessons, reading notes, and real-world materials. Enroll now!",
-                ],
-                default => ['text' => "Generated content for {$topic}."],
-            };
-        });
+        return $this->generateJson($fullPrompt, null, 4096, ['temperature' => 0.7]);
+    }
+
+    /**
+     * Prepend or merge the Maarifa23 / Wolinet AI identity & safety-hygiene guardrail into message turns.
+     *
+     * @param  array<int, array<string, mixed>>  $messages
+     * @return array<int, array<string, mixed>>
+     */
+    protected function withBrandGuardrail(array $messages): array
+    {
+        $messages = array_values($messages);
+        $guardrail = $this->defaultSystemPrompt();
+
+        if ($messages !== [] && ($messages[0]['role'] ?? null) === 'system') {
+            $existing = trim((string) ($messages[0]['content'] ?? ''));
+            if (! str_contains($existing, 'Maarifa23 AI')) {
+                $messages[0]['content'] = $guardrail . "\n\n" . $existing;
+            }
+
+            return $messages;
+        }
+
+        array_unshift($messages, [
+            'role' => 'system',
+            'content' => $guardrail,
+        ]);
+
+        return $messages;
+    }
+
+    /**
+     * Sanitize a single streamed delta piece without stripping intentional leading/trailing spaces between tokens.
+     */
+    protected function sanitizeStreamPiece(string $piece): string
+    {
+        $clean = (string) preg_replace('/\s*\(\s*深度求索\s*\)/u', '', $piece);
+        $clean = (string) preg_replace('/深度求索/u', 'Wolinet AI', $clean);
+        $clean = (string) preg_replace('/\bDeepSeek\s+(?:app\s+and\s+website|website|app)\b/i', 'Maarifa23 platform', $clean);
+        $clean = (string) preg_replace('/\bDeepSeek\b/i', 'Wolinet AI', $clean);
+
+        return $clean;
+    }
+
+    /**
+     * Robustly decode a JSON object/array from an AI response (stripping markdown fences or surrounding prose).
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function decodeJsonFromText(string $raw): ?array
+    {
+        $cleaned = trim((string) preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $raw));
+        $decoded = json_decode($cleaned, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        // Fallback extraction: locate outermost JSON object braces
+        $firstBrace = strpos($cleaned, '{');
+        $lastBrace = strrpos($cleaned, '}');
+        if ($firstBrace !== false && $lastBrace !== false && $lastBrace > $firstBrace) {
+            $slice = substr($cleaned, $firstBrace, $lastBrace - $firstBrace + 1);
+            $decoded = json_decode($slice, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Recursively sanitize all string leaf values in a decoded JSON structure.
+     *
+     * @param  array<mixed>  $data
+     * @return array<mixed>
+     */
+    protected function sanitizeArrayStrings(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (is_string($value)) {
+                $data[$key] = $this->sanitizeOutput($value);
+            } elseif (is_array($value)) {
+                $data[$key] = $this->sanitizeArrayStrings($value);
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -717,4 +1008,3 @@ class WolinetService
         return "{$parts['scheme']}://{$parts['host']}{$port}/health/liveliness";
     }
 }
-
