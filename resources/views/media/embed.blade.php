@@ -23,37 +23,11 @@
         .mz-embed-shell .vjs-big-play-button:hover { background: #f99f1e; color: #0f172a; transform: translate(-50%, -50%) scale(1.06); }
         .mz-embed-shell .vjs-play-progress, .mz-embed-shell .vjs-volume-level { background-color: #f99f1e; }
         .mz-embed-shell .vjs-control-bar { background: linear-gradient(0deg, rgba(11, 17, 32, 0.92) 0%, rgba(11, 17, 32, 0.45) 100%); height: 42px; }
-        .mz-embed-brand {
-            position: absolute; top: 12px; left: 14px; right: 14px; z-index: 10;
-            display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            pointer-events: none; transition: opacity .25s ease;
-        }
-        .mz-embed-shell.is-playing .mz-embed-brand { opacity: 0; }
-        .mz-embed-shell.is-playing:hover .mz-embed-brand { opacity: 1; }
-        .mz-embed-title {
-            color: #fff; font-size: 13px; font-weight: 600;
-            background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px);
-            padding: 6px 12px; border-radius: 999px;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72%;
-        }
-        .mz-embed-cta {
-            pointer-events: auto; text-decoration: none;
-            background: rgba(249, 159, 30, 0.95); color: #0f172a;
-            font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
-            white-space: nowrap;
-        }
-        .mz-embed-cta:hover { background: #fbbf24; }
     </style>
 </head>
 <body>
 <div class="mz-embed-shell" id="mzEmbedShell">
-    <div class="mz-embed-brand">
-        <span class="mz-embed-title">{{ $player['title'] }}</span>
-        <a href="{{ $player['course_url'] }}" target="_blank" rel="noopener" class="mz-embed-cta">
-            Watch on {{ $player['brand'] }}
-        </a>
-    </div>
-    <video id="mzEmbedVideo" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="metadata" playsinline
+    <video id="mzEmbedVideo" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5"
            @if(!empty($player['poster'])) poster="{{ $player['poster'] }}" @endif>
     </video>
 </div>
@@ -72,6 +46,8 @@
     const player = videojs('mzEmbedVideo', {
         controls: true,
         autoplay: shouldAutoplay,
+        playsinline: true,
+        nativeControlsForTouch: false,
         preload: 'auto',
         playbackRates: [0.75, 1, 1.25, 1.5, 2],
         html5: {

@@ -180,15 +180,6 @@
         gap: 10px;
         color: #ffffff;
     }
-    .maarifazone-cd-video-card__topbar-title {
-        font-size: 13.5px;
-        font-weight: 600;
-        color: #ffffff;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
     .maarifazone-cd-video-card__play-btn {
         position: absolute;
         top: 50%;
@@ -1139,6 +1130,19 @@
         height: 100% !important;
         font-family: inherit;
     }
+    .mz-inline-player-wrap.is-autostarting .vjs-big-play-button {
+        display: none !important;
+    }
+    #mzHeroPosterState.mz-native-preview-trigger {
+        cursor: pointer;
+    }
+    #mzHeroPosterState.mz-native-preview-trigger:hover .mz-play-emblem {
+        transform: translate(-50%, -50%) scale(1.07);
+        background: #f99f1e;
+        border-color: #f99f1e;
+        color: #0f172a;
+        box-shadow: 0 16px 40px rgba(249, 159, 30, 0.42);
+    }
     .mz-inline-player-wrap .vjs-play-progress,
     .mz-inline-player-wrap .vjs-volume-level {
         background-color: #f99f1e !important;
@@ -1463,17 +1467,22 @@
                              data-default-asset-uuid="{{ $heroAssetUuid }}"
                              data-default-config-url="{{ $heroConfigUrl }}">
                             <div class="maarifazone-cd-video-card" id="mzCourseHeroStage">
-                                <!-- Initial Poster Cover (swaps seamlessly into inline video when clicked) -->
-                                <div id="mzHeroPosterState" class="w-100 h-100 position-relative">
+                                <!-- Initial Poster Cover (clean thumbnail + native play icon; entire frame clickable for instant inline playback) -->
+                                <div id="mzHeroPosterState"
+                                     class="w-100 h-100 position-relative {{ $heroHasVideo ? 'mz-native-preview-trigger' : '' }}"
+                                     @if($heroHasVideo)
+                                         role="button"
+                                         tabindex="0"
+                                         data-asset-uuid="{{ $heroAssetUuid }}"
+                                         data-config-url="{{ $heroConfigUrl }}"
+                                         data-hls-url="{{ $heroHlsUrl }}"
+                                         data-stream-url="{{ $heroStreamUrl }}"
+                                         data-preview-title="{{ $heroPreviewTitle }}"
+                                         aria-label="Play"
+                                     @endif>
                                     <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" class="maarifazone-cd-video-card__img">
                                     <div class="maarifazone-cd-video-card__overlay">
                                         <div class="maarifazone-cd-video-card__topbar">
-                                            @if(!empty($course->instructor->avatar))
-                                                <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="maarifazone-cd-author-avatar">
-                                            @else
-                                                <span class="maarifazone-cd-author-initials">{{ $instructorInitials ?: 'IN' }}</span>
-                                            @endif
-                                            <span class="maarifazone-cd-video-card__topbar-title">{{ $course->title }}</span>
                                             <button type="button" class="mz-poster-share-btn" id="mzPosterShareBtn" title="Share" aria-label="Share">
                                                 <i class="fa-solid fa-share-nodes"></i>
                                             </button>
@@ -2168,24 +2177,10 @@
                     return fallback;
                 }
 
-                async function startInlinePreview(opts) {
-                    if (!playerWrap) return;
+                function mountInlinePlayerSync(meta, opts) {
+                    if (!playerWrap || (!meta.hls_url && !meta.stream_url)) return;
 
-                    const fallbackMeta = {
-                        uuid: opts.uuid || '',
-                        title: opts.title || heroCard?.dataset.courseTitle || 'Course Preview',
-                        hls_url: opts.hlsUrl || '',
-                        stream_url: opts.streamUrl || '',
-                        share_url: heroCard?.dataset.courseUrl || window.location.href,
-                        embed_url: '',
-                        can_embed: false,
-                        resolutions: [],
-                    };
-
-                    const meta = await fetchPlayerMeta(opts.configUrl, fallbackMeta);
                     activePlayerMeta = meta;
-
-                    if (!meta.hls_url && !meta.stream_url) return;
 
                     if (opts.scrollToPlayer && heroCard) {
                         heroCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2197,6 +2192,7 @@
                     }
 
                     if (posterState) posterState.classList.add('d-none');
+                    playerWrap.classList.add('is-autostarting');
                     playerWrap.classList.remove('d-none');
                     if (controlBar) controlBar.classList.remove('d-none');
                     if (nowPlayingEl) nowPlayingEl.textContent = meta.title || 'Course Preview';
@@ -2206,9 +2202,13 @@
                     const videoEl = document.createElement('video');
                     videoEl.id = 'mz-inline-preview-video';
                     videoEl.className = 'video-js vjs-default-skin vjs-big-play-centered';
-                    videoEl.setAttribute('controls', 'true');
+                    videoEl.setAttribute('controls', '');
                     videoEl.setAttribute('preload', 'auto');
-                    videoEl.setAttribute('playsinline', 'true');
+                    videoEl.setAttribute('playsinline', '');
+                    videoEl.setAttribute('webkit-playsinline', '');
+                    videoEl.setAttribute('x5-playsinline', 'true');
+                    videoEl.setAttribute('x5-video-player-type', 'h5');
+                    videoEl.playsInline = true;
                     if (meta.poster) videoEl.setAttribute('poster', meta.poster);
                     playerWrap.appendChild(videoEl);
 
@@ -2219,6 +2219,8 @@
                     mzPreviewVjs = videojs(videoEl, {
                         controls: true,
                         autoplay: true,
+                        playsinline: true,
+                        nativeControlsForTouch: false,
                         preload: 'auto',
                         playbackRates: [0.75, 1, 1.25, 1.5, 2],
                         html5: {
@@ -2247,6 +2249,23 @@
                         sources: sources,
                     });
 
+                    // Start synchronously inside user tap gesture (mobile Safari/Chrome inline playback)
+                    const playPromise = mzPreviewVjs.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(function() {
+                            if (mzPreviewVjs && !mzPreviewVjs.isDisposed()) {
+                                mzPreviewVjs.muted(true);
+                                mzPreviewVjs.play().catch(function() {
+                                    playerWrap.classList.remove('is-autostarting');
+                                });
+                            }
+                        });
+                    }
+
+                    mzPreviewVjs.on('playing', function() {
+                        playerWrap.classList.remove('is-autostarting');
+                    });
+
                     if (opts.startAt && opts.startAt > 0) {
                         mzPreviewVjs.one('loadedmetadata', function() {
                             if (mzPreviewVjs && mzPreviewVjs.duration() > opts.startAt) {
@@ -2270,6 +2289,44 @@
                     });
 
                     $('#mzPreviewSpeed').val('1');
+                }
+
+                function startInlinePreview(opts) {
+                    if (!playerWrap) return;
+
+                    const immediateMeta = {
+                        uuid: opts.uuid || '',
+                        title: opts.title || heroCard?.dataset.courseTitle || 'Course Preview',
+                        poster: posterState?.querySelector('img')?.getAttribute('src') || '',
+                        hls_url: opts.hlsUrl || '',
+                        stream_url: opts.streamUrl || '',
+                        share_url: heroCard?.dataset.courseUrl || window.location.href,
+                        embed_url: '',
+                        can_embed: false,
+                        resolutions: [],
+                    };
+
+                    if (immediateMeta.hls_url || immediateMeta.stream_url) {
+                        // Zero-delay synchronous mount inside user tap gesture
+                        mountInlinePlayerSync(immediateMeta, opts);
+                        // Non-blocking background hydration for quality list & Share/Embed URLs
+                        if (opts.configUrl) {
+                            fetchPlayerMeta(opts.configUrl, immediateMeta).then(function(enriched) {
+                                activePlayerMeta = enriched;
+                                if (nowPlayingEl && enriched.title) nowPlayingEl.textContent = enriched.title;
+                                populateQualityMenu(enriched.resolutions);
+                                refreshShareAndEmbedUI();
+                            });
+                        }
+                        return;
+                    }
+
+                    // Fallback for deep-linked ?preview=uuid where initial URLs weren't in DOM
+                    if (opts.configUrl) {
+                        fetchPlayerMeta(opts.configUrl, immediateMeta).then(function(enriched) {
+                            mountInlinePlayerSync(enriched, opts);
+                        });
+                    }
                 }
 
                 function openShareTray(tab) {
@@ -2317,7 +2374,9 @@
                 }
 
                 $(document).on('click', '.mz-native-preview-trigger', function(e) {
+                    if ($(e.target).closest('#mzPosterShareBtn').length) return;
                     e.preventDefault();
+                    e.stopPropagation();
                     startInlinePreview({
                         uuid: $(this).data('asset-uuid') || '',
                         configUrl: $(this).data('config-url') || '',

@@ -53,9 +53,8 @@
         return vjsLoadPromise;
     }
 
-    async function getCardMeta(card) {
-        const configUrl = card.getAttribute('data-config-url') || '';
-        const fallback = {
+    function readCardImmediateMeta(card) {
+        return {
             uuid: card.getAttribute('data-asset-uuid') || '',
             title: card.getAttribute('data-course-title') || 'Course Preview',
             brand: document.querySelector('meta[name="application-name"]')?.getAttribute('content') || 'Maarifa',
@@ -68,6 +67,11 @@
             can_embed: false,
             resolutions: [],
         };
+    }
+
+    async function getCardMeta(card) {
+        const configUrl = card.getAttribute('data-config-url') || '';
+        const fallback = readCardImmediateMeta(card);
 
         if (!configUrl) return fallback;
         if (metaCache.has(configUrl)) return metaCache.get(configUrl);
@@ -86,6 +90,18 @@
         } catch (e) {}
 
         return fallback;
+    }
+
+    // Pre-warm Video.js as soon as cards exist so clicking ANY card plays synchronously at 0ms (mobile-safe!)
+    function prewarmVideoJsIfCardsPresent() {
+        if (document.querySelector('[data-mz-card-player][data-asset-uuid]:not([data-asset-uuid=""])')) {
+            ensureVideoJsLoaded().catch(function () {});
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', prewarmVideoJsIfCardsPresent);
+    } else {
+        prewarmVideoJsIfCardsPresent();
     }
 
     function stopCardPlayer(card) {
@@ -170,23 +186,16 @@
         }
     }
 
-    async function startCardInlinePlayer(card) {
+    function mountCardPlayerSync(card, meta) {
         const stage = card.querySelector('[data-mz-card-stage]');
         const posterView = card.querySelector('.mz-card-poster-view');
         const bar = card.querySelector('[data-mz-card-bar]');
-        if (!stage) return;
-
-        window.mzStopAllCardPlayers(card);
-        if (typeof window.mzStopHeroPreviewPlayer === 'function') {
-            window.mzStopHeroPreviewPlayer();
-        }
-
-        const [meta] = await Promise.all([getCardMeta(card), ensureVideoJsLoaded()]);
-        if (!meta.hls_url && !meta.stream_url) return;
+        if (!stage || (!meta.hls_url && !meta.stream_url)) return;
 
         stopCardPlayer(card);
 
         if (posterView) posterView.classList.add('d-none');
+        stage.classList.add('is-autostarting');
         stage.classList.remove('d-none');
         if (bar) bar.classList.remove('d-none');
         card.classList.add('is-playing-inline');
@@ -196,9 +205,13 @@
 
         const videoEl = document.createElement('video');
         videoEl.className = 'video-js vjs-default-skin vjs-big-play-centered';
-        videoEl.setAttribute('controls', 'true');
+        videoEl.setAttribute('controls', '');
         videoEl.setAttribute('preload', 'auto');
-        videoEl.setAttribute('playsinline', 'true');
+        videoEl.setAttribute('playsinline', '');
+        videoEl.setAttribute('webkit-playsinline', '');
+        videoEl.setAttribute('x5-playsinline', 'true');
+        videoEl.setAttribute('x5-video-player-type', 'h5');
+        videoEl.playsInline = true;
         if (meta.poster) videoEl.setAttribute('poster', meta.poster);
         stage.appendChild(videoEl);
 
@@ -210,6 +223,8 @@
         activeVjs = window.videojs(videoEl, {
             controls: true,
             autoplay: true,
+            playsinline: true,
+            nativeControlsForTouch: false,
             preload: 'auto',
             playbackRates: [0.75, 1, 1.25, 1.5, 2],
             html5: {
@@ -238,6 +253,23 @@
             sources: sources,
         });
 
+        // Start synchronously within the user tap gesture (keeps mobile Safari/Chrome inline without popping native fullscreen!)
+        const playPromise = activeVjs.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(function () {
+                if (activeVjs && !activeVjs.isDisposed()) {
+                    activeVjs.muted(true);
+                    activeVjs.play().catch(function () {
+                        stage.classList.remove('is-autostarting');
+                    });
+                }
+            });
+        }
+
+        activeVjs.on('playing', function () {
+            stage.classList.remove('is-autostarting');
+        });
+
         activeVjs.on('error', function () {
             if (meta.hls_url && meta.stream_url && activeVjs && activeVjs.currentSrc() !== meta.stream_url) {
                 activeVjs.error(null);
@@ -248,6 +280,35 @@
 
         const speedSel = card.querySelector('[data-mz-card-speed]');
         if (speedSel) speedSel.value = '1';
+    }
+
+    function startCardInlinePlayer(card) {
+        const stage = card.querySelector('[data-mz-card-stage]');
+        if (!stage) return;
+
+        window.mzStopAllCardPlayers(card);
+        if (typeof window.mzStopHeroPreviewPlayer === 'function') {
+            window.mzStopHeroPreviewPlayer();
+        }
+
+        const immediateMeta = readCardImmediateMeta(card);
+
+        // Zero-delay synchronous playback when Video.js is pre-warmed (preserves mobile user gesture!)
+        if (typeof window.videojs === 'function' && (immediateMeta.hls_url || immediateMeta.stream_url)) {
+            mountCardPlayerSync(card, immediateMeta);
+            // Non-blocking background hydration for quality ladder & Share/Embed metadata
+            getCardMeta(card).then(function (enriched) {
+                if (activeCard === card) {
+                    populateCardQuality(card, enriched.resolutions);
+                }
+                fillCardShareTray(card, enriched);
+            });
+            return;
+        }
+
+        Promise.all([getCardMeta(card), ensureVideoJsLoaded()]).then(function (results) {
+            mountCardPlayerSync(card, results[0]);
+        });
     }
 
     function copyText(text, btn) {
@@ -271,6 +332,23 @@
     }
 
     document.addEventListener('click', function (e) {
+        const shareBtn = e.target.closest('[data-mz-card-share]');
+        if (shareBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const card = shareBtn.closest('[data-mz-card-player]');
+            if (!card) return;
+            const tab = shareBtn.getAttribute('data-mz-card-share') || 'link';
+            const tray = card.querySelector('[data-mz-card-share-tray]');
+            if (!tray) return;
+            getCardMeta(card).then(function (meta) {
+                fillCardShareTray(card, meta);
+                tray.classList.remove('d-none');
+                switchCardTab(card, tab);
+            });
+            return;
+        }
+
         const playBtn = e.target.closest('[data-mz-card-play]');
         if (playBtn) {
             e.preventDefault();
@@ -290,23 +368,6 @@
                 const tray = card.querySelector('[data-mz-card-share-tray]');
                 if (tray) tray.classList.add('d-none');
             }
-            return;
-        }
-
-        const shareBtn = e.target.closest('[data-mz-card-share]');
-        if (shareBtn) {
-            e.preventDefault();
-            e.stopPropagation();
-            const card = shareBtn.closest('[data-mz-card-player]');
-            if (!card) return;
-            const tab = shareBtn.getAttribute('data-mz-card-share') || 'link';
-            const tray = card.querySelector('[data-mz-card-share-tray]');
-            if (!tray) return;
-            getCardMeta(card).then(function (meta) {
-                fillCardShareTray(card, meta);
-                tray.classList.remove('d-none');
-                switchCardTab(card, tab);
-            });
             return;
         }
 
@@ -337,6 +398,14 @@
                 ? card.querySelector('[data-mz-card-embed-input]')
                 : card.querySelector('[data-mz-card-share-input]');
             if (field) copyText(field.value, copyBtn);
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches('.mz-card-poster-view[data-mz-card-play]')) {
+            e.preventDefault();
+            const card = e.target.closest('[data-mz-card-player]');
+            if (card) startCardInlinePlayer(card);
         }
     });
 

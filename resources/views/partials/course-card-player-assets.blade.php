@@ -25,6 +25,16 @@
         width: 100%;
         height: 100%;
     }
+    .mz-card-has-preview .mz-card-poster-view,
+    .mz-card-thumb-clickable {
+        cursor: pointer;
+    }
+    .mz-card-has-preview .mz-card-poster-view:hover .mz-card-play-btn {
+        transform: translate(-50%, -50%) scale(1.09);
+        background: #f99f1e;
+        border-color: #f99f1e;
+        color: #0f172a;
+    }
     .mz-card-play-btn {
         position: absolute;
         top: 50%;
@@ -56,9 +66,29 @@
         color: #0f172a;
     }
     .mz-card-share-trigger {
-        border: 0;
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        bottom: auto !important;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(15, 23, 42, 0.58) !important;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        color: #f8fafc !important;
+        border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         cursor: pointer;
-        z-index: 3;
+        z-index: 4;
+        transition: all 0.18s ease;
+    }
+    .mz-card-share-trigger:hover {
+        background: #f99f1e !important;
+        border-color: #f99f1e !important;
+        color: #0f172a !important;
     }
     .mz-card-player-stage {
         position: absolute;
@@ -71,6 +101,9 @@
     .mz-card-player-stage .video-js {
         width: 100% !important;
         height: 100% !important;
+    }
+    .mz-card-player-stage.is-autostarting .vjs-big-play-button {
+        display: none !important;
     }
     .mz-card-player-stage .vjs-play-progress,
     .mz-card-player-stage .vjs-volume-level {

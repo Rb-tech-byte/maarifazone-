@@ -113,7 +113,7 @@
                     {{-- Only render video player if ended + has recording --}}
                     @if ($lc['status'] === 'ended' && !empty($videoData['url']))
                         <div id="video-player-container">
-                            <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto"
+                            <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5"
                                 data-is-hls="{{ !empty($videoData['is_hls']) ? '1' : '0' }}"
                                 data-hls-url="{{ $videoData['hls_url'] ?? '' }}"
                                 data-stream-url="{{ $videoData['stream_url'] ?? $videoData['url'] }}"
@@ -136,7 +136,7 @@
                             </div>
                         @endif
                         <div id="video-player-container">
-                            <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto"
+                            <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered" controls preload="auto" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5"
                                 data-is-hls="{{ !empty($videoData['is_hls']) ? '1' : '0' }}"
                                 data-hls-url="{{ $videoData['hls_url'] ?? '' }}"
                                 data-stream-url="{{ $videoData['stream_url'] ?? $videoData['url'] }}"

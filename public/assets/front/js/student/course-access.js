@@ -251,8 +251,18 @@ $(document).ready(function() {
             const hlsUrl = videoElement.getAttribute('data-hls-url') || '';
             const streamUrl = videoElement.getAttribute('data-stream-url') || '';
 
+            const rawVideoEl = document.getElementById('lesson-video-player');
+            if (rawVideoEl) {
+                rawVideoEl.setAttribute('playsinline', '');
+                rawVideoEl.setAttribute('webkit-playsinline', '');
+                rawVideoEl.setAttribute('x5-playsinline', 'true');
+                rawVideoEl.setAttribute('x5-video-player-type', 'h5');
+                rawVideoEl.playsInline = true;
+            }
             videoPlayer = videojs('lesson-video-player', {
                 controls: true,
+                playsinline: true,
+                nativeControlsForTouch: false,
                 responsive: true,
                 fluid: true,
                 liveui: true,

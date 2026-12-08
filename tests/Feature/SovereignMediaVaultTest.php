@@ -324,6 +324,9 @@ class SovereignMediaVaultTest extends TestCase
             ->assertSee('mz-play-emblem', false)
             ->assertSee('mzInlinePlayerWrap', false)
             ->assertSee('mzShareEmbedTray', false)
+            ->assertSee('webkit-playsinline', false)
+            ->assertSee('playsinline: true', false)
+            ->assertDontSee('maarifazone-cd-video-card__topbar-title', false)
             ->assertDontSee('Preview this course', false)
             ->assertDontSee('Free Preview', false)
             ->assertSee("/media/{$introAsset->uuid}/player-config", false)
@@ -342,21 +345,25 @@ class SovereignMediaVaultTest extends TestCase
             ->assertJsonPath('can_embed', true)
             ->assertJsonStructure(['uuid', 'title', 'hls_url', 'stream_url', 'share_url', 'embed_url', 'embed_code', 'resolutions']);
 
-        // Standalone YouTube-style embeddable preview player works & allows iframe embedding
+        // Standalone YouTube-style embeddable preview player works, allows iframe embedding, has zero title noise & mobile playsinline
         $embedRes = $this->get(route('media.embed', ['uuid' => $introAsset->uuid]));
         $embedRes->assertOk()
             ->assertHeader('Content-Security-Policy', 'frame-ancestors *')
             ->assertSee('mzEmbedVideo', false)
-            ->assertSee($course->title, false);
+            ->assertSee('webkit-playsinline', false)
+            ->assertDontSee('mz-embed-brand', false);
 
-        // Catalog course cards dynamically render inline player & Share/Embed for any course
+        // Catalog course cards dynamically render clean thumbnails (zero text badges), full-frame click-to-play & Share/Embed
         $catalogRes = $this->get(route('courses.index'));
         $catalogRes->assertOk()
             ->assertSee('data-mz-card-player="1"', false)
+            ->assertSee('mz-card-has-preview', false)
             ->assertSee('data-mz-card-play', false)
             ->assertSee('data-mz-card-share="link"', false)
             ->assertSee('course-card-player.js', false)
-            ->assertSee("/media/{$introAsset->uuid}/player-config", false);
+            ->assertSee("/media/{$introAsset->uuid}/player-config", false)
+            ->assertDontSee('class="maarifazone-catalog-card__badges-tl"', false)
+            ->assertDontSee('class="maarifazone-catalog-card__badges-tr"', false);
     }
 
     public function test_admin_can_update_course_with_vault_video_lessons_and_mobile_checkout_follows_hero_video(): void
