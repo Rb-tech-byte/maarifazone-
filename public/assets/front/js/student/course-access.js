@@ -2,11 +2,6 @@ const getAppBaseUrl = () => ($('meta[name="app-url"]').attr('content') || window
 const appUrl = (path) => `${getAppBaseUrl()}/${String(path).replace(/^\/+/, '')}`;
 
 $(document).ready(function() {
-    let quizTimer = null;
-    let quizStartTime = null;
-    let quizTimeLimit = null;
-    let quizTimeExpired = false;
-
     if ($('.course-access-fullscreen').length) {
         $('header, footer, .breadcrumb-area, .back-to-top, .mouseCursor').hide();
         $('body').css('overflow', 'hidden');
@@ -43,28 +38,20 @@ $(document).ready(function() {
         }
     });
 
-    $(document).on('click', '.quiz-option-label', function(e) {
-        e.preventDefault();
-        const radioInput = $(this).prev('input[type="radio"]');
-        if (radioInput.length) {
-            radioInput.prop('checked', true).trigger('change');
-        }
-    });
-
-    $(document).on('click', '.lesson-item, .quiz-item, .assignment-item', function() {
+    $(document).on('click', '.lesson-item', function() {
         const itemId = $(this).data('item-id');
-        const itemType = $(this).data('item-type');
+        const itemType = $(this).data('item-type') || 'lesson';
         const targetCourseId = $(this).data('course-id');
         // Locked (paid) lessons are still loaded: the server returns an unlock / pay-per-topic panel.
-        $('.lesson-item, .quiz-item, .assignment-item').removeClass('active');
+        $('.lesson-item').removeClass('active');
         $(this).addClass('active');
 
         loadItem(itemId, itemType, targetCourseId);
     });
 
     function syncActiveSidebarItem() {
-        $('.lesson-item, .quiz-item, .assignment-item').removeClass('active');
-        const $activeItem = $(`.curriculum-item.${currentItemType}-item[data-item-id="${currentItemId}"]`);
+        $('.lesson-item').removeClass('active');
+        const $activeItem = $(`.curriculum-item.lesson-item[data-item-id="${currentItemId}"]`);
         if ($activeItem.length) {
             $activeItem.addClass('active');
             const $chapterSection = $activeItem.closest('.chapter-section');
@@ -126,28 +113,13 @@ $(document).ready(function() {
     }
 
     function loadItem(itemId, itemType, targetCourseId) {
-        if (quizTimer) {
-            clearInterval(quizTimer);
-            quizTimer = null;
-        }
-        quizTimeExpired = false;
-
-        const url = itemType === 'lesson' 
-            ? appUrl(`student/courses/${targetCourseId}/lesson/load`)
-            : itemType === 'quiz'
-            ? appUrl(`student/courses/${targetCourseId}/quiz/${itemId}/load`)
-            : appUrl(`student/courses/${targetCourseId}/assignment/${itemId}/load`);
+        const url = appUrl(`student/courses/${targetCourseId}/lesson/load`);
 
         const data = {
-            _token: $('meta[name="csrf-token"]').attr('content')
+            _token: $('meta[name="csrf-token"]').attr('content'),
+            lesson_id: itemId,
+            course_id: targetCourseId
         };
-        
-        if (itemType === 'lesson') {
-            data.lesson_id = itemId;
-            data.course_id = targetCourseId;
-        } else {
-            data.course_id = targetCourseId;
-        }
 
         $.ajax({
             url: url,
@@ -160,14 +132,7 @@ $(document).ready(function() {
                     currentItemType = response.type || itemType;
                     
                     $('#current-item-title').text(response.title);
-                    
-                    let iconClass = 'fas fa-play-circle';
-                    if (currentItemType === 'quiz') {
-                        iconClass = 'fas fa-question-circle';
-                    } else if (currentItemType === 'assignment') {
-                        iconClass = 'fas fa-file-alt';
-                    }
-                    $('.course-header-play-icon').attr('class', iconClass + ' course-header-play-icon');
+                    $('.course-header-play-icon').attr('class', 'fas fa-play-circle course-header-play-icon');
                     
                     let durationHtml = '';
                     if (response.duration && currentItemType === 'lesson') {
@@ -203,16 +168,10 @@ $(document).ready(function() {
                             videoPlayer = null;
                         }
                         $('#prev-btn, #next-btn').prop('disabled', false).removeClass('opacity-50');
-                    } else if (itemType === 'lesson' && response.type === 'lesson') {
+                    } else {
                         setTimeout(function() {
                             initializeVideoPlayer();
                         }, 100);
-                    } else if (itemType === 'quiz' || response.type === 'quiz') {
-                        if (!response.is_completed) {
-                            setTimeout(function() {
-                                initializeQuizTimer();
-                            }, 100);
-                        }
                     }
                 }
             },
@@ -480,377 +439,6 @@ $(document).ready(function() {
         markComplete(lessonId, targetCourseId);
     });
 
-    function initializeQuizTimer() {
-        quizTimeExpired = false;
-        const timerElement = $('.floating-quiz-timer');
-        if (timerElement.length) {
-            timerElement.removeClass('warning danger');
-            
-            const timeLimitMinutes = parseInt(timerElement.data('time-limit')) || 0;
-            
-            if (timeLimitMinutes > 0) {
-                quizTimeLimit = timeLimitMinutes * 60; 
-                quizStartTime = Date.now();
-
-                if (quizTimer) {
-                    clearInterval(quizTimer);
-                }
-
-                updateTimerDisplay();
-
-                quizTimer = setInterval(function() {
-                    updateTimerDisplay();
-                }, 1000);
-            }
-        }
-    }
-
-    function updateTimerDisplay() {
-        if (!quizStartTime || !quizTimeLimit) return;
-
-        const elapsed = Math.floor((Date.now() - quizStartTime) / 1000);
-        const remaining = quizTimeLimit - elapsed;
-
-        if (remaining <= 0) {
-            clearInterval(quizTimer);
-            $('.floating-timer-text').text('00:00');
-            $('#time-taken').val(Math.floor((Date.now() - quizStartTime) / 60));
-            
-            $('#quiz-form button[type="submit"]').prop('disabled', true).html('<i class="fas fa-clock"></i> Time Expired');
-            
-            quizTimeExpired = true;
-            submitQuiz(true);
-            return;
-        }
-
-        const mins = Math.floor(remaining / 60);
-        const secs = remaining % 60;
-        const timeFormatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        
-        $('.floating-timer-text').text(timeFormatted);
-        
-        const $timer = $('.floating-quiz-timer');
-        $timer.removeClass('warning danger');
-        
-        if (remaining <= 60) {
-            $timer.addClass('danger');
-        } else if (remaining <= 300) {
-            $timer.addClass('warning');
-        }
-    }
-
-    function submitQuiz(allowExpired = false) {
-        const $form = $('#quiz-form');
-        if (!$form.length) return;
-
-        if (!allowExpired && quizTimeExpired) {
-            if (window.toastMagic) {
-                window.toastMagic.warning('Time Expired', 'Quiz time has ended. Please refresh the page to submit again.');
-            } else {
-                alert('Quiz time has ended. Please refresh the page to submit again.');
-            }
-            return;
-        }
-
-        const quizId = $form.data('quiz-id');
-        const targetCourseId = $form.data('course-id');
-
-        const answers = [];
-        $('.quiz-radio-input:checked').each(function() {
-            const name = $(this).attr('name');
-            const match = name.match(/answers\[(\d+)\]/);
-            if (match) {
-                const questionId = parseInt(match[1], 10);
-                const selectedAnswer = parseInt($(this).val(), 10);
-                answers.push({
-                    question_id: questionId,
-                    selected_answer: selectedAnswer
-                });
-            }
-        });
-
-        if (!allowExpired && answers.length === 0) {
-            if (window.toastMagic) {
-                window.toastMagic.warning('Answer Required', 'Please select at least one answer before submitting the quiz.');
-            } else {
-                alert('Please select at least one answer before submitting the quiz.');
-            }
-            return;
-        }
-
-        if (quizTimer && quizStartTime) {
-            const elapsed = Math.floor((Date.now() - quizStartTime) / 1000);
-            $('#time-taken').val(Math.floor(elapsed / 60));
-            clearInterval(quizTimer);
-            quizTimer = null;
-        }
-
-        $form.find('button[type="submit"]').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Submitting...');
-
-        $.ajax({
-            url: appUrl(`student/courses/${targetCourseId}/quiz/${quizId}/submit`),
-            method: 'POST',
-            data: {
-                quiz_id: quizId,
-                answers: answers,
-                time_taken: $('#time-taken').val() || 0,
-                _token: $('meta[name="csrf-token"]').attr('content')
-            },
-            success: function(response) {
-                if (response.success) {
-                    quizTimeExpired = true;
-                    $('#main-content').html(response.html);
-                    updateNavigationButtons(response.navigation);
-                    updateProgressSummary(response.progress_summary);
-                    
-                    if (response.passed && response.quiz_id) {
-                        updateSidebarQuizStatus(response.quiz_id, true);
-                        refreshSidebarAccessibility();
-                        
-                        if (window.toastMagic) {
-                            window.toastMagic.success('Quiz Passed!', 'Congratulations! You passed the quiz.');
-                        }
-                        
-                        if (response.course_completed) {
-                            if (window.toastMagic) {
-                                window.toastMagic.success('All Lessons Completed', 'You have completed all lessons in this course.');
-                            }
-                        } else if (response.next_item && response.next_item.item_id) {
-                            setTimeout(function() {
-                                loadItem(response.next_item.item_id, response.next_item.type, targetCourseId);
-                                if (window.toastMagic) {
-                                    window.toastMagic.info('Moving Forward', 'Loading next item...');
-                                }
-                            }, 3000);
-                        }
-                    } else if (response.passed === false) {
-                        if (window.toastMagic) {
-                            window.toastMagic.warning('Quiz Failed', 'You did not pass the quiz. You can retake it.');
-                        }
-                    }
-                }
-            },
-            error: function(xhr) {
-                if (quizTimeExpired) {
-                    if (window.toastMagic) {
-                        window.toastMagic.error('Submission Failed', 'Quiz time has expired. Please refresh the page to submit again.');
-                    } else {
-                        alert('Quiz time has expired. Please refresh the page to submit again.');
-                    }
-                    return;
-                }
-
-                $form.find('button[type="submit"]').prop('disabled', false).html('<i class="fas fa-paper-plane"></i> Submit Quiz');
-
-                const errorMessage = extractAjaxError(xhr, 'Failed to submit quiz');
-                
-                if (window.toastMagic) {
-                    window.toastMagic.error('Submission Failed', errorMessage);
-                } else {
-                    alert('Error: ' + errorMessage);
-                }
-            }
-        });
-    }
-
-    $(document).on('submit', '#quiz-form', function(e) {
-        e.preventDefault();
-        
-        if (quizTimeExpired) {
-            if (window.toastMagic) {
-                window.toastMagic.warning('Time Expired', 'Quiz time has ended. Please refresh the page to submit again.');
-            } else {
-                alert('Quiz time has ended. Please refresh the page to submit again.');
-            }
-            return false;
-        }
-        
-        submitQuiz();
-        return false;
-    });
-
-    $(document).on('submit', '#assignment-form', function(e) {
-        e.preventDefault();
-
-        const $form = $(this);
-        const $submitBtn = $form.find('button[type="submit"]');
-        const formData = new FormData(this);
-        const assignmentId = $form.data('assignment-id');
-        const targetCourseId = $form.data('course-id');
-
-        formData.append('assignment_id', assignmentId);
-        formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
-        $submitBtn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Submitting...');
-
-        $.ajax({
-            url: appUrl(`student/courses/${targetCourseId}/assignment/${assignmentId}/submit`),
-            method: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            success: function(response) {
-                if (response.success) {
-                    $('#main-content').html(response.html);
-                    updateNavigationButtons(response.navigation);
-                    updateProgressSummary(response.progress_summary);
-                    
-                    if (window.toastMagic) {
-                        window.toastMagic.success('Assignment Submitted', 'Your assignment has been submitted successfully!');
-                    }
-                    
-                    updateSidebarAssignmentStatus(assignmentId, true);
-                    refreshSidebarAccessibility();
-                    
-                    if (response.course_completed) {
-                        if (window.toastMagic) {
-                            window.toastMagic.success('All Lessons Completed', 'You have completed all lessons in this course.');
-                        }
-                    } else if (response.next_item && response.next_item.item_id) {
-                        setTimeout(function() {
-                            loadItem(response.next_item.item_id, response.next_item.type, targetCourseId);
-                            if (window.toastMagic) {
-                                window.toastMagic.info('Moving Forward', 'Loading next item...');
-                            }
-                        }, 2000);
-                    }
-                } else {
-                    $submitBtn.prop('disabled', false).html('<i class="fas fa-paper-plane"></i> Submit Assignment');
-                }
-            },
-            error: function(xhr) {
-                $submitBtn.prop('disabled', false).html('<i class="fas fa-paper-plane"></i> Submit Assignment');
-                const errorMessage = extractAjaxError(xhr, 'Failed to submit assignment');
-                
-                if (window.toastMagic) {
-                    window.toastMagic.error('Submission Failed', errorMessage);
-                } else {
-                    alert('Error: ' + errorMessage);
-                }
-            }
-        });
-    });
-
-    $(document).on('change', '#files', function() {
-        const files = this.files;
-        const preview = $('#file-preview');
-        preview.empty();
-
-        Array.from(files).forEach(function(file) {
-            const fileItem = $('<div class="mb-2"></div>');
-            fileItem.html(`<i class="fas fa-file"></i> ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
-            preview.append(fileItem);
-        });
-    });
-
-    $(document).on('click', '.retake-quiz-btn', function(e) {
-        e.preventDefault();
-        const quizId = $(this).data('quiz-id');
-        const courseIdFromBtn = $(this).data('course-id');
-        const $btn = $(this);
-        
-        const targetCourseId = courseIdFromBtn || courseId;
-        
-        if (!targetCourseId) {
-            if (window.toastMagic) {
-                window.toastMagic.error('Error', 'Course ID not found. Please refresh the page.');
-            } else {
-                alert('Error: Course ID not found. Please refresh the page.');
-            }
-            return;
-        }
-
-        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Loading...');
-
-        $.ajax({
-            url: appUrl(`student/courses/${targetCourseId}/quiz/${quizId}/load`),
-            method: 'POST',
-            data: {
-                retake: true,
-                _token: $('meta[name="csrf-token"]').attr('content')
-            },
-            success: function(response) {
-                if (response.success) {
-                    $('#main-content').html(response.html);
-                    currentItemId = quizId;
-                    currentItemType = 'quiz';
-                    
-                    $('#current-item-title').text(response.title);
-                    $('.course-header-play-icon').attr('class', 'fas fa-question-circle course-header-play-icon');
-                    $('#current-item-duration, .course-header-duration').text('').hide();
-                    updateNavigationButtons(response.navigation);
-                    syncActiveSidebarItem();
-                    
-                    setTimeout(function() {
-                        initializeQuizTimer();
-                    }, 100);
-                } else {
-                    $btn.prop('disabled', false).html('<i class="fas fa-redo"></i> Retake Quiz');
-                    if (window.toastMagic) {
-                        window.toastMagic.error('Error', response.message || 'Failed to load quiz.');
-                    }
-                }
-            },
-            error: function(xhr) {
-                $btn.prop('disabled', false).html('<i class="fas fa-redo"></i> Retake Quiz');
-                let errorMessage = 'Failed to load quiz';
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    errorMessage = xhr.responseJSON.message;
-                }
-                if (window.toastMagic) {
-                    window.toastMagic.error('Error', errorMessage);
-                } else {
-                    alert('Error: ' + errorMessage);
-                }
-            }
-        });
-    });
-
-    $(document).on('click', '.view-results-btn', function(e) {
-        e.preventDefault();
-        const attemptId = $(this).data('attempt-id');
-        const $btn = $(this);
-        
-        if (!courseId) {
-            if (window.toastMagic) {
-                window.toastMagic.error('Error', 'Course ID not found. Please refresh the page.');
-            } else {
-                alert('Error: Course ID not found. Please refresh the page.');
-            }
-            return;
-        }
-
-        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Loading...');
-
-        $.ajax({
-            url: appUrl(`student/courses/${courseId}/quiz/attempt/${attemptId}/results`),
-            method: 'GET',
-            success: function(response) {
-                if (response.success) {
-                    $('#main-content').html(response.html);
-                } else {
-                    $btn.prop('disabled', false).html('View Results <i class="fas fa-eye"></i>');
-                    if (window.toastMagic) {
-                        window.toastMagic.error('Error', response.message || 'Failed to load quiz results.');
-                    } else {
-                        alert('Error: ' + (response.message || 'Failed to load quiz results.'));
-                    }
-                }
-            },
-            error: function(xhr) {
-                $btn.prop('disabled', false).html('View Results <i class="fas fa-eye"></i>');
-                let errorMessage = 'Failed to load quiz results';
-                if (xhr.responseJSON && xhr.responseJSON.message) {
-                    errorMessage = xhr.responseJSON.message;
-                }
-                if (window.toastMagic) {
-                    window.toastMagic.error('Error', errorMessage);
-                } else {
-                    alert('Error: ' + errorMessage);
-                }
-            }
-        });
-    });
-
     $('#next-btn').on('click', function() {
         navigateItem('next');
     });
@@ -925,56 +513,6 @@ $(document).ready(function() {
         }
     }
 
-    function updateSidebarQuizStatus(quizId, isCompleted) {
-        const $quizItem = $(`.curriculum-item.quiz-item[data-item-id="${quizId}"]`);
-        if ($quizItem.length) {
-            const $statusIcon = $quizItem.find('.curriculum-item-status');
-            
-            if (isCompleted) {
-                $quizItem.removeClass('locked');
-                $statusIcon.html('<i class="fas fa-check-circle status-completed"></i>');
-                
-                const $topicSection = $quizItem.closest('.chapter-section');
-                if ($topicSection.length) {
-                    const $progressBadge = $topicSection.find('.chapter-progress');
-                    if ($progressBadge.length) {
-                        const progressText = $progressBadge.text().split('/');
-                        if (progressText.length === 2) {
-                            const completed = parseInt(progressText[0]) + 1;
-                            const total = parseInt(progressText[1]);
-                            $progressBadge.text(`${completed}/${total}`);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    function updateSidebarAssignmentStatus(assignmentId, isCompleted) {
-        const $assignmentItem = $(`.curriculum-item.assignment-item[data-item-id="${assignmentId}"]`);
-        if ($assignmentItem.length) {
-            const $statusIcon = $assignmentItem.find('.curriculum-item-status');
-            
-            if (isCompleted) {
-                $assignmentItem.removeClass('locked');
-                $statusIcon.html('<i class="fas fa-check-circle status-completed"></i>');
-                
-                const $topicSection = $assignmentItem.closest('.chapter-section');
-                if ($topicSection.length) {
-                    const $progressBadge = $topicSection.find('.chapter-progress');
-                    if ($progressBadge.length) {
-                        const progressText = $progressBadge.text().split('/');
-                        if (progressText.length === 2) {
-                            const completed = parseInt(progressText[0]) + 1;
-                            const total = parseInt(progressText[1]);
-                            $progressBadge.text(`${completed}/${total}`);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     function refreshSidebarAccessibility() {
         $.ajax({
             url: appUrl(`student/courses/${courseId}/sidebar/refresh`),
@@ -1003,13 +541,7 @@ $(document).ready(function() {
                                     $item.attr('data-accessible', '1');
                                     const $icon = $item.find('.curriculum-item-icon');
                                     if ($icon.length) {
-                                        if (type === 'lesson') {
-                                            $icon.html('<i class="fas fa-play"></i>');
-                                        } else if (type === 'quiz') {
-                                            $icon.html('<i class="fas fa-comments"></i>');
-                                        } else {
-                                            $icon.html('<i class="fas fa-file-alt"></i>');
-                                        }
+                                        $icon.html('<i class="fas fa-play"></i>');
                                     }
                                     const $status = $item.find('.curriculum-item-status');
                                     if ($status.find('.fa-lock').length) {
@@ -1082,17 +614,9 @@ $(document).ready(function() {
         updateNavigationButtons(currentNavigation);
     }
 
-    if (currentItemType === 'lesson') {
-        setTimeout(function() {
-            initializeVideoPlayer();
-        }, 500);
-    } else if (currentItemType === 'quiz') {
-        if ($('#quiz-form').length) {
-            setTimeout(function() {
-                initializeQuizTimer();
-            }, 500);
-        }
-    }
+    setTimeout(function() {
+        initializeVideoPlayer();
+    }, 500);
 });
 
 // Global Forum State Variables

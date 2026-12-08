@@ -378,7 +378,7 @@ if (!function_exists('branding_asset')) {
         }
 
         $url = frontend_media($path, $fallback);
-        return $url !== '#' ? $url . (str_contains($url, '?') ? '&v=3' : '?v=3') : $url;
+        return $url !== '#' ? $url . (str_contains($url, '?') ? '&v=4' : '?v=4') : $url;
     }
 }
 

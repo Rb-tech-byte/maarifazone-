@@ -90,7 +90,7 @@
                         <div class="col-6">
                             <div class="mentora-card text-center">
                                 <h2 class="fw-bold" style="color: var(--mentora-primary);">{{ number_format($stats['enrollments'] ?? 0) }}+</h2>
-                                <p class="text-muted mb-0">Verified Certificates</p>
+                                <p class="text-muted mb-0">Expert-Led Courses</p>
                             </div>
                         </div>
                     </div>

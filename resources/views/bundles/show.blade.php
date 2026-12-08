@@ -127,7 +127,7 @@
                         <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> {{ $bundle->courses->count() }} premium courses</li>
                         <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Full lifetime access</li>
                         <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Access on all devices</li>
-                        <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Certificate of completion</li>
+                        <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Instant lifetime access to all included courses</li>
                     </ul>
 
                     <hr>

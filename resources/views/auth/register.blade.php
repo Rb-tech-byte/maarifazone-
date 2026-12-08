@@ -45,11 +45,11 @@
 
                 <div class="maarifazone-auth-feature-item">
                     <div class="maarifazone-auth-feature-icon">
-                        <i class="fa-solid fa-certificate"></i>
+                        <i class="fa-solid fa-book-open-reader"></i>
                     </div>
                     <div class="maarifazone-auth-feature-text">
-                        <h5>Accredited &amp; Recognized</h5>
-                        <p>Fully accredited credentials recognized by TCU, HESLB, and employers worldwide.</p>
+                        <h5>Practical Skill Mastery</h5>
+                        <p>High-definition video lessons, study materials, and interactive discussions taught by experts.</p>
                     </div>
                 </div>
 

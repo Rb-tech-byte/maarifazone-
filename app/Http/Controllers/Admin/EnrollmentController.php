@@ -172,8 +172,6 @@ class EnrollmentController extends Controller
             'course.topics.lessons',
             'payment',
             'lessonProgress.lesson',
-            'quizAttempts.quiz',
-            'assignmentSubmissions.assignment'
         ])->findOrFail($id);
 
         $course = $enrollment->course;

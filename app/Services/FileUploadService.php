@@ -197,44 +197,6 @@ class FileUploadService
     }
 
     /**
-     * Upload assignment file
-     */
-    public function uploadAssignmentFile(UploadedFile $file): array
-    {
-        $allowedTypes = [
-            'application/pdf',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'application/vnd.ms-powerpoint',
-            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            'application/zip',
-            'application/x-zip-compressed',
-            'text/plain',
-        ];
-        $allowedExtensions = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'zip', 'txt'];
-        
-        if (!in_array($file->getMimeType(), $allowedTypes) && 
-            !in_array(strtolower($file->getClientOriginalExtension()), $allowedExtensions)) {
-            throw new \Exception('Invalid file type. Allowed types: PDF, DOC, DOCX, PPT, PPTX, ZIP, TXT');
-        }
-
-        $maxSize = 10 * 1024 * 1024; // 10MB
-        if ($file->getSize() > $maxSize) {
-            throw new \Exception('File size must be less than 10MB');
-        }
-
-        $filename = time() . '_' . Str::random(10) . '_' . $file->getClientOriginalName();
-        $path = $file->storeAs('courses/assignments', $filename, 'public');
-        
-        return [
-            'file_path' => $path,
-            'original_filename' => $file->getClientOriginalName(),
-            'file_size' => $file->getSize(),
-            'mime_type' => $file->getMimeType(),
-        ];
-    }
-
-    /**
      * Upload payment receipt
      */
     public function uploadReceipt(UploadedFile $file): string

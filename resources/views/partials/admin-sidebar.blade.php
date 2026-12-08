@@ -58,8 +58,8 @@
         <div class="sidebar-brand">
             @php($siteName = site_name())
             <a href="{{ route('admin.dashboard') }}">
-                <img src="{{ branding_asset(['dark_logo_path', 'primary_logo_path', 'logos.primary'], 'assets/front/img/logo/maarifazone-logo.png') }}"
-                    alt="{{ $siteName }} logo" class="img-fluid mt-3" style="max-height: 40px;">
+                <img src="{{ branding_asset(['primary_logo_path', 'logos.primary'], 'assets/front/img/logo/maarifazone-logo.png') }}"
+                    alt="{{ $siteName }} logo" class="img-fluid mt-3" style="max-height: 36px;">
             </a>
         </div>
         <div class="sidebar-brand sidebar-brand-sm">

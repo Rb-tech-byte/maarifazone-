@@ -30,7 +30,7 @@
                                 <option value="general">General Inquiry</option>
                                 <option value="technical">Technical Support</option>
                                 <option value="billing">Billing &amp; Payments</option>
-                                <option value="course_review">Course &amp; Certificate Support</option>
+                                <option value="course_review">Course &amp; Module Support</option>
                             </select>
                         </div>
                         <div class="col-md-6">

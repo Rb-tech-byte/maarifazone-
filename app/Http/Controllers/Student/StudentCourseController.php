@@ -212,12 +212,6 @@ class StudentCourseController extends Controller
             ? $this->buildNavigationState($user, $enrollment, $courseId, $allItems, 'lesson', $currentItem->id)
             : ['has_previous' => false, 'has_next' => false, 'next_accessible' => false, 'previous_item' => null, 'next_item' => null];
 
-        // Legacy compatibility variables passed as empty collections for template safety
-        $userQuizAttempts = collect();
-        $userAssignmentSubmissions = collect();
-        $initialQuizPassed = false;
-        $initialQuizResultsData = null;
-
         return view('student.course-access', compact(
             'course',
             'enrollment',
@@ -225,13 +219,9 @@ class StudentCourseController extends Controller
             'currentItemType',
             'currentItemDurationFormatted',
             'userProgress',
-            'userQuizAttempts',
-            'userAssignmentSubmissions',
             'accessibleItems',
             'topicsData',
             'initialLessonVideoData',
-            'initialQuizPassed',
-            'initialQuizResultsData',
             'isCompleted',
             'isCurrentItemLocked',
             'progressSummary',
@@ -653,14 +643,6 @@ class StudentCourseController extends Controller
             'accessibleItems'  => $accessibleItems,
             'progress_summary' => $progressSummary,
         ]);
-    }
-
-    /**
-     * Completion/certificate page is not part of the active business flow; redirect back to course access.
-     */
-    public function showCompletionPage($courseId)
-    {
-        return redirect()->route('student.courses.access', $courseId);
     }
 
     /**

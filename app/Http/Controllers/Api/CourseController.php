@@ -244,8 +244,6 @@ class CourseController extends Controller
                 'branch_name' => $enrollment->branch?->name,
                 'venue_name' => $enrollment->venue?->name,
                 'attendance_percentage' => (float) ($enrollment->attendance_percentage ?? 0),
-                'certificate_status' => $enrollment->certificate_status,
-                'certificate_serial' => $enrollment->certificate_serial,
                 'enrollment_date' => $enrollment->created_at->format('Y-m-d'),
             ];
         })->filter()->values();

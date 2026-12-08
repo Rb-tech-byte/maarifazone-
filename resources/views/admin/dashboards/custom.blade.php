@@ -40,16 +40,6 @@
                     </div>
                 </div>
             @endif
-            @if (! is_null($analytics['ready_certificates_count']))
-                <div class="col-md-3 mb-3">
-                    <div class="card border mb-0">
-                        <div class="card-body">
-                            <div class="small text-muted">Ready Certificates</div>
-                            <div class="h3 mb-0">{{ number_format($analytics['ready_certificates_count']) }}</div>
-                        </div>
-                    </div>
-                </div>
-            @endif
             @if (! is_null($analytics['open_tickets_count']))
                 <div class="col-md-3 mb-3">
                     <div class="card border mb-0">

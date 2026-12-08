@@ -69,7 +69,6 @@
                             <div class="d-flex flex-wrap gap-2">
                                 <a href="{{ route('courses') }}" class="maarifazone-btn-outline" style="height: 32px; font-size: 11.5px; padding: 0 12px;">Courses</a>
                                 <a href="{{ route('bundles.index') }}" class="maarifazone-btn-outline" style="height: 32px; font-size: 11.5px; padding: 0 12px;">Bundles</a>
-                                <a href="{{ route('verify-certificate') }}" class="maarifazone-btn-outline" style="height: 32px; font-size: 11.5px; padding: 0 12px;">Verify Certificate</a>
                                 <a href="{{ route('login') }}" class="maarifazone-btn-outline" style="height: 32px; font-size: 11.5px; padding: 0 12px;">Portal Login</a>
                             </div>
                         </div>

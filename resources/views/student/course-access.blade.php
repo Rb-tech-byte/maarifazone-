@@ -156,13 +156,7 @@
                     <i class="fas fa-bars"></i>
                 </button>
                 <div class="course-header-item-info">
-                    @if ($currentItemType === 'lesson')
-                        <i id="current-item-icon" class="fas fa-play-circle course-header-play-icon"></i>
-                    @elseif($currentItemType === 'quiz')
-                        <i id="current-item-icon" class="fas fa-question-circle course-header-play-icon"></i>
-                    @else
-                        <i id="current-item-icon" class="fas fa-file-alt course-header-play-icon"></i>
-                    @endif
+                    <i id="current-item-icon" class="fas fa-play-circle course-header-play-icon"></i>
                     <span id="current-item-title"
                         class="course-header-title">{{ $currentItem->title ?? __('student.loading') }}</span>
                     <span id="current-item-duration" class="course-header-duration" style="{{ $currentItemDurationFormatted ? '' : 'display:none;' }}">{{ $currentItemDurationFormatted ? '(' . $currentItemDurationFormatted . ' min)' : '' }}</span>

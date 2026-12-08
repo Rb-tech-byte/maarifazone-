@@ -185,10 +185,18 @@ class CoursePaywallAndMyCoursesTest extends TestCase
         $resModuleOnly->assertOk()->assertSee('mz-locked-module-wrapper', false);
         $this->actingAs($student)->get(route('media.stream', ['uuid' => $asset1->uuid]))->assertForbidden();
 
-        // 4. Completion/certificate page redirects back to course access (no certificate page)
-        $this->actingAs($student)
-            ->get(route('student.courses.completion', $course->id))
-            ->assertRedirect(route('student.courses.access', $course->id));
+        // 4. Completion/certificate route no longer exists (removed for this business model)
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('student.courses.completion'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('quizzes'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('assignments'));
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('certificate_templates'));
+
+        // 5. New Maarifa23 branding assets exist
+        $this->assertFileExists(public_path('assets/front/img/logo/maarifazone-logo.png'));
+        $this->assertFileExists(public_path('assets/front/img/logo/maarifazone-logo-dark.png'));
+        $this->assertFileExists(public_path('assets/front/img/logo/maarifazone-favicon.png'));
+        $this->assertFileExists(public_path('favicon.ico'));
+        $this->assertFileExists(public_path('apple-touch-icon.png'));
     }
 
     public function test_my_courses_pagination_page_2_with_completed_enrollments_returns_200_json(): void

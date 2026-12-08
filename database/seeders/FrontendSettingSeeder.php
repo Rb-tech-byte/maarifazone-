@@ -58,8 +58,8 @@ class FrontendSettingSeeder extends Seeder
                 'answer' => '<p>Yes. All on-demand courses are self-paced so you can study whenever it fits your schedule while keeping track of your progress.</p>',
             ],
             [
-                'question' => 'Do you offer certificates of completion?',
-                'answer' => '<p>Every paid course includes a downloadable certificate demonstrating the skills you have acquired once you pass the final assessment.</p>',
+                'question' => 'Can I unlock individual course modules?',
+                'answer' => '<p>Yes. Many courses let you either unlock individual modules or enroll in the complete course with instant lifetime access to all videos and learning materials.</p>',
             ],
             [
                 'question' => 'How can I get support if I have questions?',
