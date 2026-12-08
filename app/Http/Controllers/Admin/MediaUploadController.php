@@ -28,6 +28,17 @@ class MediaUploadController extends Controller
     }
 
     /**
+     * Lightweight authenticated session keepalive & CSRF refresh for Course Builder.
+     */
+    public function keepalive(Request $request): JsonResponse
+    {
+        return response()->json([
+            'ok' => true,
+            'csrf' => csrf_token(),
+        ]);
+    }
+
+    /**
      * Step 1: Initialize a chunked upload session.
      */
     public function init(Request $request): JsonResponse

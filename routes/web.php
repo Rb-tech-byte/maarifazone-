@@ -99,6 +99,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Sovereign Media Vault — Chunked Upload API (Admin & Authorized Instructors)
     Route::prefix('admin/media')->name('media.upload.')->group(function () {
+        Route::get('/session-keepalive', [\App\Http\Controllers\Admin\MediaUploadController::class, 'keepalive'])->name('keepalive');
         Route::post('/upload/init', [\App\Http\Controllers\Admin\MediaUploadController::class, 'init'])->name('init');
         Route::post('/upload/chunk', [\App\Http\Controllers\Admin\MediaUploadController::class, 'chunk'])->name('chunk');
         Route::post('/upload/complete', [\App\Http\Controllers\Admin\MediaUploadController::class, 'complete'])->name('complete');

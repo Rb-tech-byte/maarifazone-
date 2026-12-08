@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\OtpService;
+use App\Support\IntendedRedirect;
 use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -113,9 +114,15 @@ class LoginOtpController extends Controller
         $this->clearImpersonation($request);
         $request->session()->regenerate();
 
+        $user->forceFill([
+            'active_session_id' => $request->session()->getId(),
+            'last_activity_at' => now(),
+        ])->saveQuietly();
+        $request->session()->put('last_activity_ts', now()->timestamp);
+
         ToastMagic::success('Welcome back! ' . $user->name);
 
-        return $this->redirectAfterLogin($user);
+        return IntendedRedirect::resolve($request, $user);
     }
 
     /**

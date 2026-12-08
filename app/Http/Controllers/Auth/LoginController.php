@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\OtpService;
 use App\Services\RecaptchaService;
+use App\Support\IntendedRedirect;
 use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,8 +31,10 @@ class LoginController extends Controller
     /**
      * Display the login form
      */
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
+        IntendedRedirect::remember($request);
+
         return view('auth.login');
     }
 
@@ -42,6 +45,8 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
+        IntendedRedirect::remember($request);
+
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
@@ -179,14 +184,7 @@ class LoginController extends Controller
             ToastMagic::success('Welcome back! ' . $user->name);
 
             /** @var User $user */
-
-            if ($user->isAdmin()) {
-                return redirect()->route('admin.dashboard');
-            } elseif ($user->isInstructor()) {
-                return redirect()->route('instructor.dashboard');
-            } else {
-                return redirect()->route('student.dashboard');
-            }
+            return IntendedRedirect::resolve($request, $user);
         }
 
         ToastMagic::warning('Invalid credentials. Please try again.');

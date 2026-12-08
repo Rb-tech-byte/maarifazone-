@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Rules\StrongPassword;
+use App\Support\IntendedRedirect;
 use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,13 +53,6 @@ class ForcePasswordController extends Controller
 
         ToastMagic::success('Your password has been updated.');
 
-        if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
-        }
-        if ($user->isInstructor()) {
-            return redirect()->route('instructor.dashboard');
-        }
-
-        return redirect()->route('student.dashboard');
+        return IntendedRedirect::resolve($request, $user);
     }
 }

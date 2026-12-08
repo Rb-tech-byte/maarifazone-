@@ -104,6 +104,12 @@
 
             <form action="{{ route('register') }}" method="POST" id="outRegisterForm">
                 @csrf
+                @php
+                    $intendedRedirect = old('redirect', request('redirect', request('intended', session('url.intended'))));
+                @endphp
+                @if(!empty($intendedRedirect))
+                    <input type="hidden" name="redirect" value="{{ $intendedRedirect }}">
+                @endif
 
                 <!-- First & Last Name (2 Columns) -->
                 <div class="row g-2 mb-3">

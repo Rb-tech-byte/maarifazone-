@@ -145,6 +145,7 @@ $(document).ready(function () {
 
         if (courseData.intro_media_asset) {
             const a = courseData.intro_media_asset;
+            window.mzIntroMediaAsset = a;
             $('#introMediaAssetId').val(a.id);
             $('#introVideoPreview').html(`
                 <i class="fa-solid fa-circle-check text-success"></i>
@@ -328,6 +329,7 @@ $(document).ready(function () {
                 }
             });
             $('#introMediaAssetId').val(asset.id);
+            window.mzIntroMediaAsset = asset;
             $bar.css('width', '100%').removeClass('progress-bar-animated');
             $status.text(asset.status_label || 'Uploaded');
             $('#introVideoPreview').html(`
@@ -337,6 +339,7 @@ $(document).ready(function () {
             `);
             // Clear raw file input so form submit uses intro_media_asset_id instead of re-uploading
             e.target.value = '';
+            mzSaveBuilderDraftNow();
         } catch (err) {
             $progressWrap.hide();
             alert(err.message || 'Failed to upload intro video.');
@@ -355,6 +358,10 @@ $(document).ready(function () {
         e.preventDefault();
         submitForm();
     });
+
+    // Restore unsaved Course Builder draft after re-login or sudden logout, then start auto-save & keepalive
+    mzRestoreBuilderDraftIfPresent();
+    mzInitBuilderAutoSaveAndKeepalive();
 
 });
 
@@ -379,6 +386,10 @@ function changeStep(step) {
         $('.btn-next').html('Next <i class="fa-solid fa-chevron-right"></i>');
         $('.btn-next').attr('onclick', 'nextStep()');
         $('#publishBtn').hide();
+    }
+
+    if (typeof mzScheduleDraftSave === 'function') {
+        mzScheduleDraftSave();
     }
 }
 
@@ -571,6 +582,7 @@ function submitForm(publish = false) {
             'Accept': 'application/json'
         },
         success: function (response) {
+            mzClearBuilderDraft();
             const successText = isPublishing ? '<i class="fa-solid fa-clock"></i> Submitted for Review!' : '<i class="fa-solid fa-check"></i> Course Saved!';
             submitBtn.prop('disabled', false).html(successText);
             publishBtn.prop('disabled', false).html(isPublishing ? successText : originalPublishText);
@@ -633,7 +645,10 @@ function submitForm(publish = false) {
                     : 'An error occurred while saving the course. Please try again.';
 
                 if (xhr.status === 401 || xhr.status === 419) {
-                    errorMessage = 'Your session expired. Please refresh this page and sign in again to save your changes.';
+                    mzSaveBuilderDraftNow();
+                    const reloginUrl = (xhr.responseJSON && xhr.responseJSON.login_url) || mzBuildResumeLoginUrl();
+                    mzShowSessionExpiredBanner(reloginUrl);
+                    return;
                 } else if (xhr.status === 413) {
                     errorMessage = 'The upload payload was too large for the server. Please upload videos individually before saving.';
                 }
@@ -783,6 +798,9 @@ function renderTopics() {
     });
 
     initialiseTopicSortable();
+    if (typeof mzScheduleDraftSave === 'function') {
+        mzScheduleDraftSave();
+    }
 }
 
 function updateTopic(topicId, field, value) {
@@ -1181,6 +1199,9 @@ function renderTopicContent(topicId) {
     });
 
     initialiseContentSortable(topicId);
+    if (typeof mzScheduleDraftSave === 'function') {
+        mzScheduleDraftSave();
+    }
 }
 
 function updateContentItem(topicId, itemId, type, field, value) {
@@ -1273,7 +1294,10 @@ async function mzParseJsonResponse(res, fallbackMessage) {
     }
 
     if (res.status === 401 || res.status === 419) {
-        throw new Error('Your session expired. Please refresh the page and sign in again.');
+        mzSaveBuilderDraftNow();
+        const reloginUrl = (data && data.login_url) || mzBuildResumeLoginUrl();
+        mzShowSessionExpiredBanner(reloginUrl);
+        throw new Error('Your session expired. Your progress has been saved — sign in to continue where you left off.');
     }
 
     if (res.status === 413) {
@@ -1516,6 +1540,7 @@ async function handleVideoUpload(topicId, itemId, files) {
         if ((!lesson.duration || Number(lesson.duration) === 0) && asset.duration_minutes > 0) {
             lesson.duration = asset.duration_minutes;
         }
+        mzSaveBuilderDraftNow();
     } catch (err) {
         lesson.videoUploadProgress = null;
         alert(err.message || 'Video upload failed. Please try again.');
@@ -1582,6 +1607,7 @@ async function handleLessonMaterial(topicId, itemId, files, type) {
         lesson.attachmentPath = null;
         lesson.materialFile = null;
         lesson.materialUploadProgress = null;
+        mzSaveBuilderDraftNow();
     } catch (err) {
         lesson.materialUploadProgress = null;
         alert(err.message || 'Material upload failed. Please try again.');
@@ -1751,4 +1777,316 @@ function syncTopicCollections(topic) {
     });
 
     topic.lessons = newLessons;
+}
+
+// ============================================================================
+// Course Builder Session Keepalive & Full Draft Auto-Save / Resume Engine
+// ============================================================================
+const MZ_BUILDER_DRAFT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+let mzDraftSaveTimer = null;
+let mzRestoringBuilderDraft = false;
+let mzBuilderDirty = false;
+let mzLastUserActivityTs = Date.now();
+
+function mzGetBuilderDraftKey() {
+    return 'mz_cb_draft::' + window.location.pathname;
+}
+
+function mzBuildResumeLoginUrl() {
+    const baseLogin = (window.courseBuilderRoutes && window.courseBuilderRoutes.loginUrl) || '/login';
+    const currentTarget = window.location.pathname + window.location.search;
+    return `${mzSameOriginUrl(baseLogin)}?redirect=${encodeURIComponent(currentTarget)}`;
+}
+
+function mzSerializeTopicsForDraft() {
+    return (topics || []).map((topic) => ({
+        id: topic.id,
+        title: topic.title || '',
+        description: topic.description || '',
+        is_free: Boolean(topic.is_free),
+        price: topic.price ?? '',
+        items: Array.isArray(topic.items) ? topic.items.map((ref) => ({ id: ref.id, type: ref.type })) : [],
+        lessons: (topic.lessons || []).map((lesson) => ({
+            id: lesson.id,
+            title: lesson.title || '',
+            type: 'lesson',
+            lessonType: lesson.lessonType || lesson.contentType || 'video',
+            contentType: lesson.contentType || lesson.lessonType || 'video',
+            description: lesson.description || '',
+            contentText: lesson.contentText || '',
+            videoType: lesson.videoMediaAssetId ? 'vault' : (lesson.videoType || 'vault'),
+            videoUrl: lesson.videoUrl || '',
+            videoPath: lesson.videoPath || null,
+            videoMediaAssetId: lesson.videoMediaAssetId || null,
+            videoMediaAsset: lesson.videoMediaAsset || null,
+            attachmentPath: lesson.attachmentPath || null,
+            attachmentName: lesson.attachmentName || '',
+            attachmentType: lesson.attachmentType || '',
+            attachmentMediaAssetId: lesson.attachmentMediaAssetId || null,
+            attachmentMediaAsset: lesson.attachmentMediaAsset || null,
+            duration: lesson.duration ?? '',
+            isPreview: Boolean(lesson.isPreview),
+            isFree: Boolean(lesson.isFree),
+            price: lesson.price ?? '',
+            isLive: Boolean(lesson.isLive),
+            expanded: Boolean(lesson.expanded),
+        })),
+    }));
+}
+
+function mzSaveBuilderDraftNow(force = false) {
+    if (mzRestoringBuilderDraft) return;
+    if (!force && !mzBuilderDirty) return;
+
+    const form = document.getElementById('courseBuilderForm');
+    if (!form) return;
+
+    const fields = {};
+    const checkboxes = {};
+    const radios = {};
+
+    Array.from(form.elements).forEach((el) => {
+        if (!el.name || el.name === '_token' || el.name === '_method' || el.type === 'file' || el.type === 'password') {
+            return;
+        }
+        if (el.name.startsWith('topics[')) {
+            return;
+        }
+        if (el.type === 'checkbox') {
+            checkboxes[el.name] = Boolean(el.checked);
+        } else if (el.type === 'radio') {
+            if (el.checked) {
+                radios[el.name] = el.value;
+            }
+        } else {
+            fields[el.name] = el.value;
+        }
+    });
+
+    const payload = {
+        version: 1,
+        savedAt: Date.now(),
+        expiresAt: Date.now() + MZ_BUILDER_DRAFT_TTL_MS,
+        currentStep: Number(currentStep || 1),
+        fields,
+        checkboxes,
+        radios,
+        descriptionHtml: window.quillEditor ? window.quillEditor.root.innerHTML : (fields.description || ''),
+        introMediaAssetId: $('#introMediaAssetId').val() || '',
+        introMediaAsset: window.mzIntroMediaAsset || null,
+        topics: mzSerializeTopicsForDraft(),
+    };
+
+    try {
+        localStorage.setItem(mzGetBuilderDraftKey(), JSON.stringify(payload));
+    } catch (e) {
+        // Ignore storage quota errors
+    }
+}
+
+function mzScheduleDraftSave() {
+    if (mzRestoringBuilderDraft) return;
+    mzBuilderDirty = true;
+    mzLastUserActivityTs = Date.now();
+    clearTimeout(mzDraftSaveTimer);
+    mzDraftSaveTimer = setTimeout(() => mzSaveBuilderDraftNow(false), 500);
+}
+
+function mzClearBuilderDraft() {
+    mzBuilderDirty = false;
+    clearTimeout(mzDraftSaveTimer);
+    try {
+        localStorage.removeItem(mzGetBuilderDraftKey());
+    } catch (e) {}
+}
+
+function mzShowSessionExpiredBanner(loginUrl) {
+    const safeUrl = loginUrl || mzBuildResumeLoginUrl();
+    $('.course-builder-form .mz-session-expired-banner').remove();
+    const html = `
+        <div class="alert alert-warning mz-session-expired-banner d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: #fffbeb; color: #92400e; border: 1px solid #f59e0b; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px;">
+            <div>
+                <i class="fa-solid fa-clock-rotate-left me-2"></i>
+                <strong>Your session ended.</strong> All your course details, curriculum, and uploaded media are saved — sign in to continue right where you left off.
+            </div>
+            <a href="${safeUrl}" class="btn btn-sm btn-warning fw-bold text-dark">
+                <i class="fa-solid fa-right-to-bracket me-1"></i> Sign in &amp; Resume
+            </a>
+        </div>
+    `;
+    $('.course-builder-form').prepend(html);
+    $('html, body').animate({ scrollTop: 0 }, 400);
+}
+
+function mzRestoreBuilderDraftIfPresent() {
+    const form = document.getElementById('courseBuilderForm');
+    if (!form) return;
+
+    let draft = null;
+    try {
+        const raw = localStorage.getItem(mzGetBuilderDraftKey());
+        if (!raw) return;
+        draft = JSON.parse(raw);
+    } catch (e) {
+        return;
+    }
+
+    if (!draft || !draft.expiresAt || draft.expiresAt < Date.now()) {
+        mzClearBuilderDraft();
+        return;
+    }
+
+    mzRestoringBuilderDraft = true;
+    try {
+        if (draft.fields && typeof draft.fields === 'object') {
+            Object.keys(draft.fields).forEach((name) => {
+                const el = form.querySelector(`[name="${CSS.escape(name)}"]`);
+                if (el && el.type !== 'file' && el.type !== 'checkbox' && el.type !== 'radio') {
+                    el.value = draft.fields[name] ?? '';
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
+
+        if (draft.checkboxes && typeof draft.checkboxes === 'object') {
+            Object.keys(draft.checkboxes).forEach((name) => {
+                const el = form.querySelector(`input[type="checkbox"][name="${CSS.escape(name)}"]`);
+                if (el) {
+                    el.checked = Boolean(draft.checkboxes[name]);
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
+
+        if (draft.radios && typeof draft.radios === 'object') {
+            Object.keys(draft.radios).forEach((name) => {
+                const val = String(draft.radios[name] ?? '');
+                const el = form.querySelector(`input[type="radio"][name="${CSS.escape(name)}"][value="${CSS.escape(val)}"]`);
+                if (el) {
+                    el.checked = true;
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
+
+        if (draft.descriptionHtml && window.quillEditor) {
+            window.quillEditor.root.innerHTML = draft.descriptionHtml;
+            $('.rich-editor-textarea').val(draft.descriptionHtml);
+        }
+
+        if (draft.introMediaAssetId) {
+            $('#introMediaAssetId').val(draft.introMediaAssetId);
+            if (draft.introMediaAsset) {
+                window.mzIntroMediaAsset = draft.introMediaAsset;
+                $('#introVideoPreview').html(`
+                    <i class="fa-solid fa-circle-check text-success"></i>
+                    <span>${draft.introMediaAsset.original_filename || 'Intro Video'}</span>
+                    <small class="text-success fw-semibold">${draft.introMediaAsset.status_label || 'Ready to Stream'} &bull; Click to replace</small>
+                `);
+            }
+        }
+
+        if (Array.isArray(draft.topics) && draft.topics.length > 0) {
+            topics = draft.topics.map((topic) => ({
+                ...topic,
+                lessons: (topic.lessons || []).map((lesson) => ({
+                    ...lesson,
+                    videoFile: null,
+                    materialFile: null,
+                    videoUploadProgress: null,
+                    materialUploadProgress: null,
+                })),
+            }));
+            topics.forEach(initialiseTopicItemsFromChildren);
+            renderTopics();
+        }
+
+        if (draft.currentStep && [1, 2, 3].includes(Number(draft.currentStep))) {
+            changeStep(Number(draft.currentStep));
+        }
+
+        const savedLabel = draft.savedAt ? new Date(draft.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'earlier';
+        $('.course-builder-form .mz-draft-restored-banner').remove();
+        $('.course-builder-form').prepend(`
+            <div class="alert alert-info mz-draft-restored-banner d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px;">
+                <div class="small">
+                    <i class="fa-solid fa-rotate-left me-1"></i>
+                    <strong>Resumed where you left off</strong> (auto-saved at ${savedLabel}).
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="mzDiscardBuilderDraftBtn">
+                    Discard draft
+                </button>
+            </div>
+        `);
+
+        $('#mzDiscardBuilderDraftBtn').on('click', function () {
+            mzClearBuilderDraft();
+            window.location.reload();
+        });
+    } finally {
+        mzRestoringBuilderDraft = false;
+    }
+}
+
+function mzInitBuilderAutoSaveAndKeepalive() {
+    const form = document.getElementById('courseBuilderForm');
+    if (form) {
+        form.addEventListener('input', mzScheduleDraftSave);
+        form.addEventListener('change', mzScheduleDraftSave);
+    }
+
+    if (window.quillEditor && typeof window.quillEditor.on === 'function') {
+        window.quillEditor.on('text-change', mzScheduleDraftSave);
+    }
+
+    window.addEventListener('beforeunload', () => {
+        if (mzBuilderDirty) {
+            mzSaveBuilderDraftNow(true);
+        }
+    });
+
+    ['keydown', 'mousedown', 'touchstart'].forEach((evt) => {
+        document.addEventListener(evt, () => {
+            mzLastUserActivityTs = Date.now();
+        }, { passive: true });
+    });
+
+    // Silent session keepalive every 3 minutes while actively editing or uploading
+    const keepaliveUrl = window.courseBuilderRoutes && window.courseBuilderRoutes.media && window.courseBuilderRoutes.media.keepalive;
+    if (keepaliveUrl) {
+        setInterval(async () => {
+            const recentlyActive = (Date.now() - mzLastUserActivityTs) < (4 * 60 * 1000);
+            const hasActiveUploads = Boolean(window.activeMediaUploads && window.activeMediaUploads > 0);
+            if (!recentlyActive && !hasActiveUploads) {
+                return;
+            }
+            try {
+                const res = await fetch(mzSameOriginUrl(keepaliveUrl), {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                    },
+                });
+                if (res.status === 401 || res.status === 419) {
+                    mzSaveBuilderDraftNow(true);
+                    let data = null;
+                    try { data = await res.json(); } catch (e) {}
+                    mzShowSessionExpiredBanner((data && data.login_url) || mzBuildResumeLoginUrl());
+                    return;
+                }
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.csrf) {
+                        window.courseBuilderRoutes.csrf = data.csrf;
+                        $('meta[name="csrf-token"]').attr('content', data.csrf);
+                        $('#courseBuilderForm input[name="_token"]').val(data.csrf);
+                    }
+                }
+            } catch (e) {
+                // Ignore transient network drops
+            }
+        }, 180 * 1000);
+    }
 }

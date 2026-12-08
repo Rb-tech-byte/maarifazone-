@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\IntendedRedirect;
 use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
@@ -84,8 +85,14 @@ class VerificationController extends Controller
 
         // Log the user in after verification
         Auth::login($user);
+        $request->session()->regenerate();
+        $user->forceFill([
+            'active_session_id' => $request->session()->getId(),
+            'last_activity_at' => now(),
+        ])->saveQuietly();
+        $request->session()->put('last_activity_ts', now()->timestamp);
 
-        return redirect($this->redirectPath())->with('verified', true);
+        return IntendedRedirect::resolve($request, $user)->with('verified', true);
     }
 
     /**

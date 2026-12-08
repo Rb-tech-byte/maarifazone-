@@ -110,6 +110,12 @@
 
             <form action="{{ route('login') }}" method="POST" id="outLoginForm">
                 @csrf
+                @php
+                    $intendedRedirect = old('redirect', request('redirect', request('intended', session('url.intended'))));
+                @endphp
+                @if(!empty($intendedRedirect))
+                    <input type="hidden" name="redirect" value="{{ $intendedRedirect }}">
+                @endif
 
                 <!-- Email Input -->
                 <div class="maarifazone-form-group">
@@ -241,7 +247,7 @@
         <div class="maarifazone-auth-form-footer">
             <p class="maarifazone-auth-switch-text">
                 Don't have an account?
-                <a href="{{ route('register') }}" class="maarifazone-auth-switch-link">Create one free</a>
+                <a href="{{ !empty($intendedRedirect) ? route('register', ['redirect' => $intendedRedirect]) : route('register') }}" class="maarifazone-auth-switch-link">Create one free</a>
             </p>
             <p class="maarifazone-auth-copy-text">
                 &copy; {{ date('Y') }} Maarifazone. All rights reserved.

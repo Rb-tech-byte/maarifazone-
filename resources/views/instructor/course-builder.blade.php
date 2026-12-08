@@ -63,6 +63,7 @@
                     @endphp
                     <form id="courseBuilderForm" class="course-builder-form" method="POST"
                         action="{{ $formAction }}"
+                        data-no-draft="1"
                         enctype="multipart/form-data">
                         @csrf
                         @isset($course)
@@ -1112,7 +1113,9 @@
             window.courseBuilderRoutes = {
                 aiBuilder: "{{ parse_url(route('admin.courses.ai-builder'), PHP_URL_PATH) ?: route('admin.courses.ai-builder') }}",
                 aiStudio: "{{ parse_url(route('admin.courses.ai-studio'), PHP_URL_PATH) ?: route('admin.courses.ai-studio') }}",
+                loginUrl: "{{ parse_url(route('login'), PHP_URL_PATH) ?: '/login' }}",
                 media: {
+                    keepalive: "{{ parse_url(route('media.upload.keepalive'), PHP_URL_PATH) ?: '/admin/media/session-keepalive' }}",
                     init: "{{ parse_url(route('media.upload.init'), PHP_URL_PATH) ?: route('media.upload.init') }}",
                     chunk: "{{ parse_url(route('media.upload.chunk'), PHP_URL_PATH) ?: route('media.upload.chunk') }}",
                     complete: "{{ parse_url(route('media.upload.complete'), PHP_URL_PATH) ?: route('media.upload.complete') }}",

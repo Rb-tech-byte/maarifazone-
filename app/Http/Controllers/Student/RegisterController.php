@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use App\Services\NotificationPreferenceService;
+use App\Support\IntendedRedirect;
 use App\Models\UserNotificationSetting;
 
 /**
@@ -36,8 +37,10 @@ class RegisterController extends Controller
     /**
      * Display the student registration form
      */
-    public function showRegistrationForm()
+    public function showRegistrationForm(Request $request)
     {
+        IntendedRedirect::remember($request);
+
         return view('auth.register');
     }
 
@@ -46,6 +49,8 @@ class RegisterController extends Controller
      */
     public function register(Request $request)
     {
+        IntendedRedirect::remember($request);
+
         if ($this->recaptcha->enabled() && !$this->recaptcha->verify($request->input('g-recaptcha-response'), $request->ip(), 'student_register')) {
             return back()->withErrors([
                 'g-recaptcha-response' => 'Recaptcha verification failed. Please try again.',
@@ -105,10 +110,16 @@ class RegisterController extends Controller
             } else {
                 $user->markEmailAsVerified();
                 Auth::login($user);
+                $request->session()->regenerate();
+                $user->forceFill([
+                    'active_session_id' => $request->session()->getId(),
+                    'last_activity_at' => now(),
+                ])->saveQuietly();
+                $request->session()->put('last_activity_ts', now()->timestamp);
             }
 
             ToastMagic::success('Registration successful! Welcome to ' . site_name() . '.');
-            return redirect()->route('student.dashboard');
+            return IntendedRedirect::resolve($request, $user);
         } catch (\Exception $e) {
             ToastMagic::error('An error occurred during registration. Please try again.');
             return back()->withInput();

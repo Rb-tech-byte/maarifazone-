@@ -139,17 +139,10 @@
                             You already own all courses in this bundle!
                         </div>
                     @else
-                        @auth
-                            <a href="{{ route('bundles.checkout', $bundle->id) }}" class="theme-btn w-100 text-center d-block">
-                                Enroll in Bundle
-                                <i class="fa-solid fa-arrow-up-right ms-1"></i>
-                            </a>
-                        @else
-                            <a href="{{ route('login', ['redirect' => route('bundles.show', $bundle->id)]) }}" class="theme-btn w-100 text-center d-block">
-                                Login to Enroll
-                                <i class="fa-solid fa-arrow-up-right ms-1"></i>
-                            </a>
-                        @endauth
+                        <a href="{{ route('bundles.checkout', $bundle->id) }}" class="theme-btn w-100 text-center d-block">
+                            Enroll in Bundle
+                            <i class="fa-solid fa-arrow-up-right ms-1"></i>
+                        </a>
                     @endif
 
                     {{-- Courses mini-list in sidebar --}}

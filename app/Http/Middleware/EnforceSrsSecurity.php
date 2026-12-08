@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\IntendedRedirect;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,18 +61,26 @@ class EnforceSrsSecurity
         if (! $isImpersonating && settings('authentication.security.srs_single_session_enabled', false)) {
             $currentSessionId = $session->getId();
             if ($user->active_session_id && $user->active_session_id !== $currentSessionId) {
+                $returnCandidate = ($request->isMethod('get') && ! $request->expectsJson() && ! $request->ajax())
+                    ? $request->fullUrl()
+                    : $request->headers->get('referer');
+
                 $this->logSecurityEvent($user, 'auth_concurrent_session_terminated', 'Concurrent session displaced by newer login', $request);
                 Auth::logout();
                 $session->invalidate();
                 $session->regenerateToken();
 
+                $safeReturn = IntendedRedirect::remember($request, is_string($returnCandidate) ? $returnCandidate : null);
+                $loginUrl = route('login', $safeReturn ? ['redirect' => $safeReturn] : []);
+
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([
                         'message' => 'Your session was signed out because this account logged in from another device.',
+                        'login_url' => $loginUrl,
                     ], 401);
                 }
 
-                return redirect()->route('login')->withErrors([
+                return redirect()->to($loginUrl)->withErrors([
                     'email' => 'Your session was signed out because this account logged in from another device.',
                 ]);
             }
@@ -84,6 +93,10 @@ class EnforceSrsSecurity
             $nowTs = now()->timestamp;
 
             if ($lastActivityTs > 0 && ($nowTs - $lastActivityTs) > ($idleMinutes * 60)) {
+                $returnCandidate = ($request->isMethod('get') && ! $request->expectsJson() && ! $request->ajax())
+                    ? $request->fullUrl()
+                    : $request->headers->get('referer');
+
                 if ($user->active_session_id === $session->getId()) {
                     $user->forceFill(['active_session_id' => null])->saveQuietly();
                 }
@@ -92,13 +105,17 @@ class EnforceSrsSecurity
                 $session->invalidate();
                 $session->regenerateToken();
 
+                $safeReturn = IntendedRedirect::remember($request, is_string($returnCandidate) ? $returnCandidate : null);
+                $loginUrl = route('login', $safeReturn ? ['redirect' => $safeReturn] : []);
+
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([
                         'message' => "Your session expired after {$idleMinutes} minutes of inactivity. Please sign in again.",
+                        'login_url' => $loginUrl,
                     ], 401);
                 }
 
-                return redirect()->route('login')->withErrors([
+                return redirect()->to($loginUrl)->withErrors([
                     'email' => "Your session expired after {$idleMinutes} minutes of inactivity. Please sign in again.",
                 ]);
             }
